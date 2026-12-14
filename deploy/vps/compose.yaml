@@ -22,6 +22,9 @@ services:
     environment:
       - TZ=Europe/Prague
       - FRIEND_API_URL=http://dm:8090
+      # characters on the DM Screen, in order (it shows the first 4);
+      # set in /opt/dnd/.env, e.g. DM_PARTY=Z33v14n,keryth,Shade
+      - DM_PARTY=${DM_PARTY:-}
     volumes:
       - ./data:/data
       - ./uploads:/app/BE_dnd/uploads

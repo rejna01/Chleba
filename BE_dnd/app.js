@@ -19,6 +19,11 @@ function createApp() {
       db,
       hub,
       friendUrl: process.env.FRIEND_API_URL || "http://127.0.0.1:8080",
+      // e.g. DM_PARTY=Z33v14n,keryth,Shade
+      party: (process.env.DM_PARTY || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
     }),
   );
 

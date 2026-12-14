@@ -18,7 +18,13 @@ function cleanPath(p) {
   return String(p || "").replace(/^\/+|\/+$/g, "");
 }
 
-function createDmApiRouter({ db, hub, friendUrl }) {
+// party: journal ids the DM Screen lists, in order (it draws only the first 4).
+// Empty = every journal character. Others still open directly by id.
+function createDmApiRouter({ db, hub, friendUrl, party = [] }) {
+  const partyIds = () => {
+    if (!party.length) return listJournalIds(db);
+    return party.filter((id) => isJournalCharacter(db, id));
+  };
   const router = express.Router();
   const raw = express.raw({ type: () => true, limit: BODY_LIMIT });
 
@@ -81,7 +87,7 @@ function createDmApiRouter({ db, hub, friendUrl }) {
     if (cleanPath(req.query.p) !== "chars") return passThrough(req, res);
     if (req.method !== "GET") return res.status(405).json({ error: "method" });
     res.set("Cache-Control", "no-store");
-    res.json(listJournalIds(db).map((id) => ({ id, data: toDoc(getFieldsMap(db, id)) })));
+    res.json(partyIds().map((id) => ({ id, data: toDoc(getFieldsMap(db, id)) })));
   });
 
   router.all("/doc", raw, (req, res) => {

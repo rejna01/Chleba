@@ -36,6 +36,24 @@ test("col chars lists only journal characters", async () => {
   assert.equal(JSON.parse(list[0].data.s).nm, "Parn");
 });
 
+test("DM_PARTY limits col chars to the party, in its order", async () => {
+  writeFields(db, "Z33v14n", { characterName: "Zeevian" });
+  writeFields(db, "keryth", { characterName: "Keryth" });
+  process.env.DM_PARTY = " Z33v14n, keryth ,nobody,dummy ";
+  const other = await listen(createApp());
+  delete process.env.DM_PARTY;
+  const list = await fetch(other.url + "/api/col?p=chars").then((r) => r.json());
+  // a journal character outside the party still opens directly
+  const parn = await fetch(other.url + "/api/doc?p=chars/parn").then((r) => r.json());
+  await other.close();
+  db.prepare("DELETE FROM fields WHERE entity_id IN ('Z33v14n', 'keryth')").run();
+  assert.deepEqual(
+    list.map((x) => x.id),
+    ["Z33v14n", "keryth"],
+  );
+  assert.equal(JSON.parse(parn.data.s).nm, "Parn");
+});
+
 test("col chars works with friend server down", async () => {
   process.env.FRIEND_API_URL = "http://127.0.0.1:1";
   const other = await listen(createApp());
