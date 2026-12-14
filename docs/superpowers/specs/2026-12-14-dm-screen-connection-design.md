@@ -133,6 +133,7 @@ never returns them and `PUT /api/fields` keeps rejecting them):
 | `_conc` | `{ on: bool, spell: string }` |
 | `_exh` | exhaustion level as a number |
 | `_dmMessages` | the friend's `S.dmm` list (last 200) |
+| `_inventory` | items the DM gave or manages: `[{ iid, n, q, k?, kd?, t? }]` (`iid` = stable id) |
 
 ### 3. Translation (journal fields ⇄ `{ s, sum }`)
 
@@ -163,7 +164,7 @@ Mapping (journal field → S key / sum key):
 | `weaponName/AttackBonus/Damage 1-3` | `sum.atk` `[{ n, hit, dmg }]` | |
 | `cantrips1-8`, `spellLevelXSpellsY` | `sp` `[{ n, l, c: false, t: "" }]` | |
 | `spellSaveDC`, `spellAttackBonus` | `sum.dc`, `sum.sat` | |
-| `equipment` | `inv` | read-only; see §5 |
+| `_inventory` + `equipment` | `inv` | **DM writes** (`_inventory` only); see §5 |
 | `_conditions` | `cd` | **DM writes** |
 | `_conc` | `conc`, `concs` | **DM writes** |
 | `_exh` | `exh` | **DM writes** |
@@ -195,13 +196,26 @@ to comparing with the current value.
 
 ### 5. Inventory
 
-**Inventory is read-only for the DM** (decided by the user: it's unclear how players use
-`equipment`, and it must not be broken). The DM Screen sees `equipment` as a list for
-display only: one item per non-empty line; a trailing `x2` / `×2` / `(2)` is the
-quantity (default 1). Any inventory change sent by the DM Screen (add, quantity,
-delete) is ignored: `equipment` is never written by this connection and no toast is
-created. Known effect: the DM Screen shows its own inventory edit until its next
-refresh, then the item list snaps back.
+**DM items work like conditions** (decided by the user): they're saved in the hidden
+`_inventory` field and announced with a sticky toast. The sheet's `equipment` field is
+**never written** by this connection (it's unclear how players use it, and it must not
+be broken).
+
+The DM Screen's item list (`S.inv`) is the `_inventory` items first, then the player's
+`equipment` lines shown read-only (one item per non-empty line; a trailing `x2` / `×2` /
+`(2)` is the quantity, default 1). Each item in `S.inv` carries its `iid`; equipment
+lines get `iid: "eq<n>"` and `ro: true`. `DMB.update` edits the raw S, so these markers
+come back on PUT:
+
+- an item with no `iid` → the DM added it → append to `_inventory` with a new `iid`
+  (keep `n`, `q`, `k`, `kd`, `t`);
+- an `_inventory` `iid` that was in the snapshot but is missing now → removed;
+- an `_inventory` item whose `q` differs from the snapshot → quantity change;
+- anything on `eq…` items is ignored (known effect: such an edit shows in the DM Screen
+  until its next refresh, then snaps back).
+
+The player sees these items only in toasts for now; showing them on the sheet is for
+phase 2.
 
 ### 6. Notices (toasts for the player)
 
@@ -214,6 +228,7 @@ Table `notices(id INTEGER PRIMARY KEY, entity_id, kind, text, sticky, created_at
 | HP, temp HP | `hp` | no — closes after ~5 s | "DM: HP 84 → 72" |
 | Inspiration | `insp` | no | "DM: you got Inspiration" |
 | Death saves | `ds` | no | "DM: death saves 2 ✓ 1 ✗" |
+| Item added / removed / quantity (`_inventory` only) | `item` | yes | "DM added: Potion of Healing ×2" |
 | Condition added / removed, exhaustion | `cond` | yes | "DM: you are Poisoned" |
 | Concentration on / off | `conc` | yes | "DM: concentration on Bless ended" |
 | DM message | `msg` | yes | "💬 DM: Roll perception" |
@@ -246,8 +261,8 @@ Kept as separate pieces, so phase 2 can reuse them:
                                    ┌───────────────────────────────┐
                                    │ 🛡 DM: HP 84 → 72         ░░░ │  ← closes by itself
                                    ├───────────────────────────────┤
-                                   │ ⚠ DM: you are Poisoned      ✕ │  ← stays until ✕
-                                   │ 🔮 DM: concentration ended  ✕ │
+                                   │ 🎒 DM added: Potion ×2      ✕ │  ← stays until ✕
+                                   │ ⚠ DM: you are Poisoned      ✕ │
                                    │ 💬 DM: "Roll perception"    ✕ │
                                    └───────────────────────────────┘
 ```
@@ -273,13 +288,14 @@ deliverable includes the nginx snippet.
 - Both apps stay on the one VPS behind nginx.
 - Built on `~/DnD` (`dnd2` is a test copy).
 - The friend's diaries keep working; the DM Screen shows only the journal's characters.
-- Inventory (`equipment`) is never changed by the DM Screen; it's shown read-only.
+- DM items go to the hidden `_inventory` field with a sticky toast, like conditions;
+  the sheet's `equipment` field is never changed.
 
 ## Calls made without asking (easy to change)
 
 - ~5 s auto-close; ~2 s merge window; ~1.5 s field highlight.
 - Sticky notices survive reloads and dismiss across devices.
-- The DM Screen's read-only item list = lines of the `equipment` text.
+- The DM Screen also shows the player's `equipment` lines, read-only, after the DM's items.
 - Hidden fields in the same `fields` table with a `_` prefix.
 - DM writes only accepted for the fields the DM Screen actually edits, diffed against the
   snapshot the DM Screen last saw.
