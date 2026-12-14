@@ -45,6 +45,35 @@ test("stale resend leaves player's newer value", () => {
   ]);
 });
 
+// What the DM Screen resends for hp/thp after its own toChar() normalisation
+// (dm.html: hp = X.hp === '' ? hpm : (+X.hp || 0); thp = +X.thp || 0; pushChar sends String(...)).
+const dmScreenHp = (S) => String(S.hp === "" ? S.hpm : +S.hp || 0);
+const dmScreenThp = (S) => (+S.thp ? String(+S.thp) : "");
+
+for (const [hp, thp] of [
+  ["", "0"],
+  ["72/84", ""],
+  ["72 ", ""],
+]) {
+  test(`DM Screen's normalised resend of hp ${JSON.stringify(hp)} / thp ${JSON.stringify(thp)} is not a change`, () => {
+    const { F, doc, S0 } = setup({ currentHitPoints: hp, temporaryHitPoints: thp });
+    const r = fromDoc(
+      { ...S0, hp: dmScreenHp(S0), thp: dmScreenThp(S0), cd: [...S0.cd, { n: "Prone" }] },
+      doc.sum,
+      F,
+      fixedId,
+    );
+    assert.deepEqual(Object.keys(r.changes), ["_conditions"]);
+    assert.deepEqual(r.notices.map((n) => n.kind), ["cond"]);
+  });
+}
+
+test("a real DM hp change from a blank HP field is still written", () => {
+  const { F, doc, S0 } = setup({ currentHitPoints: "" });
+  const r = fromDoc({ ...S0, hp: "50" }, doc.sum, F, fixedId);
+  assert.deepEqual(r.changes, { currentHitPoints: "50" });
+});
+
 test("non-DM keys are ignored", () => {
   const { F, doc, S0 } = setup();
   assert.deepEqual(fromDoc({ ...S0, nm: "X", str: "18" }, doc.sum, F, fixedId), {

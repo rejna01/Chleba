@@ -44,7 +44,16 @@ function countSaves(ds) {
 function fromDoc(newS, sentSum, fields, newIid = randomId) {
   const cur = buildS(fields);
   const snap = (sentSum && sentSum._dm) || pickDm(cur);
-  const touched = (k) => !same(newS[k], snap[k]);
+  // The DM Screen normalises hp/thp before resending them (blank hp = max,
+  // text = 0, thp 0 = blank), so compare those in its form, not raw.
+  const normHp = (v) => String(v === "" || v == null ? cur.hpm : +v || 0);
+  const normThp = (v) => (+v ? String(+v) : "");
+  const touched = (k) =>
+    k === "hp"
+      ? normHp(newS.hp) !== normHp(snap.hp)
+      : k === "thp"
+        ? normThp(newS.thp) !== normThp(snap.thp)
+        : !same(newS[k], snap[k]);
   const changes = {};
   const notices = [];
 
