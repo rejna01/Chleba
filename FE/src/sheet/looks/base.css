@@ -1,0 +1,222 @@
+/* Plain look: the fallback every look builds on. Looks override the custom properties
+   and, where they need to, the shapes, under [data-look="…"]. */
+.sheet-root {
+  --sheet-bg: #f4f4f2;
+  --sheet-paper: #ffffff;
+  --sheet-ink: #1f1f1f;
+  --sheet-muted: #6b6b6b;
+  --sheet-line: #9a9a9a;
+  --sheet-accent: #3d3d3d;
+  --sheet-font: system-ui, sans-serif;
+  --sheet-head-font: system-ui, sans-serif;
+  --sheet-radius: 6px;
+  min-height: 100vh;
+  background: var(--sheet-bg);
+  color: var(--sheet-ink);
+  font-family: var(--sheet-font);
+  font-size: 14px;
+  padding: 12px 12px 80px;
+  box-sizing: border-box;
+}
+.sheet-root *,
+.sheet-root *::before,
+.sheet-root *::after {
+  box-sizing: border-box;
+}
+
+.sheet-frame {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--sheet-paper);
+  border: 1px solid var(--sheet-line);
+  border-radius: var(--sheet-radius);
+  padding: 6px 8px;
+  min-width: 0;
+}
+.sheet-heading {
+  margin: 0 0 4px;
+  font-family: var(--sheet-head-font);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--sheet-accent);
+}
+.sheet-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sheet-label {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sheet-muted);
+}
+.sheet-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.sheet-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.sheet-input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-bottom: 1px solid var(--sheet-line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 2px 2px;
+  outline: none;
+}
+.sheet-input:focus {
+  border-bottom-color: var(--sheet-accent);
+  background: rgba(0, 0, 0, 0.03);
+}
+.sheet-textarea {
+  resize: none;
+  overflow: hidden;
+  min-height: 3.5em;
+  border: 0;
+  line-height: 1.35;
+}
+.sheet-number {
+  text-align: center;
+}
+.sheet-display {
+  white-space: pre-wrap;
+  cursor: text;
+  min-height: 1.6em;
+}
+.sheet-entity {
+  text-decoration: underline dotted;
+  cursor: help;
+}
+
+.sheet-check {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--sheet-ink);
+  border-radius: 50%;
+  cursor: pointer;
+  position: relative;
+}
+.sheet-check[data-state="1"] {
+  background: var(--sheet-ink);
+}
+.sheet-check[data-state="2"] {
+  background: var(--sheet-ink);
+  box-shadow: 0 0 0 2px var(--sheet-paper), 0 0 0 3.5px var(--sheet-ink);
+}
+
+.sheet-big {
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.sheet-shield {
+  position: relative;
+  flex: 1;
+  min-height: 70px;
+}
+.sheet-shield svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--sheet-line);
+  stroke-width: 2;
+}
+.sheet-shield-content {
+  position: absolute;
+  inset: 20% 18% 25%;
+  display: flex;
+  align-items: center;
+}
+
+.sheet-slots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sheet-slot-total {
+  width: 2.5em;
+}
+.sheet-diamonds {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.sheet-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.sheet-table th {
+  font-size: 10px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--sheet-muted);
+  padding: 0 2px;
+}
+.sheet-table td {
+  padding: 1px 2px;
+  vertical-align: middle;
+}
+.sheet-add {
+  align-self: flex-start;
+  border: 1px dashed var(--sheet-line);
+  background: transparent;
+  color: var(--sheet-muted);
+  font: inherit;
+  font-size: 11px;
+  border-radius: 4px;
+  padding: 1px 8px;
+  cursor: pointer;
+}
+
+.sheet-portrait {
+  flex: 1;
+  min-height: 120px;
+  position: relative;
+}
+
+.sheet-ability-score {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+}
+.sheet-ability-mod {
+  width: 54px;
+  height: 54px;
+  border: 1.5px solid var(--sheet-line);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sheet-ability-mod .sheet-input {
+  border: 0;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+.sheet-ability-raw {
+  width: 3em;
+}

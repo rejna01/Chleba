@@ -1,0 +1,82 @@
+/* PHB 2024 look: pale grey marble, thin double-line frames with cut corners,
+   diamond checks, spaced capitals with a rule. Drawn with CSS only (no artwork). */
+[data-look="phb2024"] {
+  --sheet-bg: #e9e9e7;
+  --sheet-paper: #fbfbfa;
+  --sheet-ink: #2b2b2b;
+  --sheet-muted: #7c7c7a;
+  --sheet-line: #a9a9a6;
+  --sheet-accent: #3a3a38;
+  --sheet-font: "Alegreya Sans", system-ui, sans-serif;
+  --sheet-head-font: "Cinzel", Georgia, serif;
+  --sheet-radius: 0;
+  --cut: 10px;
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(255, 255, 255, 0.8), transparent 55%),
+    radial-gradient(ellipse at 80% 70%, rgba(255, 255, 255, 0.6), transparent 50%),
+    repeating-linear-gradient(115deg, rgba(0, 0, 0, 0.015) 0 2px, transparent 2px 9px),
+    linear-gradient(160deg, #e4e4e2, #efefed 40%, #e2e2df);
+}
+
+/* double line: outer border via the frame, inner line via an inset outline */
+[data-look="phb2024"] .sheet-frame {
+  border: 1.5px solid var(--sheet-line);
+  outline: 1px solid var(--sheet-line);
+  outline-offset: -5px;
+  padding: 9px 11px;
+  clip-path: polygon(
+    var(--cut) 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut)),
+    0 var(--cut)
+  );
+}
+[data-look="phb2024"] .sheet-heading {
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  padding-bottom: 3px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--sheet-line);
+}
+[data-look="phb2024"] .sheet-label {
+  font-family: var(--sheet-head-font);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+
+/* diamonds: empty outline, filled, and filled with an inner diamond (expertise) */
+[data-look="phb2024"] .sheet-check {
+  width: 11px;
+  height: 11px;
+  margin: 2px;
+  border-radius: 0;
+  border: 1.4px solid var(--sheet-ink);
+  transform: rotate(45deg);
+  background: transparent;
+  box-shadow: none;
+}
+[data-look="phb2024"] .sheet-check[data-state="1"] {
+  background: var(--sheet-ink);
+}
+[data-look="phb2024"] .sheet-check[data-state="2"] {
+  background: var(--sheet-paper);
+}
+[data-look="phb2024"] .sheet-check[data-state="2"]::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  background: var(--sheet-ink);
+}
+
+[data-look="phb2024"] .sheet-ability-mod {
+  border-width: 1.5px;
+  box-shadow: inset 0 0 0 3px var(--sheet-paper), inset 0 0 0 4px var(--sheet-line);
+}
+[data-look="phb2024"] .sheet-shield svg {
+  stroke: var(--sheet-ink);
+  stroke-width: 1.5;
+}
