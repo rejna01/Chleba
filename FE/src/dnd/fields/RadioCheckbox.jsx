@@ -4,6 +4,13 @@ import { useState, useRef } from "react";
 export default function RadioCheckbox({ field, charId, id, saveField, editable }) {
   const [checkValue, setCheckValue] = useState(field.value?field.value:"0.0")
 
+  // follow changes from outside (DM Screen)
+  const [seenValue, setSeenValue] = useState(field.value);
+  if (field.value !== seenValue) {
+    setSeenValue(field.value);
+    setCheckValue(field.value ? field.value : "0.0");
+  }
+
   const clickTimeout = useRef(null);
 
 const toggleSingle = () => {

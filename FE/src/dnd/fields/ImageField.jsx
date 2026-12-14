@@ -21,6 +21,13 @@ export default function ImageField({ field, charId, editable }) {
   const [dragging, setDragging] = useState(false);
   const fileInputRef = useRef(null);
 
+  // follow changes from outside (another device)
+  const [seenValue, setSeenValue] = useState(field.value);
+  if (field.value !== seenValue) {
+    setSeenValue(field.value);
+    setImageUrl(field.value ?? null);
+  }
+
   const handleUploadFile = async (file) => {
     if (!file) return;
 

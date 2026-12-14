@@ -4,6 +4,10 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import Field from "./fields/Field.jsx";
 import Tools from "./Tools.jsx";
 import Tooltip from "./tooltips/Tooltip.jsx";
+import DmToasts from "./live/DmToasts.jsx";
+import { useLiveCharacter } from "./live/useLiveCharacter.js";
+
+const FLASH_MS = 1500;
 
 function getModifier(stat) {
   return Math.floor((stat - 10) / 2);
@@ -180,6 +184,42 @@ export default function DND_Denik() {
   const [tooltip, setTooltip] = useState(false);
   const [tooltipEntity, setTooltipEntity] = useState(null);
 
+  /* ---------------- LIVE DM CHANGES ---------------- */
+
+  const [flash, setFlash] = useState(() => new Set());
+
+  const onFields = useCallback((changed) => {
+    // set the values locally only: saveField would write them back
+    setSheet((prev) =>
+      prev
+        ? {
+            ...prev,
+            fields: prev.fields.map((f) =>
+              f.id in changed ? { ...f, value: changed[f.id] } : f
+            ),
+          }
+        : prev
+    );
+    const ids = Object.keys(changed);
+    setFlash((prev) => new Set([...prev, ...ids]));
+    setTimeout(() => {
+      setFlash((prev) => {
+        const next = new Set(prev);
+        ids.forEach((id) => next.delete(id));
+        return next;
+      });
+    }, FLASH_MS);
+  }, []);
+
+  const onReconnect = useCallback(() => {
+    fetch(`/api/fields/${char}`)
+      .then((res) => res.json())
+      .then(setSheet)
+      .catch(console.error);
+  }, [char]);
+
+  const { notices, dismiss } = useLiveCharacter(char, { onFields, onReconnect });
+
   function calculate(sheet) {
     if (!sheet) return sheet;
 
@@ -343,6 +383,7 @@ export default function DND_Denik() {
             spellsXPHB={spellsXPHB}
             setTooltip={setTooltip}
             setTooltipEntity={setTooltipEntity}
+            flash={flash.has(field.id)}
           />
         ))}
       </svg>
@@ -366,6 +407,7 @@ export default function DND_Denik() {
         ]}
       />
       {tooltip && <Tooltip entity={tooltipEntity}></Tooltip>}
+      <DmToasts notices={notices} onDismiss={dismiss} />
     </div>
   );
 }

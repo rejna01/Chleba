@@ -114,6 +114,9 @@ export default function TextField({
   setTooltipEntity,
 }) {
   const [editing, setEditing] = useState(false);
+  // value shown while editing: frozen at edit start, so a live DM update
+  // can't replace what the player is typing
+  const [editValue, setEditValue] = useState("");
   const [fontSize, setFontSize] = useState(field.h < 50 ? field.h / 1.2 : 12);
   const oneLiner = field.h < 50;
   const editableRef = useRef(null);
@@ -188,6 +191,17 @@ export default function TextField({
     adjustFontSize(tooltipRef.current);
   }, [field.value]);
 
+  // follow changes from outside (DM Screen) while not editing
+  useEffect(() => {
+    if (!editing) lastValue.current = field.value ?? "";
+  }, [field.value, editing]);
+
+  const startEditing = () => {
+    if (editing) return;
+    setEditValue(field.value ?? "");
+    setEditing(true);
+  };
+
   const handleBlur = (e) => {
     setEditing(false);
     const newValue = e.currentTarget.innerText;
@@ -198,7 +212,7 @@ export default function TextField({
   };
 
   return (
-    <div className={Styles.wrapper} onClick={() => setEditing(true)}>
+    <div className={Styles.wrapper} onClick={startEditing}>
       {editing && (
         <div
           contentEditable={editable}
@@ -215,7 +229,7 @@ export default function TextField({
             pointerEvents: "auto",
           }}
         >
-          {field.value}
+          {editValue}
         </div>
       )}
 

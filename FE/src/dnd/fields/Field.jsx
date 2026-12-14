@@ -1,8 +1,7 @@
-import { useState } from "react";
-
 import RadioCheckbox from "./RadioCheckbox.jsx";
 import TextField from "./TextField.jsx";
 import ImageField from "./ImageField.jsx";
+import LiveStyles from "../live/DmToasts.module.css";
 
 export default function Field({
   field,
@@ -12,10 +11,12 @@ export default function Field({
   spellsXPHB,
   setTooltip,
   setTooltipEntity,
+  flash = false,
 }) {
   return (
     <>
       <foreignObject x={field.x} y={field.y} width={field.w} height={field.h}>
+        <div className={flash ? LiveStyles.flash : LiveStyles.still}>
         {field.type === "checkbox" && (
           <RadioCheckbox
             field={field}
@@ -47,6 +48,7 @@ export default function Field({
             setTooltipEntity={setTooltipEntity}
           />
         )}
+        </div>
       </foreignObject>
     </>
   );
