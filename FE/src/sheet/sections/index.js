@@ -1,0 +1,37 @@
+// Section type -> component. The keys are exactly SECTION_TYPES.
+import { SECTION_TYPES } from "./types.js";
+import {
+  LabelledSection,
+  StatSection,
+  LongtextSection,
+  InspirationSection,
+  PortraitSection,
+  AttunementSection,
+  CoinsSection,
+} from "./basic.jsx";
+import { HitPointsSection, HitDiceSection, DeathSavesSection, WeaponsSection, TrainingSection } from "./combat.jsx";
+import { AbilitySection } from "./ability.jsx";
+import { SpellSlotsSection, SpellsSection } from "./spells.jsx";
+
+export const SECTION_COMPONENTS = {
+  labelled: LabelledSection,
+  stat: StatSection,
+  longtext: LongtextSection,
+  ability: AbilitySection,
+  hitPoints: HitPointsSection,
+  hitDice: HitDiceSection,
+  deathSaves: DeathSavesSection,
+  inspiration: InspirationSection,
+  weapons: WeaponsSection,
+  training: TrainingSection,
+  spellSlots: SpellSlotsSection,
+  spells: SpellsSection,
+  portrait: PortraitSection,
+  attunement: AttunementSection,
+  coins: CoinsSection,
+};
+
+if (import.meta.env?.DEV) {
+  const keys = Object.keys(SECTION_COMPONENTS).sort().join();
+  if (keys !== [...SECTION_TYPES].sort().join()) console.error("SECTION_COMPONENTS != SECTION_TYPES");
+}
