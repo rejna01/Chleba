@@ -1,0 +1,193 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { toDoc } = require("../adapter/toDoc");
+const { fromDoc } = require("../adapter/fromDoc");
+const { parnFields } = require("./fixtures");
+
+const fixedId = () => "x1";
+function setup(overrides = {}) {
+  const F = { ...parnFields(), ...overrides };
+  const doc = toDoc(F);
+  return { F, doc, S0: JSON.parse(doc.s) };
+}
+const pick = (n) => ({ kind: n.kind, text: n.text, sticky: n.sticky });
+
+test("hp change becomes a field write and a non-sticky notice", () => {
+  const { F, doc, S0 } = setup();
+  const r = fromDoc({ ...S0, hp: "60" }, doc.sum, F, fixedId);
+  assert.deepEqual(r.changes, { currentHitPoints: "60" });
+  assert.deepEqual(r.notices, [
+    {
+      kind: "hp",
+      field: "currentHitPoints",
+      label: "HP",
+      from: "72",
+      to: "60",
+      text: "DM: HP 72 → 60",
+      sticky: false,
+      ref: null,
+    },
+  ]);
+});
+
+test("stale resend leaves player's newer value", () => {
+  const { doc, S0 } = setup();
+  const F2 = { ...parnFields(), currentHitPoints: "80" };
+  const r = fromDoc(
+    { ...S0, cd: [{ n: "Poisoned" }, { n: "Prone" }] },
+    doc.sum,
+    F2,
+    fixedId,
+  );
+  assert.deepEqual(Object.keys(r.changes), ["_conditions"]);
+  assert.deepEqual(r.notices.map(pick), [
+    { kind: "cond", text: "DM: you are Prone", sticky: true },
+  ]);
+});
+
+test("non-DM keys are ignored", () => {
+  const { F, doc, S0 } = setup();
+  assert.deepEqual(fromDoc({ ...S0, nm: "X", str: "18" }, doc.sum, F, fixedId), {
+    changes: {},
+    notices: [],
+  });
+});
+
+test("condition removed and exhaustion change", () => {
+  const { F, doc, S0 } = setup();
+  const r = fromDoc({ ...S0, cd: [], exh: "2" }, doc.sum, F, fixedId);
+  assert.equal(r.changes._conditions, "[]");
+  assert.equal(r.changes._exh, "2");
+  assert.deepEqual(r.notices.map(pick), [
+    { kind: "cond", text: "DM: Poisoned removed", sticky: true },
+    { kind: "cond", text: "DM: exhaustion 1 → 2", sticky: true },
+  ]);
+});
+
+test("concentration ended", () => {
+  const { F, doc, S0 } = setup();
+  const r = fromDoc({ ...S0, conc: false }, doc.sum, F, fixedId);
+  assert.equal(r.changes._conc, '{"on":false,"spell":"Bless"}');
+  assert.deepEqual(r.notices.map(pick), [
+    { kind: "conc", text: "DM: concentration on Bless ended", sticky: true },
+  ]);
+});
+
+test("concentration started", () => {
+  const { F, doc, S0 } = setup({ _conc: '{"on":false,"spell":""}' });
+  const r = fromDoc({ ...S0, conc: true, concs: "Moonbeam" }, doc.sum, F, fixedId);
+  assert.equal(r.changes._conc, '{"on":true,"spell":"Moonbeam"}');
+  assert.deepEqual(r.notices.map(pick), [
+    { kind: "conc", text: "DM: concentrating on Moonbeam", sticky: true },
+  ]);
+});
+
+test("DM message becomes a sticky notice with its id", () => {
+  const { F, doc, S0 } = setup();
+  const m = { i: "m1", f: "dm", t: "Roll perception", at: 1 };
+  const r = fromDoc({ ...S0, dmm: [m] }, doc.sum, F, fixedId);
+  assert.equal(r.changes._dmMessages, JSON.stringify([m]));
+  assert.equal(r.notices.length, 1);
+  assert.equal(r.notices[0].kind, "msg");
+  assert.equal(r.notices[0].ref, "m1");
+  assert.equal(r.notices[0].text, "💬 DM: Roll perception");
+  assert.equal(r.notices[0].sticky, true);
+});
+
+test("DM message list is capped at 200", () => {
+  const { F, doc, S0 } = setup();
+  const many = Array.from({ length: 205 }, (_, i) => ({ i: "m" + i, f: "dm", t: "x", at: i }));
+  const r = fromDoc({ ...S0, dmm: many }, doc.sum, F, fixedId);
+  assert.equal(JSON.parse(r.changes._dmMessages).length, 200);
+});
+
+test("inventory add goes to hidden inventory, never equipment", () => {
+  const { F, doc, S0 } = setup();
+  const r = fromDoc(
+    { ...S0, inv: [...S0.inv, { n: "Potion of Healing", q: 2 }] },
+    doc.sum,
+    F,
+    fixedId,
+  );
+  assert.deepEqual(r.changes, {
+    _inventory: '[{"iid":"x1","n":"Potion of Healing","q":2}]',
+  });
+  assert.deepEqual(r.notices.map(pick), [
+    { kind: "item", text: "DM added: Potion of Healing ×2", sticky: true },
+  ]);
+});
+
+test("inventory remove and quantity notices", () => {
+  const hidden = [
+    { iid: "a1", n: "Gem", q: 1 },
+    { iid: "a2", n: "Torch", q: 3 },
+  ];
+  const { F, doc, S0 } = setup({ _inventory: JSON.stringify(hidden) });
+  const inv = S0.inv
+    .filter((i) => i.iid !== "a1")
+    .map((i) => (i.iid === "a2" ? { ...i, q: 2 } : i));
+  const r = fromDoc({ ...S0, inv }, doc.sum, F, fixedId);
+  assert.deepEqual(JSON.parse(r.changes._inventory), [{ iid: "a2", n: "Torch", q: 2 }]);
+  assert.deepEqual(r.notices.map((n) => n.text), ["DM removed: Gem", "DM: Torch ×3 → ×2"]);
+});
+
+test("edits to equipment lines are ignored", () => {
+  const { F, doc, S0 } = setup();
+  const removed = S0.inv.filter((i) => i.iid !== "eq0");
+  assert.deepEqual(fromDoc({ ...S0, inv: removed }, doc.sum, F, fixedId), {
+    changes: {},
+    notices: [],
+  });
+  const changed = S0.inv.map((i) => (i.iid === "eq1" ? { ...i, q: 9 } : i));
+  assert.deepEqual(fromDoc({ ...S0, inv: changed }, doc.sum, F, fixedId), {
+    changes: {},
+    notices: [],
+  });
+});
+
+test("inspiration given", () => {
+  const { F, doc, S0 } = setup({ inspiration: "" });
+  const r = fromDoc({ ...S0, insp: true }, doc.sum, F, fixedId);
+  assert.deepEqual(r.changes, { inspiration: "1" });
+  assert.deepEqual(r.notices.map(pick), [
+    { kind: "insp", text: "DM: you got Inspiration", sticky: false },
+  ]);
+});
+
+test("inspiration used", () => {
+  const { F, doc, S0 } = setup();
+  const r = fromDoc({ ...S0, insp: false }, doc.sum, F, fixedId);
+  assert.deepEqual(r.changes, { inspiration: "" });
+  assert.equal(r.notices[0].text, "DM: Inspiration used");
+});
+
+test("temp HP shows empty as 0", () => {
+  const { F, doc, S0 } = setup();
+  const r = fromDoc({ ...S0, thp: "5" }, doc.sum, F, fixedId);
+  assert.deepEqual(r.changes, { temporaryHitPoints: "5" });
+  assert.equal(r.notices[0].text, "DM: temp HP 0 → 5");
+  assert.equal(r.notices[0].label, "temp HP");
+  assert.equal(r.notices[0].field, "temporaryHitPoints");
+});
+
+test("death saves map counts to checkboxes", () => {
+  const { F, doc, S0 } = setup();
+  const r = fromDoc({ ...S0, ds: ["p", "p", "f"] }, doc.sum, F, fixedId);
+  assert.deepEqual(r.changes, {
+    deathSavesCheckboxSuccess1: "1.0",
+    deathSavesCheckboxSuccess2: "1.0",
+    deathSavesCheckboxSuccess3: "0.0",
+    deathSavesCheckboxFailure1: "1.0",
+    deathSavesCheckboxFailure2: "0.0",
+    deathSavesCheckboxFailure3: "0.0",
+  });
+  assert.deepEqual(r.notices.map(pick), [
+    { kind: "ds", text: "DM: death saves 2 ✓ 1 ✗", sticky: false },
+  ]);
+});
+
+test("without a snapshot, compares with current values", () => {
+  const { F, S0 } = setup();
+  const r = fromDoc({ ...S0, hp: "50" }, {}, F, fixedId);
+  assert.deepEqual(r.changes, { currentHitPoints: "50" });
+});
