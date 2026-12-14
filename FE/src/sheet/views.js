@@ -27,7 +27,7 @@ export function readViews(raw) {
 
 // What to draw for the active view. Looks and layouts not built yet are shown as PHB 2024;
 // nothing is saved, so the stored view stays as it is.
-export function displayView(state, built = { looks: ["phb2024"], bases: ["phb2024"] }) {
+export function displayView(state, built = { looks: ["phb2024", "phb2014"], bases: ["phb2024", "phb2014"] }) {
   const view = state.views.find((v) => v.id === state.active) || state.views[0];
   const look = built.looks.includes(view.look) ? view.look : "phb2024";
   const baseBuilt = built.bases.includes(view.base);

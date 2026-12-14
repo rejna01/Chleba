@@ -21,8 +21,22 @@ test("readViews: an unknown active view means the first one", () => {
   assert.deepEqual(s.views[0].history, []);
 });
 
-test("displayView shows not-yet-built looks and bases as PHB 2024", () => {
+test("a character without a saved view gets PHB 2014", () => {
   const v = displayView(readViews(undefined));
+  assert.equal(v.look, "phb2014");
+  assert.deepEqual(v.pages, DEFAULT_LAYOUTS.phb2014.pages);
+});
+
+test("a saved PHB 2024 view stays PHB 2024", () => {
+  const raw = JSON.stringify({ active: "a", views: [{ id: "a", name: "A", look: "phb2024", base: "phb2024" }] });
+  const v = displayView(readViews(raw));
+  assert.equal(v.look, "phb2024");
+  assert.deepEqual(v.pages, DEFAULT_LAYOUTS.phb2024.pages);
+});
+
+test("displayView shows not-yet-built looks and bases as PHB 2024", () => {
+  const raw = JSON.stringify({ active: "a", views: [{ id: "a", name: "A", look: "diary", base: "cards" }] });
+  const v = displayView(readViews(raw));
   assert.equal(v.look, "phb2024");
   assert.deepEqual(v.pages, DEFAULT_LAYOUTS.phb2024.pages);
 });

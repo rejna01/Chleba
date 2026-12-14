@@ -274,3 +274,49 @@
 .sheet-crm {
   white-space: nowrap;
 }
+
+/* 2014 sections: shared shapes (looks style them further) */
+.sheet-banner {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 4px;
+}
+.sheet-banner .sheet-input {
+  font-size: 18px;
+  font-weight: 700;
+}
+.sheet-ability-compact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.sheet-ability-oval {
+  width: 4em;
+}
+.sheet-level-head {
+  align-items: center;
+  gap: 8px;
+}
+.sheet-level-badge {
+  font-weight: 700;
+}
+.sheet-allies {
+  display: flex;
+  gap: 10px;
+  flex: 1;
+}
+.sheet-allies-symbol {
+  width: 40%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+@media (max-width: 759px) {
+  .sheet-allies {
+    flex-direction: column;
+  }
+  .sheet-allies-symbol {
+    width: 100%;
+  }
+}

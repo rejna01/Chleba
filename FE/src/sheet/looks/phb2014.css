@@ -1,0 +1,116 @@
+/* PHB 2014 look: white paper, black ink, rounded boxes in a light grey bevel, small-caps
+   labels under the boxes, circle checks, a ribbon banner for names. CSS only, no artwork. */
+[data-look="phb2014"] {
+  --sheet-bg: #ffffff;
+  --sheet-paper: #ffffff;
+  --sheet-ink: #111111;
+  --sheet-muted: #555555;
+  --sheet-line: #1a1a1a;
+  --sheet-accent: #111111;
+  --sheet-bevel: #dcdcdc;
+  --sheet-font: "Alegreya Sans", system-ui, sans-serif;
+  --sheet-head-font: "Alegreya Sans SC", "Alegreya Sans", system-ui, sans-serif;
+  --sheet-radius: 12px;
+}
+
+[data-look="phb2014"] .sheet-frame {
+  border: 2px solid var(--sheet-line);
+  box-shadow: 0 0 0 4px var(--sheet-bevel);
+  margin: 4px;
+  height: calc(100% - 8px);
+  padding: 8px 10px 4px;
+}
+/* the printed sheet names a box underneath it */
+[data-look="phb2014"] .sheet-heading {
+  order: 2;
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  font-variant: small-caps;
+}
+[data-look="phb2014"] .sheet-label {
+  font-family: var(--sheet-head-font);
+  font-size: 10px;
+  text-transform: none;
+  font-variant: small-caps;
+  letter-spacing: 0.03em;
+}
+[data-look="phb2014"] .sheet-input {
+  border-bottom-color: #9a9a9a;
+}
+
+/* ribbon: a banner with notched ends holding the name, its label under it */
+[data-look="phb2014"] .sheet-banner {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 6px;
+}
+[data-look="phb2014"] .sheet-banner-input,
+[data-look="phb2014"] .sheet-banner .sheet-input {
+  font-size: 22px;
+  font-weight: 700;
+  padding: 6px 28px;
+  border: 0;
+  background: #f1f1f1;
+  border-top: 2px solid var(--sheet-line);
+  border-bottom: 2px solid var(--sheet-line);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%, 14px 50%);
+}
+[data-look="phb2014"] .sheet-banner .sheet-label {
+  padding-left: 28px;
+}
+
+/* abilities: modifier big in the box, score in an oval below */
+[data-look="phb2014"] .sheet-ability-compact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+[data-look="phb2014"] .sheet-ability-compact .sheet-ability-mod {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+}
+[data-look="phb2014"] .sheet-ability-mod .sheet-input {
+  font-size: 26px;
+}
+[data-look="phb2014"] .sheet-ability-oval {
+  width: 56px;
+  border: 2px solid var(--sheet-line);
+  border-radius: 50%;
+  padding: 2px 8px;
+  text-align: center;
+  background: var(--sheet-paper);
+}
+[data-look="phb2014"] .sheet-ability-oval .sheet-input {
+  border: 0;
+  text-align: center;
+}
+
+/* spell levels: a number badge in a pointed box */
+[data-look="phb2014"] .sheet-level-badge {
+  flex: none;
+  min-width: 26px;
+  padding: 2px 8px 2px 6px;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--sheet-paper);
+  background: var(--sheet-ink);
+  clip-path: polygon(0 0, 75% 0, 100% 50%, 75% 100%, 0 100%);
+}
+
+[data-look="phb2014"] .sheet-allies-symbol {
+  border: 2px solid var(--sheet-line);
+  box-shadow: 0 0 0 4px var(--sheet-bevel);
+  border-radius: 6px;
+  padding: 6px;
+}
+
+[data-look="phb2014"] .sheet-shield svg {
+  stroke: var(--sheet-ink);
+  stroke-width: 2;
+}

@@ -3,7 +3,10 @@ import "@fontsource/cinzel/400.css";
 import "@fontsource/cinzel/700.css";
 import "@fontsource/alegreya-sans/400.css";
 import "@fontsource/alegreya-sans/700.css";
+import "@fontsource/alegreya-sans-sc/500.css";
+import "@fontsource/alegreya-sans-sc/700.css";
 import "./base.css";
 import "./phb2024.css";
+import "./phb2014.css";
 
-export const LOOKS = ["phb2024"];
+export const LOOKS = ["phb2024", "phb2014"];
