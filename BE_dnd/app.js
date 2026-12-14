@@ -35,6 +35,16 @@ function createApp() {
 
   app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
+  // ===== built sheet (when no nginx serves it) =====
+  const frontendDir = process.env.FRONTEND_DIR;
+  if (frontendDir) {
+    app.use(express.static(frontendDir));
+    // React routes (/:char) get the page; /api and /uploads keep their 404s
+    app.get(/^\/(?!api\/|uploads\/).*/, (req, res) =>
+      res.sendFile(path.join(path.resolve(frontendDir), "index.html")),
+    );
+  }
+
   // ===== error handler (multer atd.) =====
   app.use((err, req, res, next) => {
     if (err.message?.includes("Pouze obrázky")) {

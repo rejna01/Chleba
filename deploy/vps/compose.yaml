@@ -1,0 +1,44 @@
+# Deployed to /opt/dnd/compose.yaml on the Home Assistant VPS.
+#
+#   /opt/dnd/journal/   this repo (git archive), built into the journal image
+#   /opt/dnd/dnd-web/   the friend's app (server.js + public/), mounted read-only
+#   /opt/dnd/data/      journal SQLite file      -> /data/database.db
+#   /opt/dnd/uploads/   journal uploaded images  -> BE_dnd/uploads
+#   /opt/dnd/dm-data/   friend's db.json + daily backups
+#
+# Both apps listen on 127.0.0.1 only; the Cloudflare Tunnel (cloudflared runs
+# with host networking) publishes them:
+#   dnd-test.rejna.dev            -> http://localhost:3000
+#   dm-test.rejna.dev  path ^/api/ -> http://localhost:3000
+#   dm-test.rejna.dev  otherwise   -> http://localhost:8090
+name: dnd
+
+services:
+  journal:
+    build: ./journal
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      - TZ=Europe/Prague
+      - FRIEND_API_URL=http://dm:8090
+    volumes:
+      - ./data:/data
+      - ./uploads:/app/BE_dnd/uploads
+    depends_on:
+      - dm
+
+  dm:
+    image: node:22-alpine
+    restart: unless-stopped
+    working_dir: /app
+    command: ["node", "server.js"]
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      - TZ=Europe/Prague
+      - PORT=8090
+      - DATA_DIR=/data
+    volumes:
+      - ./dnd-web:/app:ro
+      - ./dm-data:/data
