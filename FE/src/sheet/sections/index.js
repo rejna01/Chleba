@@ -8,9 +8,11 @@ import {
   PortraitSection,
   AttunementSection,
   CoinsSection,
+  AlliesSection,
 } from "./basic.jsx";
 import { HitPointsSection, HitDiceSection, DeathSavesSection, WeaponsSection, TrainingSection } from "./combat.jsx";
-import { AbilitySection } from "./ability.jsx";
+import { AbilitySection, AbilityCompactSection } from "./ability.jsx";
+import { CheckListSection, SpellLevelSection } from "./lists.jsx";
 import { SpellSlotsSection, SpellsSection } from "./spells.jsx";
 
 export const SECTION_COMPONENTS = {
@@ -29,6 +31,10 @@ export const SECTION_COMPONENTS = {
   portrait: PortraitSection,
   attunement: AttunementSection,
   coins: CoinsSection,
+  abilityCompact: AbilityCompactSection,
+  checkList: CheckListSection,
+  allies: AlliesSection,
+  spellLevel: SpellLevelSection,
 };
 
 if (import.meta.env?.DEV) {

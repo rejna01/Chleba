@@ -6,10 +6,17 @@ import { labelOf } from "./labels.js";
 
 export function LabelledSection(p) {
   const wide = p.section.props?.wide || [];
+  const banner = p.section.props?.banner;
   return (
     <Frame title={p.section.title}>
+      {banner && (
+        <label className="sheet-banner">
+          <Text p={p} id={banner} className="sheet-banner-input" />
+          <span className="sheet-label">{labelOf(p, banner)}</span>
+        </label>
+      )}
       <div className="sheet-labelled-grid">
-        {p.section.fields.map((id) => (
+        {p.section.fields.filter((id) => id !== banner).map((id) => (
           <div key={id} className={wide.includes(id) ? "sheet-span-all" : ""}>
             <Labelled p={p} id={id} />
           </div>
@@ -83,6 +90,25 @@ export function CoinsSection(p) {
             <Text p={p} id={id} className="sheet-number" />
           </label>
         ))}
+      </div>
+    </Frame>
+  );
+}
+
+// 2014 allies: the text on the left, a framed name + symbol picture on the right.
+export function AlliesSection(p) {
+  const [text, name, symbol] = p.section.fields;
+  return (
+    <Frame title={p.section.title}>
+      <div className="sheet-allies">
+        <div className="sheet-grow">
+          <Text p={p} id={text} tooltips />
+        </div>
+        <div className="sheet-allies-symbol">
+          <Labelled p={{ ...p, section: { props: { labels: { [name]: "Name" } } } }} id={name} />
+          <Portrait id={symbol} value={p.values[symbol]} editable={p.editable} charId={p.charId} />
+          <span className="sheet-label">Symbol</span>
+        </div>
       </div>
     </Frame>
   );

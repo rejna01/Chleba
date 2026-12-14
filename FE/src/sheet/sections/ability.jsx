@@ -30,3 +30,20 @@ export function AbilitySection(p) {
     </Frame>
   );
 }
+
+// 2014 style: the modifier big in the box, the score in an oval below it.
+export function AbilityCompactSection(p) {
+  const id = p.section.props.ability;
+  return (
+    <Frame title={p.section.title}>
+      <div className="sheet-ability-compact">
+        <div className="sheet-ability-mod">
+          <Text p={p} id={bonusId(id)} />
+        </div>
+        <div className="sheet-ability-oval">
+          <Text p={p} id={id} className="sheet-number" />
+        </div>
+      </div>
+    </Frame>
+  );
+}

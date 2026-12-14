@@ -151,7 +151,7 @@ export default function Sheet() {
                 className={Styles.section}
                 style={{ gridColumn: `${s.x + 1} / span ${s.w}`, gridRow: `${s.y + 1} / span ${s.h}` }}
               >
-                <Component section={def} {...sectionProps} />
+                <Component section={s.title ? { ...def, title: s.title } : def} {...sectionProps} />
               </div>
             );
           })}

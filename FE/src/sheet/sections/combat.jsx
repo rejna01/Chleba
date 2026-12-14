@@ -46,34 +46,42 @@ export function DeathSavesSection(p) {
   );
 }
 
+const WEAPON_COLUMNS = {
+  name: { prefix: "weaponName", head: "Name", width: "32%", tooltips: true },
+  atk: { prefix: "weaponAttackBonus", head: "Atk Bonus / DC", width: "16%" },
+  damage: { prefix: "weaponDamage", head: "Damage & Type", width: "24%" },
+  notes: { prefix: "weaponNotes", head: "Notes" },
+};
+
 export function WeaponsSection(p) {
   const [extra, setExtra] = useState(0);
-  const rows = listSlots(p.values, ["weaponName", "weaponAttackBonus", "weaponDamage", "weaponNotes"], p.section.props?.minRows ?? 3);
+  const columns = (p.section.props?.columns ?? ["name", "atk", "damage", "notes"]).map((c) => WEAPON_COLUMNS[c]);
+  const after = p.section.props?.after;
+  const rows = listSlots(p.values, columns.map((c) => c.prefix), p.section.props?.minRows ?? 3);
   const all = [...rows, ...Array.from({ length: extra }, (_, i) => rows.length + i + 1)];
   return (
     <Frame title={p.section.title}>
       <table className="sheet-table">
         <colgroup>
-          <col style={{ width: "32%" }} />
-          <col style={{ width: "16%" }} />
-          <col style={{ width: "24%" }} />
-          <col />
+          {columns.map((c) => (
+            <col key={c.prefix} style={c.width ? { width: c.width } : undefined} />
+          ))}
         </colgroup>
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Atk Bonus / DC</th>
-            <th>Damage &amp; Type</th>
-            <th>Notes</th>
+            {columns.map((c) => (
+              <th key={c.prefix}>{c.head}</th>
+            ))}
           </tr>
         </thead>
         <tbody>
           {all.map((i) => (
             <tr key={i}>
-              <td><Text p={p} id={`weaponName${i}`} tooltips /></td>
-              <td><Text p={p} id={`weaponAttackBonus${i}`} /></td>
-              <td><Text p={p} id={`weaponDamage${i}`} /></td>
-              <td><Text p={p} id={`weaponNotes${i}`} /></td>
+              {columns.map((c) => (
+                <td key={c.prefix}>
+                  <Text p={p} id={`${c.prefix}${i}`} tooltips={!!c.tooltips} />
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>
@@ -83,6 +91,7 @@ export function WeaponsSection(p) {
           + row
         </button>
       )}
+      {after && <Text p={p} id={after} tooltips />}
     </Frame>
   );
 }
