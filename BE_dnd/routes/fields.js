@@ -4,13 +4,11 @@ const path = require("path");
 const db = require("../db/db");
 const { hub } = require("../live/hub");
 const fs = require("fs");
+const { isAllowedField } = require("../sheet/catalogue");
 
 // Načtení layoutu jen při startu
 const layoutPath = path.join(__dirname, "../layouts/characterSheet.json");
 const layout = JSON.parse(fs.readFileSync(layoutPath, "utf8"));
-
-// Pomocná mapa pro rychlou validaci
-const validFieldIds = new Set(layout.fields.map((f) => f.id));
 
 /**
  * GET /fields/:id
@@ -44,6 +42,22 @@ router.get("/:id", (req, res) => {
 });
 
 /**
+ * GET /fields/:id/values
+ * The new sheet: { name: value } of every stored field it may show, plus _layout.
+ * Hidden DM data (_inventory, _dm) is never sent.
+ */
+router.get("/:id/values", (req, res) => {
+  const rows = db
+    .prepare("SELECT field_name, value FROM fields WHERE entity_id = ?")
+    .all(req.params.id);
+  const values = {};
+  for (const r of rows) {
+    if (isAllowedField(r.field_name)) values[r.field_name] = r.value == null ? "" : String(r.value);
+  }
+  res.json(values);
+});
+
+/**
  * PUT /fields
  * Uloží nebo aktualizuje jednu hodnotu
  * Body: { id: "char_001", nameOfField: "strength", value: 16 }
@@ -55,8 +69,8 @@ router.put("/", (req, res) => {
     return res.status(400).json({ error: "id a nameOfField jsou povinné" });
   }
 
-  // Validace proti layoutu
-  if (!validFieldIds.has(nameOfField)) {
+  // only names from the field catalogue (and _layout) may be saved
+  if (!isAllowedField(nameOfField)) {
     return res.status(400).json({ error: "Neznámý field_name" });
   }
   let storedValue = value;
