@@ -1,0 +1,73 @@
+{
+  "id": "phb2014",
+  "pages": [
+    {
+      "id": "main",
+      "title": "Character",
+      "type": "sheet",
+      "columns": 12,
+      "sections": [
+        { "key": "header2014", "x": 0, "y": 0, "w": 12, "h": 4 },
+        { "key": "abilityStrength2014", "x": 0, "y": 4, "w": 2, "h": 6 },
+        { "key": "abilityDexterity2014", "x": 0, "y": 10, "w": 2, "h": 6 },
+        { "key": "abilityConstitution2014", "x": 0, "y": 16, "w": 2, "h": 6 },
+        { "key": "abilityIntelligence2014", "x": 0, "y": 22, "w": 2, "h": 6 },
+        { "key": "abilityWisdom2014", "x": 0, "y": 28, "w": 2, "h": 6 },
+        { "key": "abilityCharisma2014", "x": 0, "y": 34, "w": 2, "h": 6 },
+        { "key": "heroicInspiration", "x": 2, "y": 4, "w": 3, "h": 2, "title": "Inspiration" },
+        { "key": "proficiencyBonus", "x": 2, "y": 6, "w": 3, "h": 2 },
+        { "key": "savingThrows2014", "x": 2, "y": 8, "w": 3, "h": 6 },
+        { "key": "skills2014", "x": 2, "y": 14, "w": 3, "h": 18 },
+        { "key": "passivePerception", "x": 2, "y": 32, "w": 3, "h": 2, "title": "Passive Wisdom (Perception)" },
+        { "key": "proficiencies2014", "x": 2, "y": 34, "w": 3, "h": 6 },
+        { "key": "armorClass", "x": 5, "y": 4, "w": 2, "h": 4 },
+        { "key": "initiative", "x": 7, "y": 4, "w": 1, "h": 4 },
+        { "key": "speed", "x": 8, "y": 4, "w": 1, "h": 4 },
+        { "key": "hitPoints", "x": 5, "y": 8, "w": 4, "h": 4 },
+        { "key": "hitDice", "x": 5, "y": 12, "w": 2, "h": 4 },
+        { "key": "deathSaves", "x": 7, "y": 12, "w": 2, "h": 4 },
+        { "key": "attacks2014", "x": 5, "y": 16, "w": 4, "h": 12 },
+        { "key": "coins", "x": 5, "y": 28, "w": 4, "h": 2 },
+        { "key": "equipment", "x": 5, "y": 30, "w": 4, "h": 10 },
+        { "key": "personalityTraits2014", "x": 9, "y": 4, "w": 3, "h": 4 },
+        { "key": "ideals2014", "x": 9, "y": 8, "w": 3, "h": 3 },
+        { "key": "bonds2014", "x": 9, "y": 11, "w": 3, "h": 3 },
+        { "key": "flaws2014", "x": 9, "y": 14, "w": 3, "h": 3 },
+        { "key": "features2014", "x": 9, "y": 17, "w": 3, "h": 23 }
+      ]
+    },
+    {
+      "id": "details",
+      "title": "Details",
+      "type": "sheet",
+      "columns": 12,
+      "sections": [
+        { "key": "details2014", "x": 0, "y": 0, "w": 12, "h": 4 },
+        { "key": "appearance", "x": 0, "y": 4, "w": 4, "h": 12, "title": "Character Appearance" },
+        { "key": "allies2014", "x": 4, "y": 4, "w": 8, "h": 12 },
+        { "key": "backstory2014", "x": 0, "y": 16, "w": 4, "h": 22 },
+        { "key": "additionalFeatures2014", "x": 4, "y": 16, "w": 8, "h": 12 },
+        { "key": "treasure2014", "x": 4, "y": 28, "w": 8, "h": 10 }
+      ]
+    },
+    {
+      "id": "spells",
+      "title": "Spells",
+      "type": "sheet",
+      "columns": 12,
+      "sections": [
+        { "key": "spellcasting2014", "x": 0, "y": 0, "w": 12, "h": 4 },
+        { "key": "spells2014L0", "x": 0, "y": 4, "w": 4, "h": 8 },
+        { "key": "spells2014L1", "x": 0, "y": 12, "w": 4, "h": 12 },
+        { "key": "spells2014L2", "x": 0, "y": 24, "w": 4, "h": 13 },
+        { "key": "spells2014L3", "x": 4, "y": 4, "w": 4, "h": 13 },
+        { "key": "spells2014L4", "x": 4, "y": 17, "w": 4, "h": 13 },
+        { "key": "spells2014L5", "x": 4, "y": 30, "w": 4, "h": 9 },
+        { "key": "spells2014L6", "x": 8, "y": 4, "w": 4, "h": 9 },
+        { "key": "spells2014L7", "x": 8, "y": 13, "w": 4, "h": 9 },
+        { "key": "spells2014L8", "x": 8, "y": 22, "w": 4, "h": 7 },
+        { "key": "spells2014L9", "x": 8, "y": 29, "w": 4, "h": 7 }
+      ]
+    }
+  ]
+}

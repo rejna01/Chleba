@@ -15,4 +15,8 @@ export const SECTION_TYPES = [
   "portrait",
   "attunement",
   "coins",
+  "abilityCompact",
+  "checkList",
+  "allies",
+  "spellLevel",
 ];

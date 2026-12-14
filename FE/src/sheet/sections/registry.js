@@ -1,6 +1,6 @@
 // Every section the sheet can show: its component type, title, and the fields it holds.
 // `match` covers list rows beyond the fixed ones (weaponName9, spellLevel3Spells20Range, …).
-import { ABILITIES, bonusId, saveId, profId } from "../abilities.js";
+import { ABILITIES, bonusId, saveId, profId, SKILL_LABELS } from "../abilities.js";
 import { FIELDS } from "../catalogue.js";
 
 const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
@@ -100,6 +100,115 @@ export const SECTIONS = {
   attunement: { type: "attunement", title: "Magic Item Attunement", fields: ["attunement1", "attunement2", "attunement3"] },
   coins: { type: "coins", title: "Coins", fields: ["cp", "sp", "ep", "gp", "pp"] },
 };
+
+// ---- PHB 2014 sections ----
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const SPELL_ROWS_2014 = [8, 12, 13, 13, 13, 9, 9, 9, 7, 7];
+const slotTotalId = (level) => (level === 7 || level === 9 ? `spellLevel${level}total` : `spellLevel${level}Total`);
+const SKILLS_2014 = ABILITIES.flatMap((a) => a.skills.map((s) => ({ id: s, short: cap(a.short.toLowerCase()) })))
+  .sort((a, b) => SKILL_LABELS[a.id].localeCompare(SKILL_LABELS[b.id]));
+
+const SECTIONS_2014 = {
+  header2014: {
+    type: "labelled",
+    title: "",
+    fields: ["characterName", "classAndLevel", "background", "playerName", "race", "aligment", "experiencePoints"],
+    props: {
+      banner: "characterName",
+      labels: {
+        characterName: "Character Name",
+        classAndLevel: "Class & Level",
+        playerName: "Player Name",
+        race: "Race",
+        aligment: "Alignment",
+        experiencePoints: "Experience Points",
+      },
+    },
+  },
+  ...Object.fromEntries(
+    ABILITIES.map((a) => [
+      `ability${cap(a.id)}2014`,
+      { type: "abilityCompact", title: cap(a.id), fields: [a.id, bonusId(a.id)], props: { ability: a.id } },
+    ]),
+  ),
+  savingThrows2014: {
+    type: "checkList",
+    title: "Saving Throws",
+    fields: ABILITIES.flatMap((a) => [profId(a.id), saveId(a.id)]),
+    props: { rows: ABILITIES.map((a) => ({ mark: profId(a.id), value: saveId(a.id), label: cap(a.id) })) },
+  },
+  skills2014: {
+    type: "checkList",
+    title: "Skills",
+    fields: SKILLS_2014.flatMap((s) => [profId(s.id), s.id]),
+    props: {
+      rows: SKILLS_2014.map((s) => ({ mark: profId(s.id), value: s.id, label: `${SKILL_LABELS[s.id]} (${s.short})` })),
+    },
+  },
+  proficiencies2014: longtext("Other Proficiencies & Languages", ["otherProficienciesAndLanguages"]),
+  attacks2014: {
+    type: "weapons",
+    title: "Attacks & Spellcasting",
+    fields: [...range(3).flatMap((i) => [`weaponName${i}`, `weaponAttackBonus${i}`, `weaponDamage${i}`]), "attacsAndSpellcasting"],
+    match: /^(weaponName|weaponAttackBonus|weaponDamage)\d+$/,
+    props: { minRows: 3, columns: ["name", "atk", "damage"], after: "attacsAndSpellcasting" },
+  },
+  personalityTraits2014: longtext("Personality Traits", ["personalityTraits"]),
+  ideals2014: longtext("Ideals", ["ideals"]),
+  bonds2014: longtext("Bonds", ["bonds"]),
+  flaws2014: longtext("Flaws", ["flaws"]),
+  features2014: longtext("Features & Traits", ["featuresAndTraits"]),
+  details2014: {
+    type: "labelled",
+    title: "",
+    fields: ["characterName2", "age", "height", "weight", "eyes", "skin", "hair"],
+    props: { banner: "characterName2", labels: { characterName2: "Character Name" } },
+  },
+  allies2014: {
+    type: "allies",
+    title: "Allies & Organizations",
+    fields: ["alliesAndOrganizations", "alliesAndOrganizationsName", "alliesAndOrganizationsSymbol"],
+  },
+  backstory2014: longtext("Character Backstory", ["backstory"]),
+  additionalFeatures2014: longtext("Additional Features & Traits", ["additionalFeaturesAndTraits"]),
+  treasure2014: longtext("Treasure", ["treasure"]),
+  spellcasting2014: {
+    type: "labelled",
+    title: "",
+    fields: ["spellcastingClass", "spellcastingAbility", "spellSaveDC", "spellAttackBonus"],
+    props: {
+      banner: "spellcastingClass",
+      labels: {
+        spellcastingClass: "Spellcasting Class",
+        spellcastingAbility: "Spellcasting Ability",
+        spellSaveDC: "Spell Save DC",
+        spellAttackBonus: "Spell Attack Bonus",
+      },
+    },
+  },
+  ...Object.fromEntries(
+    SPELL_ROWS_2014.map((rows, level) => {
+      const prefix = level === 0 ? "cantrips" : `spellLevel${level}Spells`;
+      const names = range(rows).map((i) => `${prefix}${i}`);
+      const fields =
+        level === 0
+          ? names
+          : [slotTotalId(level), `spellLevel${level}Expended`, ...names.flatMap((n) => [n, `${n}Prepared`])];
+      return [
+        `spells2014L${level}`,
+        {
+          type: "spellLevel",
+          title: level === 0 ? "Cantrips" : `Level ${level}`,
+          fields,
+          match: level === 0 ? /^cantrips\d+$/ : new RegExp(`^spellLevel${level}Spells\\d+(Prepared)?$`),
+          props: { level, rows, prefix, total: level === 0 ? null : slotTotalId(level) },
+        },
+      ];
+    }),
+  ),
+};
+
+Object.assign(SECTIONS, SECTIONS_2014);
 
 export const SECTION_KEYS = new Set(Object.keys(SECTIONS));
 
