@@ -6,7 +6,9 @@ import PageBar from "./PageBar.jsx";
 import { SECTIONS, SECTION_KEYS } from "./sections/registry.js";
 import { SECTION_COMPONENTS } from "./sections/index.js";
 import { readViews, displayView } from "./views.js";
-import { validatePages, readingOrder, resolvePage, pagesForFields } from "./pages.js";
+import { validatePages, readingOrder, resolvePage, pagesForFields, unplacedFields } from "./pages.js";
+import { loadValues } from "./load.js";
+import OtherFields from "./OtherFields.jsx";
 import { calculate } from "./calculate.js";
 import Tools from "../dnd/Tools.jsx";
 import Tooltip from "../dnd/tooltips/Tooltip.jsx";
@@ -26,16 +28,23 @@ export default function Sheet() {
   const { char } = useParams();
   const [params, setParams] = useSearchParams();
   const [values, setValues] = useState(null);
+  const [failed, setFailed] = useState(false);
   const [editable, setEditable] = useState(true);
   const [flash, setFlash] = useState(() => new Set());
   const [marked, setMarked] = useState(() => new Set());
   const [entity, setEntity] = useState(null);
 
+  // a failed load shows an error, never an empty (and saveable) sheet
   const load = useCallback(() => {
-    fetch(`/api/fields/${encodeURIComponent(char)}/values`)
-      .then((r) => (r.ok ? r.json() : {}))
-      .then(setValues)
-      .catch(console.error);
+    let current = true;
+    loadValues(char).then((r) => {
+      if (!current) return;
+      setFailed(!r.ok);
+      if (r.ok) setValues(r.values);
+    });
+    return () => {
+      current = false;
+    };
   }, [char]);
   useEffect(load, [load]);
 
@@ -98,7 +107,24 @@ export default function Sheet() {
     setParams(next);
   };
 
-  if (!values) return <div className="sheet-root" data-look={view.look}>Loading…</div>;
+  if (!values)
+    return (
+      <div className="sheet-root" data-look={view.look}>
+        {failed ? (
+          <div className={Styles.empty}>
+            Deník se nepodařilo načíst.{" "}
+            <button type="button" className="sheet-add" onClick={load}>
+              Zkusit znovu
+            </button>
+          </div>
+        ) : (
+          "Loading…"
+        )}
+      </div>
+    );
+  const sheetPages = view.pages.filter((p) => p.type === "sheet");
+  const isLastSheetPage = page && sheetPages.length && sheetPages[sheetPages.length - 1].id === page.id;
+  const others = isLastSheetPage ? unplacedFields(values, view.pages) : [];
 
   const sectionProps = {
     values,
@@ -129,6 +155,11 @@ export default function Sheet() {
               </div>
             );
           })}
+          {others.length > 0 && (
+            <div className={Styles.section} style={{ gridColumn: "1 / -1" }}>
+              <OtherFields ids={others} {...sectionProps} />
+            </div>
+          )}
         </div>
       ) : (
         <div className={Styles.empty}>This page needs a newer version of the journal.</div>

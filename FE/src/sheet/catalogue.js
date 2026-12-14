@@ -10,3 +10,6 @@ export function fieldType(id) {
   const p = PATTERNS.find((x) => x.re.test(id));
   return p ? p.type : "text";
 }
+
+// A field the sheet knows (catalogue id or a list-row pattern); "_" names are never fields.
+export const isSheetField = (id) => FIELDS.has(id) || PATTERNS.some((x) => x.re.test(id));

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isChecked, nextCheck3, nextCheck, nextInspiration, slotInfo, listSlots } from "./values.js";
+import { isChecked, nextCheck3, nextCheck, nextInspiration, slotInfo, listSlots, blurSave } from "./values.js";
 import { fieldType } from "./catalogue.js";
 
 test("isChecked follows the DM adapter's rule", () => {
@@ -39,7 +39,7 @@ test("listSlots", () => {
     [1, 2, 3, 4, 5],
   );
   assert.equal(listSlots({}, "cantrips", 8).length, 8);
-  assert.deepEqual(listSlots({ spellLevel1Spells2Prepared: "1.0" }, "spellLevel1Spells", 1), [1]);
+  assert.deepEqual(listSlots({ spellLevel1Spells2Prepared: "0.0" }, "spellLevel1Spells", 1), [1]);
 });
 
 test("fieldType uses the catalogue, then patterns", () => {
@@ -48,4 +48,19 @@ test("fieldType uses the catalogue, then patterns", () => {
   assert.equal(fieldType("cantrips12Ritual"), "check");
   assert.equal(fieldType("weaponNotes9"), "text");
   assert.equal(fieldType("whatever"), "text");
+});
+
+test("listSlots counts a row by any of its fields, not only the name", () => {
+  assert.deepEqual(listSlots({ weaponDamage4: "1d6" }, ["weaponName", "weaponAttackBonus", "weaponDamage", "weaponNotes"], 3), [1, 2, 3, 4]);
+  assert.deepEqual(listSlots({ spellLevel1Spells3Range: "60 ft" }, "spellLevel1Spells", 1), [1, 2, 3]);
+  assert.deepEqual(listSlots({ spellLevel1Spells2Prepared: "1.0" }, "spellLevel1Spells", 1), [1, 2]);
+  assert.deepEqual(listSlots({ cantrips5Ritual: "0.0", cantrips4Notes: " " }, "cantrips", 3), [1, 2, 3]);
+});
+
+test("blurSave saves only what the player typed", () => {
+  // focused, DM changed the value meanwhile, player typed nothing -> no save
+  assert.equal(blurSave({ typed: false, editable: true, draft: "58", stored: "40" }), null);
+  assert.equal(blurSave({ typed: true, editable: true, draft: "45", stored: "40" }), "45");
+  assert.equal(blurSave({ typed: true, editable: true, draft: "40", stored: "40" }), null);
+  assert.equal(blurSave({ typed: true, editable: false, draft: "45", stored: "40" }), null);
 });

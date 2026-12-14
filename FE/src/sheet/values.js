@@ -30,14 +30,28 @@ export function slotInfo(total, expended) {
   return { total: n, expended: Math.min(Number(e), n) };
 }
 
-// Row numbers of a numbered list (weaponName1, weaponName2, …): at least minCount,
-// and up to the highest row that holds something.
-export function listSlots(values, prefix, minCount) {
-  const re = new RegExp(`^${prefix}(\\d+)$`);
+const CHECK_SUFFIX = /^(Prepared|Concentration|Ritual|Material)$/;
+
+// Row numbers of a numbered list (weaponName1, weaponDamage1, …): at least minCount, and up to
+// the highest row where any of its fields holds something (a mark counts only when ticked).
+// prefixes: one prefix or several ("weaponName", "weaponDamage", …); a row field is
+// prefix + number + optional suffix (spellLevel1Spells3Range).
+export function listSlots(values, prefixes, minCount) {
+  const list = Array.isArray(prefixes) ? prefixes : [prefixes];
+  const re = new RegExp(`^(${list.join("|")})(\\d+)([A-Za-z]*)$`);
   let max = minCount;
-  for (const [k, v] of Object.entries(values || {})) {
+  for (const [k, val] of Object.entries(values || {})) {
     const m = re.exec(k);
-    if (m && str(v).trim() !== "") max = Math.max(max, Number(m[1]));
+    if (!m) continue;
+    const filled = CHECK_SUFFIX.test(m[3]) ? isChecked(val) : str(val).trim() !== "";
+    if (filled) max = Math.max(max, Number(m[2]));
   }
   return Array.from({ length: max }, (_, i) => i + 1);
+}
+
+// What a text field saves when it loses focus: only a change the player typed, and only when
+// editing is allowed. Without typing, a value changed meanwhile (by the DM) must not be overwritten.
+export function blurSave({ typed, editable, draft, stored }) {
+  if (!typed || !editable || draft === stored) return null;
+  return draft;
 }

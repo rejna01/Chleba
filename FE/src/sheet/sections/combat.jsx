@@ -48,7 +48,7 @@ export function DeathSavesSection(p) {
 
 export function WeaponsSection(p) {
   const [extra, setExtra] = useState(0);
-  const rows = listSlots(p.values, "weaponName", p.section.props?.minRows ?? 3);
+  const rows = listSlots(p.values, ["weaponName", "weaponAttackBonus", "weaponDamage", "weaponNotes"], p.section.props?.minRows ?? 3);
   const all = [...rows, ...Array.from({ length: extra }, (_, i) => rows.length + i + 1)];
   return (
     <Frame title={p.section.title}>

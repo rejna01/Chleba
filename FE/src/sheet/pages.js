@@ -1,5 +1,7 @@
 // Pages of a layout: cleaning a saved layout, reading order, and which page holds a field.
 import { SECTIONS, sectionHolds } from "./sections/registry.js";
+import { fieldType, isSheetField } from "./catalogue.js";
+import { isChecked } from "./values.js";
 
 // Drops unknown and repeated sections; keeps pages of other types as they are;
 // `hidden` lists known sections that are on no page, so nothing is lost for good.
@@ -36,4 +38,21 @@ export function pagesForFields(pages, fieldIds, sections = SECTIONS) {
     if (holds) out.add(page.id);
   }
   return out;
+}
+
+// Filled fields that no section on these pages shows (e.g. 2014-only fields in a 2024 layout),
+// so the sheet can still list them instead of hiding data.
+export function unplacedFields(values, pages, sections = SECTIONS) {
+  const placed = pages
+    .filter((p) => p.type === "sheet")
+    .flatMap((p) => p.sections.map((s) => sections[s.key]).filter(Boolean));
+  return Object.keys(values || {})
+    .filter((id) => isSheetField(id))
+    .filter((id) => {
+      const t = fieldType(id);
+      const v = values[id];
+      return t === "check" || t === "check3" || t === "inspiration" ? isChecked(v) : String(v ?? "").trim() !== "";
+    })
+    .filter((id) => !placed.some((s) => sectionHolds(s, id)))
+    .sort();
 }

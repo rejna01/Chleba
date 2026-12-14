@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import LiveStyles from "../../dnd/live/DmToasts.module.css";
 import { fieldType } from "../catalogue.js";
 import { matchEntities } from "../matchEntities.js";
+import { blurSave } from "../values.js";
 
 // A text, number or long-text field. Saves when it loses focus (or on Enter for one line).
 // When not being edited, known spells/feats/items in the text are hoverable for tooltips.
@@ -21,13 +22,14 @@ export default function SheetText({
   const stored = value == null ? "" : String(value);
   const [draft, setDraft] = useState(stored);
   const [editing, setEditing] = useState(false);
+  const [typed, setTyped] = useState(false);
   const ref = useRef(null);
 
   // follow changes from outside (DM Screen, another device) while not editing
   const [seen, setSeen] = useState(stored);
   if (stored !== seen) {
     setSeen(stored);
-    if (!editing) setDraft(stored);
+    if (!editing || !typed) setDraft(stored);
   }
 
   useLayoutEffect(() => {
@@ -40,7 +42,10 @@ export default function SheetText({
 
   const commit = () => {
     setEditing(false);
-    if (draft !== stored) onSave(id, draft);
+    const save = blurSave({ typed, editable, draft, stored });
+    setTyped(false);
+    if (save === null) setDraft(stored);
+    else onSave(id, save);
   };
 
   const cls = `sheet-input ${long ? "sheet-textarea" : ""} ${type === "number" ? "sheet-number" : ""} ${
@@ -86,8 +91,14 @@ export default function SheetText({
     readOnly: !editable,
     autoFocus: editing,
     "aria-label": id,
-    onChange: (e) => setDraft(e.target.value),
-    onFocus: () => setEditing(true),
+    onChange: (e) => {
+      setDraft(e.target.value);
+      setTyped(true);
+    },
+    onFocus: () => {
+      setEditing(true);
+      setTyped(false);
+    },
     onBlur: commit,
   };
   return long ? (

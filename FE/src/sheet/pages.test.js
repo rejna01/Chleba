@@ -43,3 +43,11 @@ test("pagesForFields finds the pages holding changed fields", () => {
   assert.deepEqual(pagesForFields(pages, ["weaponName9"]), new Set(["main"]));
   assert.deepEqual(pagesForFields(pages, ["nope"]), new Set());
 });
+
+import { unplacedFields } from "./pages.js";
+
+test("unplacedFields lists filled fields no placed section shows", () => {
+  const pages = [{ id: "p", type: "sheet", sections: [{ key: "feats" }] }];
+  const values = { feats: "Alert", treasure: "gold", ideals: "", _layout: "{}", _inventory: "[]", nope: "x", weaponName9: "Axe" };
+  assert.deepEqual(unplacedFields(values, pages), ["treasure", "weaponName9"]);
+});
