@@ -6,6 +6,7 @@ const { hub } = require("./live/hub");
 const { createDmApiRouter } = require("./routes/dmApi");
 const fieldsRouter = require("./routes/fields");
 const fileUploadRouter = require("./routes/filesUpload");
+const { createNoticesRouter } = require("./routes/notices");
 
 function createApp() {
   const app = express();
@@ -30,6 +31,7 @@ function createApp() {
   // ===== API routes =====
   app.use("/api/fields", fieldsRouter);
   app.use("/api/fileUpload", fileUploadRouter);
+  app.use("/api/notices", createNoticesRouter({ db, hub }));
 
   app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
