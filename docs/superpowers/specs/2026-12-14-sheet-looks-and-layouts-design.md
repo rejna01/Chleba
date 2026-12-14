@@ -111,8 +111,9 @@ the layout with values). The backend changes so the new sheet can save new names
   (`shared/sheetCatalogue.json`), read by the backend and imported by the frontend; the Dockerfile
   copies it into both build stages.
 - Numbered list slots are accepted by pattern, so "add row" has no fixed limit:
-  `^(weaponName|weaponAttackBonus|weaponDamage|weaponNotes)\d+$`, `^cantrips\d+$`,
-  `^spellLevel[1-9]Spells\d+(Prepared|CastingTime|Range|Concentration|Ritual|Material|Notes)?$`.
+  `^(weaponName|weaponAttackBonus|weaponDamage|weaponNotes)\d+$`, and for cantrip and spell rows
+  `^(cantrips\d+|spellLevel[1-9]Spells\d+)(Prepared|CastingTime|Range|Concentration|Ritual|Material|Notes)?$`
+  (exact regexes in the part-1 plan).
 - `_layout` is accepted. Other `_` names (`_inventory`, `_dm`) stay backend-only, as today.
 - New `GET /api/fields/:id/values` returns `{ name: value }` for every stored whitelisted name plus
   `_layout`. The old `GET /api/fields/:id` keeps its exact shape for the old picture sheet until it
@@ -153,7 +154,8 @@ stays as its own field in the 2014 layout's details section, as on paper.
   expertise (click toggles 1, double-click toggles 2, as `RadioCheckbox.jsx` does now). Every look
   draws three states: empty, filled, and double (2014: circle with an outer ring; 2024: diamond with
   an inner diamond; Diary: its own filled/double mark).
-- `check` — plain on/off for new boolean fields and death saves: on writes `"1"`, off writes `""`.
+- `check` — plain on/off for new boolean fields, death saves and `…Prepared`: on writes `"1.0"`,
+  off writes `"0.0"` (the format the old sheet and the DM adapter already write).
 - `inspiration` becomes a `check`: shown ticked for any non-empty value other than `"0"`/`"0.0"`
   (old free text counts as ticked, matching the DM adapter's "non-empty = inspired"); unticking
   writes `""`.
