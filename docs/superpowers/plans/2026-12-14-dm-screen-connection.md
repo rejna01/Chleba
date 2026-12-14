@@ -19,7 +19,8 @@
 - No new npm dependencies.
 - Friend's code (`C:\Users\rejna\Documents\Programmin\dnd-web`, not a git repo) changes in exactly one place: `DMB.url` in `public/index.html`.
 - Journal character = `entity_id` matching `^[a-z0-9-]+$`, non-empty `characterName`, not `dummy`.
-- DM-writable S keys (only these are accepted from a DM write): `hp`, `thp`, `insp`, `ds`, `inv`, `cd`, `conc`, `concs`, `exh`, `dmm`.
+- DM-writable S keys (only these are accepted from a DM write): `hp`, `thp`, `insp`, `ds`, `cd`, `conc`, `concs`, `exh`, `dmm`.
+- **Inventory is read-only:** nothing in this work ever writes the `equipment` field; DM inventory edits (`inv`) are ignored, with no toast.
 - Hidden fields: `_conditions`, `_conc`, `_exh`, `_dmMessages` (JSON / number in `value`).
 - Pass-through body limit: 5 MB; the `/api/doc` and `/api/col` routes are mounted **before** `express.json()`.
 - SSE: ping comment every 25 s, header `X-Accel-Buffering: no`.
@@ -32,7 +33,7 @@
 - **Player is typing in a field when a DM update arrives**: the typed text must not be replaced mid-typing. → Task 9 manual check 4.
 - **Friend's portrait upload (multi-MB `img/<id>` PUT)** through the pass-through must still save. → Task 6 test `passes 2 MB body through`.
 - **Friend's server is down or restarts**: journal characters still load in the DM Screen and the relay reconnects. → Task 5 test `reconnects after the friend's stream ends`; Task 6 test `col chars works with friend server down`.
-- **Equipment text edited by the player between DM's read and write** (line removed): a DM delete/qty change must not hit the wrong line. → Task 2 test `name mismatch changes nothing`.
+- **DM adds, deletes or changes an item in the DM Screen**: the player's `equipment` text must stay byte-for-byte the same and no toast appears. → Task 4 test `inventory edits never touch equipment`.
 
 ---
 
@@ -41,7 +42,7 @@
 | File | Responsibility |
 |---|---|
 | `BE_dnd/db/db.js` (modify) | `DB_FILE` env; create `notices` table |
-| `BE_dnd/adapter/inventory.js` | equipment text ⇄ item list; apply DM inventory edits |
+| `BE_dnd/adapter/inventory.js` | equipment text → read-only item list |
 | `BE_dnd/adapter/characters.js` | SQLite access: fields map, journal-character check, write fields |
 | `BE_dnd/adapter/toDoc.js` | fields map → `{ s, sum }`; `parseClassAndLevel` |
 | `BE_dnd/adapter/fromDoc.js` | DM's new S → field changes + notices (three-way diff) |
@@ -80,40 +81,24 @@
 - [ ] **Step 4: Run** `npm test` → PASS.
 - [ ] **Step 5: Commit** `git add -- package.json BE_dnd/db/db.js BE_dnd/test/db.test.js && git commit -m "Test harness, DB_FILE and notices table"`
 
-### Task 2: Inventory text ⇄ list
+### Task 2: Read-only inventory list
 
 **Files:**
 - Create: `BE_dnd/adapter/inventory.js`
 - Test: `BE_dnd/test/inventory.test.js`
 
 **Interfaces:**
-- Produces: `parseEquipment(text: string) → Array<{ n: string, q: number, line: number }>`
-- Produces: `formatItem({ n, q }) → string` (`q > 1 ? "n x" + q : n`)
-- Produces: `applyInventoryEdit(text: string, snapInv: Array<{n,q}>, newInv: Array<{n,q}>) → { text: string, events: Array<{ type: "add"|"remove"|"qty", n: string, q?: number, from?: number, to?: number }> }`
+- Produces: `parseEquipment(text: string) → Array<{ n: string, q: number }>` — display only; nothing writes `equipment`.
 
-Quantity regex (trailing): `/^(.*?)\s*(?:[x×]\s*(\d+)|\((\d+)\))\s*$/i`; empty lines skipped, `line` = index in `text.split("\n")`.
-
-Edit detection (snapshot vs new, by position):
-```
-if new.length === snap.length + 1 and new[0..snap.length) equal snap  → add new[last]: append formatItem as a new line
-else if new.length === snap.length - 1 → i = first index where new[i].n !== snap[i].n (or snap.length-1) → remove item i
-else if equal length → every index where n equal and q differs → qty change: rewrite that line as formatItem({n, q: new})
-else → no events
-Before remove/qty: parseEquipment(text)[i].n must equal snap[i].n (case-insensitive, trimmed), else skip that edit.
-Untouched lines keep their exact text.
-```
+Quantity regex (trailing): `/^(.*?)\s*(?:[x×]\s*(\d+)|\((\d+)\))\s*$/i`; empty / whitespace-only lines skipped; `null`/`undefined` → `[]`.
 
 - [ ] **Step 1: Write failing tests:**
-  - `parseEquipment("Rope\nPotion of Healing x2\n\nTorch ×3\nRations (5)")` → `[{n:"Rope",q:1,line:0},{n:"Potion of Healing",q:2,line:1},{n:"Torch",q:3,line:3},{n:"Rations",q:5,line:4}]`
-  - `formatItem({n:"Potion",q:2})` → `"Potion x2"`; `formatItem({n:"Potion",q:1})` → `"Potion"`
-  - add: text `"Rope"`, snap `[{n:"Rope",q:1}]`, new `[{n:"Rope",q:1},{n:"Potion",q:2}]` → text `"Rope\nPotion x2"`, events `[{type:"add",n:"Potion",q:2}]`
-  - remove: text `"Rope\nTorch x3\nRations (5)"`, snap Rope/Torch/Rations, new Rope/Rations → text `"Rope\nRations (5)"`, events `[{type:"remove",n:"Torch"}]`
-  - qty: Torch 3 → 2 → line `"Torch x2"`, events `[{type:"qty",n:"Torch",from:3,to:2}]`
-  - `name mismatch changes nothing`: text `"Rope\nLantern"`, snap Rope/Torch, new Rope → text unchanged, events `[]`
+  - `parseEquipment("Rope\nPotion of Healing x2\n\nTorch ×3\nRations (5)")` → `[{n:"Rope",q:1},{n:"Potion of Healing",q:2},{n:"Torch",q:3},{n:"Rations",q:5}]`
+  - `parseEquipment(undefined)` → `[]`
 - [ ] **Step 2: Run** `npm test` → FAIL (module missing).
-- [ ] **Step 3: Implement** `inventory.js` per the rules above.
+- [ ] **Step 3: Implement** `inventory.js`.
 - [ ] **Step 4: Run** `npm test` → PASS.
-- [ ] **Step 5: Commit** `git add -- BE_dnd/adapter/inventory.js BE_dnd/test/inventory.test.js && git commit -m "Inventory text <-> list for DM Screen"`
+- [ ] **Step 5: Commit** `git add -- BE_dnd/adapter/inventory.js BE_dnd/test/inventory.test.js && git commit -m "Read-only inventory list for DM Screen"`
 
 ### Task 3: Fields → DM Screen document
 
@@ -129,12 +114,12 @@ Untouched lines keep their exact text.
   - `listJournalIds(db) → string[]` (sorted)
   - `writeFields(db, id, changes: Record<string,string>) → void` (one transaction, `INSERT OR REPLACE`)
 - Produces (`toDoc.js`):
-  - `DM_KEYS = ["hp","thp","insp","ds","inv","cd","conc","concs","exh","dmm"]`
+  - `DM_KEYS = ["hp","thp","insp","ds","cd","conc","concs","exh","dmm"]` (no `inv`)
   - `parseClassAndLevel(text) → { cls, sub, lvl: number }`
   - `buildS(fields) → object` (state S)
   - `toDoc(fields) → { s: string, sum: object }`; `sum._dm` = the DM_KEYS values of S (deep copy).
 
-Mapping exactly as the spec's table (§3). S value types follow the friend's diary: `lvl`, `str`…`cha`, `hp`, `thp`, `exh` are strings; `hpm`, `pb` numbers; `sv0..5`, `insp`, `conc` booleans; `ds` array of `"p"`/`"f"` (all `p`s then all `f`s, max 5); `inv` = `parseEquipment(...).map(({n,q}) => ({n,q}))`; `sp` = `[{n, l, c:false, t:""}]` from `cantrips1..8` (l 0) then `spellLevel{L}Spells{N}` (l L), non-empty only. Missing/invalid JSON in `_` fields → `[]` / `{on:false,spell:""}` / `"0"`.
+Mapping exactly as the spec's table (§3). S value types follow the friend's diary: `lvl`, `str`…`cha`, `hp`, `thp`, `exh` are strings; `hpm`, `pb` numbers; `sv0..5`, `insp`, `conc` booleans; `ds` array of `"p"`/`"f"` (all `p`s then all `f`s, max 5); `inv` = `parseEquipment(fields.equipment)`; `sp` = `[{n, l, c:false, t:""}]` from `cantrips1..8` (l 0) then `spellLevel{L}Spells{N}` (l L), non-empty only. Missing/invalid JSON in `_` fields → `[]` / `{on:false,spell:""}` / `"0"`.
 `sum` = `{ nm, cls, sub, spc, lvl:number, pb, ac, init, spd, hp, hpm, thp, ab:{str..cha numbers, default 10}, sv:[6 bools], atk:[{n,hit,dmg}] (non-empty weapon names only), feat:[], dc, sat, _dm }`.
 
 - [ ] **Step 1: Write failing tests** — `parseClassAndLevel`: `"Druid 9"` → `{cls:"Druid",sub:"",lvl:9}`; `"Druid (Stars) 9"` → `{cls:"Druid",sub:"Stars",lvl:9}`; `"Fighter 5 / Wizard 2"` → `{cls:"Fighter / Wizard",sub:"",lvl:7}`; `""` → `{cls:"?",sub:"",lvl:1}`.
@@ -152,11 +137,11 @@ Mapping exactly as the spec's table (§3). S value types follow the friend's dia
 - Test: `BE_dnd/test/fromDoc.test.js`
 
 **Interfaces:**
-- Consumes: `buildS`, `DM_KEYS` (Task 3); `applyInventoryEdit`, `formatItem` (Task 2).
+- Consumes: `buildS`, `DM_KEYS` (Task 3).
 - Produces: `fromDoc(newS, sentSum, fields) → { changes: Record<string,string>, notices: Notice[] }`
-  where `Notice = { kind: "hp"|"insp"|"ds"|"item"|"cond"|"conc"|"msg", field: string|null, label: string|null, from: string|null, to: string|null, text: string, sticky: boolean, ref: string|null }`.
+  where `Notice = { kind: "hp"|"insp"|"ds"|"cond"|"conc"|"msg", field: string|null, label: string|null, from: string|null, to: string|null, text: string, sticky: boolean, ref: string|null }`.
 
-Rule: `cur = buildS(fields)`; `snap = sentSum?._dm ?? pick(cur, DM_KEYS)`. For each DM key, if `deepEqual(newS[k], snap[k])` skip; otherwise it's a DM change, written relative to `cur` (inventory: `applyInventoryEdit(fields.equipment ?? "", snap.inv, newS.inv)`). No notice when the resulting value equals `cur`.
+Rule: `cur = buildS(fields)`; `snap = sentSum?._dm ?? pick(cur, DM_KEYS)`. For each DM key, if `deepEqual(newS[k], snap[k])` skip; otherwise it's a DM change, written relative to `cur`. No notice when the resulting value equals `cur`. Keys outside `DM_KEYS` (including `inv`) are never looked at.
 
 Field writes and notice texts (exact copy):
 
@@ -166,7 +151,6 @@ Field writes and notice texts (exact copy):
 | `thp` | `temporaryHitPoints = newS.thp` (`""` for 0) | hp, field `temporaryHitPoints`, label `"temp HP"`, `"DM: temp HP {from} → {to}"` (empty shown as `0`), not sticky |
 | `insp` | `inspiration = newS.insp ? "1" : ""` | insp, `"DM: you got Inspiration"` / `"DM: Inspiration used"`, not sticky |
 | `ds` | `deathSavesCheckboxSuccess1..3`, `Failure1..3` = `"1.0"` for the first *count* boxes, else `"0.0"` | ds, field `"deathSaves"`, `"DM: death saves {p} ✓ {f} ✗"`, not sticky |
-| `inv` | `equipment = result.text` | item, sticky, one per event: `"DM added: {n} ×{q}"` (`×{q}` only if q>1), `"DM removed: {n}"`, `"DM: {n} ×{from} → ×{to}"` |
 | `cd` | `_conditions = JSON` | cond, sticky, per added name `"DM: you are {n}"`, per removed `"DM: {n} removed"` |
 | `exh` | `_exh = String` | cond, sticky, `"DM: exhaustion {from} → {to}"` |
 | `conc`/`concs` | `_conc = JSON {on, spell}` | conc, sticky, on: `"DM: concentrating on {spell}"`, off: `"DM: concentration on {spell} ended"` |
@@ -179,7 +163,7 @@ Field writes and notice texts (exact copy):
   - condition removed → `"DM: Poisoned removed"`; exh `"1"`→`"2"` → `"DM: exhaustion 1 → 2"`
   - conc off → `_conc` `{"on":false,"spell":"Bless"}`, `"DM: concentration on Bless ended"`
   - message `{i:"m1",f:"dm",t:"Roll perception",at:1}` added → notice `{kind:"msg",ref:"m1",text:"💬 DM: Roll perception",sticky:true}`
-  - inventory add Potion of Healing q2 → `equipment` `"Rope\nPotion x2\nPotion of Healing x2"`, `"DM added: Potion of Healing ×2"`
+  - `inventory edits never touch equipment`: `inv` with an added item, with an item removed, and with a quantity changed (three cases) → each `{changes:{}, notices:[]}`
   - insp false→true → `inspiration:"1"`, `"DM: you got Inspiration"` (fixture with `inspiration:""`)
   - thp `""`→`"5"` → `"DM: temp HP 0 → 5"`
   - ds `["p","p","f"]` → Success1/2 `"1.0"`, Success3 `"0.0"`, Failure1 `"1.0"`, Failure2/3 `"0.0"`, `"DM: death saves 2 ✓ 1 ✗"`
@@ -282,7 +266,7 @@ Routing table: the spec §1. `PUT chars/<journal id>`: body read raw (≤ 5 MB) 
 **Interfaces:**
 - Consumes: Task 8; events from Tasks 6–7; `GET /api/notices/:char`, `POST /api/notices/:id/dismiss`.
 - Produces: `useLiveCharacter(charId, { onFields, onReconnect }) → { notices, dismiss(id) }` — `EventSource("/api/events")`; ignores events whose `p !== "chars/" + charId`; `source === "dm"` → `onFields(fields)` and `addNotice` each notice; any event with `dismissed` → `removeNotice`; loads sticky notices on mount and on every reconnect (and calls `onReconnect`); a 1 s interval drops `expiredIds`; `dismiss(id)` removes locally and, for sticky, POSTs dismiss.
-- Produces: `<DmToasts notices onDismiss />` — fixed top-right stack; sticky items show a `✕` button (`aria-label="Zavřít"`); non-sticky show a shrinking 5 s bar; icons: hp 🛡, insp ✨, ds 💀, item 🎒, cond ⚠, conc 🔮, msg (text already has 💬).
+- Produces: `<DmToasts notices onDismiss />` — fixed top-right stack; sticky items show a `✕` button (`aria-label="Zavřít"`); non-sticky show a shrinking 5 s bar; icons: hp 🛡, insp ✨, ds 💀, cond ⚠, conc 🔮, msg (text already has 💬).
 - `DND_Denik.jsx`: `onFields` → `setSheet(prev => …)` setting `value` for those field ids (not `saveField`), and adds them to a `flash` set cleared after 1500 ms; `onReconnect` → refetch `/api/fields/${char}`; passes `flash={flash.has(field.id)}` to `Field`; renders `<DmToasts>`.
 - `Field.jsx`: wraps the field content inside `foreignObject` in `<div className={flash ? Styles.flash : undefined}>` (1.5 s gold outline/background fade).
 - `RadioCheckbox`, `ImageField`: keep local state in sync with `field.value` (`useEffect` on `field.value`).
