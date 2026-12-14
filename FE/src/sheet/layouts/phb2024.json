@@ -1,0 +1,52 @@
+{
+  "id": "phb2024",
+  "pages": [
+    {
+      "id": "main",
+      "title": "Character",
+      "type": "sheet",
+      "columns": 12,
+      "sections": [
+        { "key": "header", "x": 0, "y": 0, "w": 4, "h": 5 },
+        { "key": "armorClass", "x": 4, "y": 0, "w": 2, "h": 5 },
+        { "key": "hitPoints", "x": 6, "y": 0, "w": 2, "h": 5 },
+        { "key": "hitDice", "x": 8, "y": 0, "w": 2, "h": 5 },
+        { "key": "deathSaves", "x": 10, "y": 0, "w": 2, "h": 5 },
+        { "key": "proficiencyBonus", "x": 0, "y": 5, "w": 2, "h": 3 },
+        { "key": "abilityStrength", "x": 0, "y": 8, "w": 2, "h": 6 },
+        { "key": "abilityDexterity", "x": 0, "y": 14, "w": 2, "h": 7 },
+        { "key": "abilityConstitution", "x": 0, "y": 21, "w": 2, "h": 4 },
+        { "key": "heroicInspiration", "x": 0, "y": 25, "w": 2, "h": 3 },
+        { "key": "abilityIntelligence", "x": 2, "y": 5, "w": 2, "h": 9 },
+        { "key": "abilityWisdom", "x": 2, "y": 14, "w": 2, "h": 9 },
+        { "key": "abilityCharisma", "x": 2, "y": 23, "w": 2, "h": 8 },
+        { "key": "initiative", "x": 4, "y": 5, "w": 2, "h": 3 },
+        { "key": "speed", "x": 6, "y": 5, "w": 2, "h": 3 },
+        { "key": "size", "x": 8, "y": 5, "w": 2, "h": 3 },
+        { "key": "passivePerception", "x": 10, "y": 5, "w": 2, "h": 3 },
+        { "key": "weapons", "x": 4, "y": 8, "w": 8, "h": 8 },
+        { "key": "classFeatures", "x": 4, "y": 16, "w": 8, "h": 10 },
+        { "key": "speciesTraits", "x": 4, "y": 26, "w": 4, "h": 8 },
+        { "key": "feats", "x": 8, "y": 26, "w": 4, "h": 8 },
+        { "key": "training", "x": 0, "y": 31, "w": 4, "h": 6 }
+      ]
+    },
+    {
+      "id": "spells",
+      "title": "Spells & Story",
+      "type": "sheet",
+      "columns": 12,
+      "sections": [
+        { "key": "spellcasting", "x": 0, "y": 0, "w": 3, "h": 5 },
+        { "key": "spellSlots", "x": 3, "y": 0, "w": 5, "h": 5 },
+        { "key": "spells", "x": 0, "y": 5, "w": 8, "h": 30 },
+        { "key": "appearance", "x": 8, "y": 0, "w": 4, "h": 6 },
+        { "key": "backstory", "x": 8, "y": 6, "w": 4, "h": 8 },
+        { "key": "languages", "x": 8, "y": 14, "w": 4, "h": 4 },
+        { "key": "equipment", "x": 8, "y": 18, "w": 4, "h": 10 },
+        { "key": "attunement", "x": 8, "y": 28, "w": 4, "h": 4 },
+        { "key": "coins", "x": 8, "y": 32, "w": 4, "h": 3 }
+      ]
+    }
+  ]
+}
