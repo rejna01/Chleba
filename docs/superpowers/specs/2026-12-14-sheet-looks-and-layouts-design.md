@@ -2,7 +2,8 @@
 
 Phase 2 of the journal remake (phase 1, the DM Screen connection, is done:
 `2026-12-14-dm-screen-connection-design.md`). This design covers the sheet only.
-The log and "variable pages" beyond what the layouts need are separate, later designs.
+Pages are variable (one long page, one per section, or anything between) and typed, so later
+page types (notes, messages, the log) fit in; those other page types are separate, later designs.
 
 ## Intent
 
@@ -16,6 +17,8 @@ The players want:
 - the sheet to **look like the printed PHB 2014 or PHB 2024 sheet**, or like the friend's diary
   (`dnd-web`), and pick which;
 - to **move parts of the sheet around** and keep their arrangement;
+- to **split the sheet into as many pages as they like** — one long page, one page per section, or
+  anything between — with room for other kinds of pages later (notes, messages);
 - everything that works today to keep working: saving, live updates, DM toasts, the DM Screen
   link, tooltips, "Dopočítat", the edit lock, the portrait.
 
@@ -44,7 +47,8 @@ Any look works with any layout. Each default layout opens in its matching look.
 
 ## Non-goals
 
-- The log, and free-form extra pages (later designs).
+- Page types other than `"sheet"`: notes, messages, the log (later designs; the layout format
+  already leaves room for them).
 - Printing / PDF export (a print stylesheet may come later).
 - Per-field free positioning at pixel level (see Approaches).
 - Rules automation beyond what "Dopočítat" does today.
@@ -194,19 +198,58 @@ preference regardless of character. Default: the look matching the character's l
 
 ### Layouts and editing
 
-A layout is data: `{ id, base, columns: 12, sections: [{ key, section, variant, x, y, w, h }] }`.
+A layout is a list of **pages**; each page has a type and its own content:
+
+```
+{ id, base, pages: [
+    { id, title, type: "sheet", columns: 12,
+      sections: [{ key, section, variant, x, y, w, h }] },
+    ...
+] }
+```
+
+**Pages are variable.** One long page with every section, one page per section, or anything in
+between all work: a page is just a grid with whichever sections the player put on it, and its height
+grows with its content. Each section appears on at most one page.
+
+Defaults (my calls): **PHB 2014** = 3 pages as printed (main, details, spells); **PHB 2024** =
+2 pages as printed (main, spells & story); **Cards** = 1 long page.
+
+**Page types.** Only `"sheet"` (a grid of sections) is built now. The `type` field exists so later
+designs can add other page types without changing the layout format — e.g. an empty notes page,
+a messages page, the log. A page of an unknown type is kept in `_layout` untouched and shown as
+"this page needs a newer version" rather than dropped. An empty `"sheet"` page (no sections yet) is
+valid and is how a player starts a new page today.
+
+**Navigating pages** (my calls): with one page, no page bar is shown. With more, a page bar of tabs
+with the page titles sits at the top; on a phone it is a horizontally scrollable strip. The open page
+is in the URL (`/:char?page=<id>`) so a link or reload lands on the same page. Live updates and DM
+toasts work on every page; the flash highlight shows on a field only if its page is open, and a DM
+change on another page marks that page's tab.
+
 Three built-in defaults ship as JSON in the frontend. A character's layout is saved in a hidden
-field **`_layout`** (JSON): `{ base: "phb2014"|"phb2024"|"cards", sections?: [...] }`. If `sections`
+field **`_layout`** (JSON): `{ base: "phb2014"|"phb2024"|"cards", pages?: [...] }`. If `pages`
 is absent the base default is used unchanged, so later improvements to a default reach everyone who
 didn't customise. A character without `_layout` uses `phb2014` (that's what everyone has today).
 
-Editing: a "Upravit rozložení" tool toggles layout mode — sections get drag handles and resize
-corners, a "Reset to default" and a "Switch base" (2014 / 2024 / Cards). Sections can be hidden and
-re-added from a list. Leaving layout mode saves `_layout` through the normal field save. Layout mode
-is separate from the existing value edit lock. (Library for drag/resize is the builder's call;
-`react-grid-layout` fits.)
+Editing: a "Upravit rozložení" tool toggles layout mode:
 
-Below ~760 px wide, the grid becomes one column ordered by `(y, x)`; layout mode is desktop-only.
+- sections get drag handles and resize corners; a section can be moved to another page (drop on a
+  tab, or a "Move to page…" menu);
+- pages can be added (empty), renamed, reordered, deleted (its sections go back to the "hidden
+  sections" list, nothing is lost) and merged into one long page;
+- sections can be hidden and re-added from a list;
+- "Reset to default" and "Switch base" (2014 / 2024 / Cards).
+
+Leaving layout mode saves `_layout` through the normal field save. Layout mode is separate from the
+existing value edit lock. (Library for drag/resize is the builder's call; `react-grid-layout` fits.)
+
+A layout-validation function (pure, node-tested) runs on load: drops section keys it doesn't know,
+removes duplicates (a section on two pages keeps the first), and lists every catalogue section not
+on any page as hidden, so a hand-edited or old `_layout` can never hide data permanently.
+
+Below ~760 px wide, each page's grid becomes one column ordered by `(y, x)`; layout mode is
+desktop-only.
 
 ### Behaviour carried over
 
@@ -221,7 +264,8 @@ zoom is dropped (the page reflows instead).
   default at `/:char` and the new one is reached by a switch in the tools (my call: `?sheet=new`,
   remembered per browser).
 - Order: (0) backend whitelist + values endpoint; (1) catalogue + sections + PHB 2024 look + 2024 layout; (2) PHB 2014 look + layout with
-  every current id placed; (3) Diary look + Cards layout; (4) layout editing; (5) make the new
+  every current id placed; (3) Diary look + Cards layout; (4) layout and page editing (pages themselves, and the page bar, come with step 1 since the
+  defaults already have several); (5) make the new
   sheet the default and remove the picture sheet, `fields.json` coordinates and the background.
 - Each step is shippable to the test domains (`dnd-test.rejna.dev`) on its own.
 
