@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const path = require("path");
 const db = require("../db/db");
+const { hub } = require("../live/hub");
 const fs = require("fs");
 
 // Načtení layoutu jen při startu
@@ -67,6 +68,11 @@ router.put("/", (req, res) => {
     "INSERT OR REPLACE INTO fields (entity_id, field_name, value) VALUES (?, ?, ?)"
   ).run(id, nameOfField, value);
 
+  hub.broadcast({
+    p: "chars/" + id,
+    source: "player",
+    fields: { [nameOfField]: value == null ? "" : String(value) },
+  });
   res.json({ success: true });
 });
 

@@ -4,6 +4,7 @@ const multer = require("multer");
 const fs = require("fs");
 const path = require("path");
 const db = require("../db/db");
+const { hub } = require("../live/hub");
 
 // Nastavení Multeru – memory storage
 const upload = multer({
@@ -52,6 +53,7 @@ router.post("/image", upload.single("image"), async (req, res) => {
       "INSERT OR REPLACE INTO fields (entity_id, field_name, value) VALUES (?, ?, ?)"
     ).run(id, nameOfField, publicUrl);
 
+    hub.broadcast({ p: "chars/" + id, source: "player", fields: { [nameOfField]: publicUrl } });
     res.json({ url: publicUrl });
   } catch (err) {
     console.error(err);
@@ -85,6 +87,7 @@ router.put("/", (req, res) => {
       "UPDATE fields SET value = '' WHERE entity_id = ? AND field_name = ?"
     ).run(id, nameOfField);
 
+    hub.broadcast({ p: "chars/" + id, source: "player", fields: { [nameOfField]: "" } });
     res.json({ success: true });
   } catch (err) {
     console.error(err);
