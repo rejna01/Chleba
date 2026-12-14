@@ -1,6 +1,19 @@
 import { useState, useRef } from "react";
 import Styles from "./ImageField.module.css";
 
+const checkIsWebKitApple = () => {
+  if (typeof window === "undefined") return false; // SSR Safety
+
+  const ua = navigator.userAgent;
+  const hasWebKit = "webkitRequestAnimationFrame" in window;
+  const isApple =
+    /iPhone|iPad|iPod|Macintosh/i.test(ua) ||
+    (navigator.maxTouchPoints > 0 && /Macintosh/i.test(ua));
+  const isNotChrome = !/Chrome/i.test(ua) || /Safari/i.test(ua);
+
+  return hasWebKit && isApple && isNotChrome;
+};
+
 export default function ImageField({ field, charId, editable }) {
   const [showConfirm, setShowConfirm] = useState(false);
   const [imageUrl, setImageUrl] = useState(field.value ?? null);
@@ -47,7 +60,7 @@ export default function ImageField({ field, charId, editable }) {
       console.error(err);
     }
 
-  setShowConfirm(false);
+    setShowConfirm(false);
   };
 
   // Drag & drop eventy
@@ -66,25 +79,47 @@ export default function ImageField({ field, charId, editable }) {
     <div className={Styles.container}>
       {imageUrl ? (
         <div className={Styles.imageWrapper}>
-          <img src={imageUrl} alt="" style={{ width: "100%", height: "100%" }} />
-          {editable &&<button
-            className={Styles.removeImage}
-            onClick={() => setShowConfirm(true)}
-            title="Smazat obrázek"
-          >
-            ✕
-          </button>} 
+          <img
+            src={imageUrl}
+            alt=""
+            style={{ width: "100%", height: "100%" }}
+          />
+          {editable && !checkIsWebKitApple() && (
+            <button
+              className={Styles.removeImage}
+              onClick={() => setShowConfirm(true)}
+              title="Smazat obrázek"
+            >
+              ✕
+            </button>
+          )}
         </div>
       ) : (
         <div
           className={`${Styles.uploadBox} ${dragging ? Styles.dragging : ""}`}
           onClick={() => fileInputRef.current.click()}
-          onDrop={(e) => {if(!editable) return; handleDrop(e);}}
-          onDragOver={(e) => {if(!editable) return; handleDragOver(e)}}
-          onDragEnter={() => {if(!editable) return; handleDragEnter()}}
-          onDragLeave={() => {if(!editable) return; handleDragLeave()}}
+          onDrop={(e) => {
+            if (!editable) return;
+            handleDrop(e);
+          }}
+          onDragOver={(e) => {
+            if (!editable) return;
+            handleDragOver(e);
+          }}
+          onDragEnter={() => {
+            if (!editable) return;
+            handleDragEnter();
+          }}
+          onDragLeave={() => {
+            if (!editable) return;
+            handleDragLeave();
+          }}
         >
-          <p>{uploading ? "Uploading..." : "Drag & drop image here or click to select"}</p>
+          <p>
+            {uploading
+              ? "Uploading..."
+              : "Drag & drop image here or click to select"}
+          </p>
           <input
             ref={fileInputRef}
             type="file"
@@ -96,15 +131,15 @@ export default function ImageField({ field, charId, editable }) {
         </div>
       )}
       {showConfirm && (
-  <div className={Styles.modalBackdrop}>
-    <div className={Styles.modal}>
-      <p>Opravdu chceš smazat obrázek?</p>
+        <div className={Styles.modalBackdrop}>
+          <div className={Styles.modal}>
+            <p>Opravdu chceš smazat obrázek?</p>
 
-      <button onClick={handleDelete}>Ano</button>
-      <button onClick={() => setShowConfirm(false)}>Zrušit</button>
-    </div>
-  </div>
-)}
+            <button onClick={handleDelete}>Ano</button>
+            <button onClick={() => setShowConfirm(false)}>Zrušit</button>
+          </div>
+        </div>
+      )}
     </div>
   );
-};
+}

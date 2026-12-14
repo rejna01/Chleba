@@ -9,19 +9,31 @@ import { RACE_MATCHERS } from "./raceMatcher";
 const LINE_HEIGHT = 1.2;
 const MIN_FONT_SIZE = 6;
 
+const checkIsWebKitApple = () => {
+  if (typeof window === "undefined") return false; // SSR Safety
+
+  const ua = navigator.userAgent;
+  const hasWebKit = "webkitRequestAnimationFrame" in window;
+  const isApple =
+    /iPhone|iPad|iPod|Macintosh/i.test(ua) ||
+    (navigator.maxTouchPoints > 0 && /Macintosh/i.test(ua));
+  const isNotChrome = !/Chrome/i.test(ua) || /Safari/i.test(ua);
+
+  return hasWebKit && isApple && isNotChrome;
+};
 // parseTextWithSpells – rozdělí text na části a obalí spell názvy
 function parseTextWithSpells(text, matchers, setTooltip, setTooltipEntity) {
-const [tooltipLocked, setTooltipLocked] = useState(false);
+  const [tooltipLocked, setTooltipLocked] = useState(false);
   useEffect(() => {
-  const handleClickOutside = () => {
-    setTooltipLocked(false);
-    setTooltip(false);
-    setTooltipEntity(null);
-  };
+    const handleClickOutside = () => {
+      setTooltipLocked(false);
+      setTooltip(false);
+      setTooltipEntity(null);
+    };
 
-  document.addEventListener("click", handleClickOutside);
-  return () => document.removeEventListener("click", handleClickOutside);
-}, []);
+    document.addEventListener("click", handleClickOutside);
+    return () => document.removeEventListener("click", handleClickOutside);
+  }, []);
   let parts = [{ text, entity: null }];
 
   matchers.forEach(({ regex, ...entity }) => {
@@ -71,7 +83,7 @@ const [tooltipLocked, setTooltipLocked] = useState(false);
         }}
         onMouseLeave={() => {
           if (tooltipLocked) return;
-          setTooltip(false)
+          setTooltip(false);
         }}
       >
         {part.text}
@@ -80,7 +92,7 @@ const [tooltipLocked, setTooltipLocked] = useState(false);
       <span style={{ whiteSpace: "pre-wrap" }} key={`plain-${i}`}>
         {part.text}
       </span>
-    )
+    ),
   );
 }
 
@@ -108,7 +120,13 @@ export default function TextField({
   const tooltipRef = useRef(null);
   const lastValue = useRef(field.value ?? "");
 
-  const allMatchers = [...SPELL_MATCHERS, ...ITEM_MATCHERS, ...FEAT_MATCHERS, ...BACKGROUND_MATCHERS, ...RACE_MATCHERS]; //- Dodělat itemy později
+  const allMatchers = [
+    ...SPELL_MATCHERS,
+    ...ITEM_MATCHERS,
+    ...FEAT_MATCHERS,
+    ...BACKGROUND_MATCHERS,
+    ...RACE_MATCHERS,
+  ]; //- Dodělat itemy později
 
   const adjustFontSize = (el) => {
     if (!el || !oneLiner) return;
@@ -139,11 +157,11 @@ export default function TextField({
     setFontSize(bestSize);
   };
   const handleKeyDown = (e) => {
-  if (e.key === "Enter") {
-    document.execCommand("insertLineBreak");
-    e.preventDefault();
-  }
-};
+    if (e.key === "Enter") {
+      document.execCommand("insertLineBreak");
+      e.preventDefault();
+    }
+  };
 
   const adjustEditingFontSize = (e) => {
     const el = e.target;
@@ -180,11 +198,7 @@ export default function TextField({
   };
 
   return (
-    <div
-      className={Styles.wrapper}
-      style={{ position: "relative" }}
-      onClick={() => setEditing(true)}
-    >
+    <div className={Styles.wrapper} onClick={() => setEditing(true)}>
       {editing && (
         <div
           contentEditable={editable}
@@ -216,12 +230,16 @@ export default function TextField({
             pointerEvents: "auto",
           }}
         >
-          <AddTooltip
-            text={field.value ?? ""}
-            matchers={allMatchers}
-            setTooltip={setTooltip}
-            setTooltipEntity={setTooltipEntity}
-          />
+          {checkIsWebKitApple() ? (
+            field.value
+          ) : (
+            <AddTooltip
+              text={field.value ?? ""}
+              matchers={allMatchers}
+              setTooltip={setTooltip}
+              setTooltipEntity={setTooltipEntity}
+            />
+          )}
         </div>
       )}
     </div>
