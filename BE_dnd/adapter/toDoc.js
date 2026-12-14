@@ -1,0 +1,141 @@
+// Journal fields -> the DM Screen's character document { s, sum }.
+// S follows the friend's diary format (dnd-web), only the keys the DM Screen reads.
+
+const { buildInv } = require("./inventory");
+
+const DM_KEYS = ["hp", "thp", "insp", "ds", "inv", "cd", "conc", "concs", "exh", "dmm"];
+const ABILITIES = [
+  ["str", "strength"],
+  ["dex", "dexterity"],
+  ["con", "constitution"],
+  ["int", "intelligence"],
+  ["wis", "wisdom"],
+  ["cha", "charisma"],
+];
+const SPELL_SLOTS = { 1: 12, 2: 13, 3: 13, 4: 13, 5: 9, 6: 9, 7: 9, 8: 7, 9: 7 };
+
+const str = (v) => (v == null ? "" : String(v));
+const checked = (v) => {
+  const t = str(v).trim();
+  return t !== "" && parseFloat(t) !== 0;
+};
+const json = (v, fallback) => {
+  try {
+    const parsed = JSON.parse(v);
+    return parsed == null ? fallback : parsed;
+  } catch {
+    return fallback;
+  }
+};
+
+function parseClassAndLevel(text) {
+  const t = str(text).trim();
+  const subMatch = t.match(/\(([^)]*)\)/);
+  const sub = subMatch ? subMatch[1].trim() : "";
+  const levels = (t.replace(/\([^)]*\)/g, "").match(/\d+/g) || []).map(Number);
+  const cls = t
+    .replace(/\([^)]*\)/g, "")
+    .replace(/\d+/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/\s*\/\s*/g, " / ")
+    .trim()
+    .replace(/^\/\s*|\s*\/$/g, "");
+  return {
+    cls: cls || "?",
+    sub,
+    lvl: levels.length ? levels.reduce((a, b) => a + b, 0) : 1,
+  };
+}
+
+function deathSaves(f) {
+  const p = [1, 2, 3].filter((i) => checked(f["deathSavesCheckboxSuccess" + i])).length;
+  const x = [1, 2, 3].filter((i) => checked(f["deathSavesCheckboxFailure" + i])).length;
+  return [...Array(p).fill("p"), ...Array(x).fill("f")].slice(0, 5);
+}
+
+function spells(f) {
+  const out = [];
+  for (let i = 1; i <= 8; i++) {
+    const n = str(f["cantrips" + i]).trim();
+    if (n) out.push({ n, l: 0, c: false, t: "" });
+  }
+  for (let l = 1; l <= 9; l++) {
+    for (let i = 1; i <= SPELL_SLOTS[l]; i++) {
+      const n = str(f[`spellLevel${l}Spells${i}`]).trim();
+      if (n) out.push({ n, l, c: false, t: "" });
+    }
+  }
+  return out;
+}
+
+function buildS(f) {
+  const { cls, sub, lvl } = parseClassAndLevel(f.classAndLevel);
+  const conc = json(f._conc, {});
+  const S = {
+    nm: str(f.characterName),
+    cls,
+    sub,
+    lvl: String(lvl),
+    spc: str(f.race),
+    pb: parseInt(f.proeficiencyBonus, 10) || 2,
+    spd: str(f.Speed),
+    hpm: parseInt(f.currentHitPointsMaximum, 10) || 0,
+    hp: str(f.currentHitPoints),
+    thp: str(f.temporaryHitPoints),
+    insp: str(f.inspiration).trim() !== "",
+    ds: deathSaves(f),
+    inv: buildInv(json(f._inventory, []), f.equipment),
+    sp: spells(f),
+    cd: json(f._conditions, []),
+    conc: conc.on === true,
+    concs: str(conc.spell),
+    exh: String(parseInt(f._exh, 10) || 0),
+    dmm: json(f._dmMessages, []),
+  };
+  ABILITIES.forEach(([key, field], i) => {
+    S[key] = str(f[field]);
+    S["sv" + i] = checked(f[field + "Checkbox"]);
+  });
+  if (!Array.isArray(S.cd)) S.cd = [];
+  if (!Array.isArray(S.dmm)) S.dmm = [];
+  return S;
+}
+
+function pickDm(S) {
+  return JSON.parse(JSON.stringify(Object.fromEntries(DM_KEYS.map((k) => [k, S[k]]))));
+}
+
+function toDoc(f) {
+  const S = buildS(f);
+  const atk = [1, 2, 3]
+    .map((i) => ({
+      n: str(f["weaponName" + i]).trim(),
+      hit: str(f["weaponAttackBonus" + i]),
+      dmg: str(f["weaponDamage" + i]),
+    }))
+    .filter((a) => a.n);
+  const sum = {
+    nm: S.nm,
+    cls: S.cls,
+    sub: S.sub,
+    spc: S.spc,
+    lvl: parseInt(S.lvl, 10),
+    pb: S.pb,
+    ac: str(f.armorClass),
+    init: str(f.initiative),
+    spd: S.spd,
+    hp: S.hp,
+    hpm: S.hpm,
+    thp: S.thp,
+    ab: Object.fromEntries(ABILITIES.map(([key]) => [key, parseInt(S[key], 10) || 10])),
+    sv: ABILITIES.map((_, i) => S["sv" + i]),
+    atk,
+    feat: [],
+    dc: str(f.spellSaveDC),
+    sat: str(f.spellAttackBonus),
+    _dm: pickDm(S),
+  };
+  return { s: JSON.stringify(S), sum };
+}
+
+module.exports = { DM_KEYS, parseClassAndLevel, buildS, toDoc, pickDm };

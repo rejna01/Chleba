@@ -1,0 +1,77 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { toDoc, parseClassAndLevel, DM_KEYS } = require("../adapter/toDoc");
+const { parnFields } = require("./fixtures");
+
+test("parseClassAndLevel handles common forms", () => {
+  assert.deepEqual(parseClassAndLevel("Druid 9"), { cls: "Druid", sub: "", lvl: 9 });
+  assert.deepEqual(parseClassAndLevel("Druid (Stars) 9"), { cls: "Druid", sub: "Stars", lvl: 9 });
+  assert.deepEqual(parseClassAndLevel("Fighter 5 / Wizard 2"), {
+    cls: "Fighter / Wizard",
+    sub: "",
+    lvl: 7,
+  });
+  assert.deepEqual(parseClassAndLevel(""), { cls: "?", sub: "", lvl: 1 });
+});
+
+test("toDoc builds the DM Screen state S", () => {
+  const S = JSON.parse(toDoc(parnFields()).s);
+  assert.equal(S.nm, "Parn");
+  assert.equal(S.cls, "Druid");
+  assert.equal(S.sub, "Stars");
+  assert.equal(S.lvl, "9");
+  assert.equal(S.spc, "Human");
+  assert.equal(S.str, "9");
+  assert.equal(S.sv0, true);
+  assert.equal(S.sv1, false);
+  assert.equal(S.sv4, true);
+  assert.equal(S.pb, 4);
+  assert.equal(S.hpm, 84);
+  assert.equal(S.hp, "72");
+  assert.equal(S.thp, "");
+  assert.equal(S.insp, true);
+  assert.deepEqual(S.ds, ["p", "f", "f"]);
+  assert.deepEqual(S.inv, [
+    { n: "Rope", q: 1, iid: "eq0", ro: true },
+    { n: "Potion", q: 2, iid: "eq1", ro: true },
+  ]);
+  assert.deepEqual(S.sp, [
+    { n: "Guidance", l: 0, c: false, t: "" },
+    { n: "Bless", l: 1, c: false, t: "" },
+  ]);
+  assert.deepEqual(S.cd, [{ n: "Poisoned" }]);
+  assert.equal(S.conc, true);
+  assert.equal(S.concs, "Bless");
+  assert.equal(S.exh, "1");
+  assert.deepEqual(S.dmm, []);
+});
+
+test("toDoc builds the summary with a DM snapshot", () => {
+  const { s, sum } = toDoc(parnFields());
+  const S = JSON.parse(s);
+  assert.equal(sum.lvl, 9);
+  assert.equal(sum.ac, "15");
+  assert.equal(sum.init, "+1");
+  assert.equal(sum.spd, "30 ft");
+  assert.equal(sum.hpm, 84);
+  assert.equal(sum.ab.str, 9);
+  assert.equal(sum.ab.wis, 20);
+  assert.equal(sum.ab.dex, 10);
+  assert.deepEqual(sum.sv, [true, false, false, false, true, false]);
+  assert.deepEqual(sum.atk, [{ n: "Dagger", hit: "+4", dmg: "1d4 piercing" }]);
+  assert.equal(sum.dc, "16");
+  assert.equal(sum.sat, "+8");
+  assert.deepEqual(sum._dm, Object.fromEntries(DM_KEYS.map((k) => [k, S[k]])));
+});
+
+test("toDoc survives broken hidden fields", () => {
+  const S = JSON.parse(
+    toDoc({ characterName: "X", _conditions: "{oops", _conc: "", _exh: "", _inventory: "nope" }).s,
+  );
+  assert.deepEqual(S.cd, []);
+  assert.equal(S.conc, false);
+  assert.equal(S.concs, "");
+  assert.equal(S.exh, "0");
+  assert.deepEqual(S.inv, []);
+  assert.equal(S.cls, "?");
+});
