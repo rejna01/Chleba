@@ -34,6 +34,11 @@ Two independent choices:
 
 Any look works with any layout. Each default layout opens in its matching look.
 
+A **view** = one look + one layout, saved **with the character** (so it's the same on every device
+and the DM sees the sheet as the player arranged it). A character keeps **several named views** and
+switches between them; changing or switching a view never throws another one away, and every view
+keeps a history of its earlier versions to go back to.
+
 ## Goals
 
 - The PHB 2014 look + layout is recognisably the 2014 printed sheet; the same for 2024.
@@ -193,8 +198,8 @@ missing ones fall back to a plain default.
   `#14120e / #1e1b15 / #ece3cc / #e0b44a / #3a3426 / #a09580 / #e07a7a`), simple cards; follows
   the system dark mode.
 
-The look is chosen **per browser** (localStorage, my call): each player and the DM see their own
-preference regardless of character. Default: the look matching the character's layout.
+The look is part of the character's view (see Views below), not a per-browser setting. The Diary
+look's light/dark choice is the only per-device part: it follows the device's system setting.
 
 ### Layouts and editing
 
@@ -227,22 +232,59 @@ is in the URL (`/:char?page=<id>`) so a link or reload lands on the same page. L
 toasts work on every page; the flash highlight shows on a field only if its page is open, and a DM
 change on another page marks that page's tab.
 
-Three built-in defaults ship as JSON in the frontend. A character's layout is saved in a hidden
-field **`_layout`** (JSON): `{ base: "phb2014"|"phb2024"|"cards", pages?: [...] }`. If `pages`
-is absent the base default is used unchanged, so later improvements to a default reach everyone who
-didn't customise. A character without `_layout` uses `phb2014` (that's what everyone has today).
+Three built-in defaults ship as JSON in the frontend.
 
-Editing: a "Upravit rozložení" tool toggles layout mode:
+### Views: saved with the character, never lost
+
+Everything about how a character's sheet looks is saved in its hidden field **`_layout`** (JSON):
+
+```
+{ active: "<view id>",
+  views: [
+    { id, name, look: "phb2014"|"phb2024"|"diary", base: "phb2014"|"phb2024"|"cards",
+      pages?: [...],                       // absent = the base default, unchanged
+      history: [{ savedAt, look, base, pages? }, ...] }   // older versions, newest first
+  ] }
+```
+
+- **Same everywhere:** the view is stored with the character, so it's the same on every device and
+  for the DM.
+- **Several views per character.** A "View" menu lists them by name; picking one makes it active.
+  New characters and characters without `_layout` get one view, "PHB 2014" (look and layout 2014 —
+  what everyone has today).
+- **Switching never overwrites.** "Switch base" and picking another look don't change the current
+  view in place unless the player chooses "change this view"; the default action is "new view from
+  …" (my call), so the previous view stays in the list exactly as it was. A player can also
+  "Duplicate" a view before experimenting.
+- **History of each view.** Every save of a changed view (leaving layout mode, changing its look,
+  "Reset to default") first pushes the previous version onto that view's `history`. "History…" lists
+  the versions by date and restores one — restoring is itself a change, so it can be undone too.
+  History keeps the last 30 versions per view (my call; a version is a few KB).
+- **Deleting a view** asks for confirmation and is the only way a view goes away; the last view
+  can't be deleted.
+- If `pages` is absent, the base default is used as it is, so later improvements to a default reach
+  everyone who didn't customise it.
+- A save is one `PUT` of the whole `_layout` value. Two devices editing the same character's views
+  at the same moment: the later save wins (my call; the earlier version is still in history,
+  because each save pushes what it replaced).
+
+### Layout mode
+
+A "Upravit rozložení" tool toggles layout mode for the active view:
 
 - sections get drag handles and resize corners; a section can be moved to another page (drop on a
   tab, or a "Move to page…" menu);
 - pages can be added (empty), renamed, reordered, deleted (its sections go back to the "hidden
   sections" list, nothing is lost) and merged into one long page;
 - sections can be hidden and re-added from a list;
-- "Reset to default" and "Switch base" (2014 / 2024 / Cards).
+- "Reset to default" (the old version goes to history), and the View menu: switch, new view from a
+  default, duplicate, rename, delete, history.
 
 Leaving layout mode saves `_layout` through the normal field save. Layout mode is separate from the
 existing value edit lock. (Library for drag/resize is the builder's call; `react-grid-layout` fits.)
+
+The view and history logic (switch, new from default, duplicate, save-with-history, restore,
+delete-with-last-view-kept, history cap) is a pure module with node tests.
 
 A layout-validation function (pure, node-tested) runs on load: drops section keys it doesn't know,
 removes duplicates (a section on two pages keeps the first), and lists every catalogue section not
