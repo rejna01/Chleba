@@ -36,3 +36,9 @@ test("sections on a page don't overlap and fit 12 columns", () => {
       }
   }
 });
+
+import { SECTION_TYPES } from "./sections/types.js";
+
+test("every section's type has a component", () => {
+  for (const [key, s] of Object.entries(SECTIONS)) assert.ok(SECTION_TYPES.includes(s.type), `${key}: ${s.type}`);
+});

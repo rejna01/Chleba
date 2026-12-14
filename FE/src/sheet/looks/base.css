@@ -220,3 +220,57 @@
 .sheet-ability-raw {
   width: 3em;
 }
+
+/* section internals */
+.sheet-labelled-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 2px 10px;
+}
+.sheet-span-all {
+  grid-column: 1 / -1;
+}
+.sheet-labelled {
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: 0;
+}
+.sheet-center {
+  justify-content: center;
+  flex: 1;
+}
+.sheet-wrap {
+  flex-wrap: wrap;
+}
+.sheet-skill-value {
+  width: 2.6em;
+  flex: none;
+}
+.sheet-coins {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.sheet-coin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sheet-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 2px 12px;
+}
+.sheet-group th {
+  padding-top: 8px;
+  font-family: var(--sheet-head-font);
+  font-size: 11px;
+  color: var(--sheet-accent);
+  border-bottom: 1px solid var(--sheet-line);
+}
+.sheet-group .sheet-add {
+  margin-left: 8px;
+}
+.sheet-crm {
+  white-space: nowrap;
+}
