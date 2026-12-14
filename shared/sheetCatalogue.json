@@ -1,0 +1,1781 @@
+{
+  "fields": [
+    {
+      "id": "strengthCheckbox",
+      "type": "check3",
+      "label": "Strength Checkbox"
+    },
+    {
+      "id": "dexterityCheckbox",
+      "type": "check3",
+      "label": "Dexterity Checkbox"
+    },
+    {
+      "id": "constitutionCheckbox",
+      "type": "check3",
+      "label": "Constitution Checkbox"
+    },
+    {
+      "id": "intelligenceCheckbox",
+      "type": "check3",
+      "label": "Intelligence Checkbox"
+    },
+    {
+      "id": "wisdomCheckbox",
+      "type": "check3",
+      "label": "Wisdom Checkbox"
+    },
+    {
+      "id": "charismaCheckbox",
+      "type": "check3",
+      "label": "Charisma Checkbox"
+    },
+    {
+      "id": "acrobaticsCheckbox",
+      "type": "check3",
+      "label": "Acrobatics Checkbox"
+    },
+    {
+      "id": "animalHandlingCheckbox",
+      "type": "check3",
+      "label": "Animal Handling Checkbox"
+    },
+    {
+      "id": "arcanaCheckbox",
+      "type": "check3",
+      "label": "Arcana Checkbox"
+    },
+    {
+      "id": "athleticsCheckbox",
+      "type": "check3",
+      "label": "Athletics Checkbox"
+    },
+    {
+      "id": "deceptionCheckbox",
+      "type": "check3",
+      "label": "Deception Checkbox"
+    },
+    {
+      "id": "historyCheckbox",
+      "type": "check3",
+      "label": "History Checkbox"
+    },
+    {
+      "id": "insightCheckbox",
+      "type": "check3",
+      "label": "Insight Checkbox"
+    },
+    {
+      "id": "intimidationCheckbox",
+      "type": "check3",
+      "label": "Intimidation Checkbox"
+    },
+    {
+      "id": "investigationCheckbox",
+      "type": "check3",
+      "label": "Investigation Checkbox"
+    },
+    {
+      "id": "medicineCheckbox",
+      "type": "check3",
+      "label": "Medicine Checkbox"
+    },
+    {
+      "id": "natureCheckbox",
+      "type": "check3",
+      "label": "Nature Checkbox"
+    },
+    {
+      "id": "perceptionCheckbox",
+      "type": "check3",
+      "label": "Perception Checkbox"
+    },
+    {
+      "id": "performanceCheckbox",
+      "type": "check3",
+      "label": "Performance Checkbox"
+    },
+    {
+      "id": "persuasionCheckbox",
+      "type": "check3",
+      "label": "Persuasion Checkbox"
+    },
+    {
+      "id": "religionCheckbox",
+      "type": "check3",
+      "label": "Religion Checkbox"
+    },
+    {
+      "id": "sleightOfHandCheckbox",
+      "type": "check3",
+      "label": "Sleight Of Hand Checkbox"
+    },
+    {
+      "id": "stealthCheckbox",
+      "type": "check3",
+      "label": "Stealth Checkbox"
+    },
+    {
+      "id": "survivalCheckbox",
+      "type": "check3",
+      "label": "Survival Checkbox"
+    },
+    {
+      "id": "deathSavesCheckboxSuccess1",
+      "type": "check",
+      "label": "Death Saves Checkbox Success 1"
+    },
+    {
+      "id": "deathSavesCheckboxSuccess2",
+      "type": "check",
+      "label": "Death Saves Checkbox Success 2"
+    },
+    {
+      "id": "deathSavesCheckboxSuccess3",
+      "type": "check",
+      "label": "Death Saves Checkbox Success 3"
+    },
+    {
+      "id": "deathSavesCheckboxFailure1",
+      "type": "check",
+      "label": "Death Saves Checkbox Failure 1"
+    },
+    {
+      "id": "deathSavesCheckboxFailure2",
+      "type": "check",
+      "label": "Death Saves Checkbox Failure 2"
+    },
+    {
+      "id": "deathSavesCheckboxFailure3",
+      "type": "check",
+      "label": "Death Saves Checkbox Failure 3"
+    },
+    {
+      "id": "spellLevel1Spells1Prepared",
+      "type": "check",
+      "label": "Spell Level 1 Spells 1 Prepared"
+    },
+    {
+      "id": "spellLevel1Spells2Prepared",
+      "type": "check",
+      "label": "Spell Level 1 Spells 2 Prepared"
+    },
+    {
+      "id": "spellLevel1Spells3Prepared",
+      "type": "check",
+      "label": "Spell Level 1 Spells 3 Prepared"
+    },
+    {
+      "id": "spellLevel1Spells4Prepared",
+      "type": "check",
+      "label": "Spell Level 1 Spells 4 Prepared"
+    },
+    {
+      "id": "spellLevel1Spells5Prepared",
+      "type": "check",
+      "label": "Spell Level 1 Spells 5 Prepared"
+    },
+    {
+      "id": "spellLevel1Spells6Prepared",
+      "type": "check",
+      "label": "Spell Level 1 Spells 6 Prepared"
+    },
+    {
+      "id": "spellLevel1Spells7Prepared",
+      "type": "check",
+      "label": "Spell Level 1 Spells 7 Prepared"
+    },
+    {
+      "id": "spellLevel1Spells8Prepared",
+      "type": "check",
+      "label": "Spell Level 1 Spells 8 Prepared"
+    },
+    {
+      "id": "spellLevel1Spells9Prepared",
+      "type": "check",
+      "label": "Spell Level 1 Spells 9 Prepared"
+    },
+    {
+      "id": "spellLevel1Spells10Prepared",
+      "type": "check",
+      "label": "Spell Level 1 Spells 10 Prepared"
+    },
+    {
+      "id": "spellLevel1Spells11Prepared",
+      "type": "check",
+      "label": "Spell Level 1 Spells 11 Prepared"
+    },
+    {
+      "id": "spellLevel1Spells12Prepared",
+      "type": "check",
+      "label": "Spell Level 1 Spells 12 Prepared"
+    },
+    {
+      "id": "spellLevel2Spells1Prepared",
+      "type": "check",
+      "label": "Spell Level 2 Spells 1 Prepared"
+    },
+    {
+      "id": "spellLevel2Spells2Prepared",
+      "type": "check",
+      "label": "Spell Level 2 Spells 2 Prepared"
+    },
+    {
+      "id": "spellLevel2Spells3Prepared",
+      "type": "check",
+      "label": "Spell Level 2 Spells 3 Prepared"
+    },
+    {
+      "id": "spellLevel2Spells4Prepared",
+      "type": "check",
+      "label": "Spell Level 2 Spells 4 Prepared"
+    },
+    {
+      "id": "spellLevel2Spells5Prepared",
+      "type": "check",
+      "label": "Spell Level 2 Spells 5 Prepared"
+    },
+    {
+      "id": "spellLevel2Spells6Prepared",
+      "type": "check",
+      "label": "Spell Level 2 Spells 6 Prepared"
+    },
+    {
+      "id": "spellLevel2Spells7Prepared",
+      "type": "check",
+      "label": "Spell Level 2 Spells 7 Prepared"
+    },
+    {
+      "id": "spellLevel2Spells8Prepared",
+      "type": "check",
+      "label": "Spell Level 2 Spells 8 Prepared"
+    },
+    {
+      "id": "spellLevel2Spells9Prepared",
+      "type": "check",
+      "label": "Spell Level 2 Spells 9 Prepared"
+    },
+    {
+      "id": "spellLevel2Spells10Prepared",
+      "type": "check",
+      "label": "Spell Level 2 Spells 10 Prepared"
+    },
+    {
+      "id": "spellLevel2Spells11Prepared",
+      "type": "check",
+      "label": "Spell Level 2 Spells 11 Prepared"
+    },
+    {
+      "id": "spellLevel2Spells12Prepared",
+      "type": "check",
+      "label": "Spell Level 2 Spells 12 Prepared"
+    },
+    {
+      "id": "spellLevel2Spells13Prepared",
+      "type": "check",
+      "label": "Spell Level 2 Spells 13 Prepared"
+    },
+    {
+      "id": "spellLevel3Spells1Prepared",
+      "type": "check",
+      "label": "Spell Level 3 Spells 1 Prepared"
+    },
+    {
+      "id": "spellLevel3Spells2Prepared",
+      "type": "check",
+      "label": "Spell Level 3 Spells 2 Prepared"
+    },
+    {
+      "id": "spellLevel3Spells3Prepared",
+      "type": "check",
+      "label": "Spell Level 3 Spells 3 Prepared"
+    },
+    {
+      "id": "spellLevel3Spells4Prepared",
+      "type": "check",
+      "label": "Spell Level 3 Spells 4 Prepared"
+    },
+    {
+      "id": "spellLevel3Spells5Prepared",
+      "type": "check",
+      "label": "Spell Level 3 Spells 5 Prepared"
+    },
+    {
+      "id": "spellLevel3Spells6Prepared",
+      "type": "check",
+      "label": "Spell Level 3 Spells 6 Prepared"
+    },
+    {
+      "id": "spellLevel3Spells7Prepared",
+      "type": "check",
+      "label": "Spell Level 3 Spells 7 Prepared"
+    },
+    {
+      "id": "spellLevel3Spells8Prepared",
+      "type": "check",
+      "label": "Spell Level 3 Spells 8 Prepared"
+    },
+    {
+      "id": "spellLevel3Spells9Prepared",
+      "type": "check",
+      "label": "Spell Level 3 Spells 9 Prepared"
+    },
+    {
+      "id": "spellLevel3Spells10Prepared",
+      "type": "check",
+      "label": "Spell Level 3 Spells 10 Prepared"
+    },
+    {
+      "id": "spellLevel3Spells11Prepared",
+      "type": "check",
+      "label": "Spell Level 3 Spells 11 Prepared"
+    },
+    {
+      "id": "spellLevel3Spells12Prepared",
+      "type": "check",
+      "label": "Spell Level 3 Spells 12 Prepared"
+    },
+    {
+      "id": "spellLevel3Spells13Prepared",
+      "type": "check",
+      "label": "Spell Level 3 Spells 13 Prepared"
+    },
+    {
+      "id": "spellLevel4Spells1Prepared",
+      "type": "check",
+      "label": "Spell Level 4 Spells 1 Prepared"
+    },
+    {
+      "id": "spellLevel4Spells2Prepared",
+      "type": "check",
+      "label": "Spell Level 4 Spells 2 Prepared"
+    },
+    {
+      "id": "spellLevel4Spells3Prepared",
+      "type": "check",
+      "label": "Spell Level 4 Spells 3 Prepared"
+    },
+    {
+      "id": "spellLevel4Spells4Prepared",
+      "type": "check",
+      "label": "Spell Level 4 Spells 4 Prepared"
+    },
+    {
+      "id": "spellLevel4Spells5Prepared",
+      "type": "check",
+      "label": "Spell Level 4 Spells 5 Prepared"
+    },
+    {
+      "id": "spellLevel4Spells6Prepared",
+      "type": "check",
+      "label": "Spell Level 4 Spells 6 Prepared"
+    },
+    {
+      "id": "spellLevel4Spells7Prepared",
+      "type": "check",
+      "label": "Spell Level 4 Spells 7 Prepared"
+    },
+    {
+      "id": "spellLevel4Spells8Prepared",
+      "type": "check",
+      "label": "Spell Level 4 Spells 8 Prepared"
+    },
+    {
+      "id": "spellLevel4Spells9Prepared",
+      "type": "check",
+      "label": "Spell Level 4 Spells 9 Prepared"
+    },
+    {
+      "id": "spellLevel4Spells10Prepared",
+      "type": "check",
+      "label": "Spell Level 4 Spells 10 Prepared"
+    },
+    {
+      "id": "spellLevel4Spells11Prepared",
+      "type": "check",
+      "label": "Spell Level 4 Spells 11 Prepared"
+    },
+    {
+      "id": "spellLevel4Spells12Prepared",
+      "type": "check",
+      "label": "Spell Level 4 Spells 12 Prepared"
+    },
+    {
+      "id": "spellLevel4Spells13Prepared",
+      "type": "check",
+      "label": "Spell Level 4 Spells 13 Prepared"
+    },
+    {
+      "id": "spellLevel5Spells1Prepared",
+      "type": "check",
+      "label": "Spell Level 5 Spells 1 Prepared"
+    },
+    {
+      "id": "spellLevel5Spells2Prepared",
+      "type": "check",
+      "label": "Spell Level 5 Spells 2 Prepared"
+    },
+    {
+      "id": "spellLevel5Spells3Prepared",
+      "type": "check",
+      "label": "Spell Level 5 Spells 3 Prepared"
+    },
+    {
+      "id": "spellLevel5Spells4Prepared",
+      "type": "check",
+      "label": "Spell Level 5 Spells 4 Prepared"
+    },
+    {
+      "id": "spellLevel5Spells5Prepared",
+      "type": "check",
+      "label": "Spell Level 5 Spells 5 Prepared"
+    },
+    {
+      "id": "spellLevel5Spells6Prepared",
+      "type": "check",
+      "label": "Spell Level 5 Spells 6 Prepared"
+    },
+    {
+      "id": "spellLevel5Spells7Prepared",
+      "type": "check",
+      "label": "Spell Level 5 Spells 7 Prepared"
+    },
+    {
+      "id": "spellLevel5Spells8Prepared",
+      "type": "check",
+      "label": "Spell Level 5 Spells 8 Prepared"
+    },
+    {
+      "id": "spellLevel5Spells9Prepared",
+      "type": "check",
+      "label": "Spell Level 5 Spells 9 Prepared"
+    },
+    {
+      "id": "spellLevel6Spells1Prepared",
+      "type": "check",
+      "label": "Spell Level 6 Spells 1 Prepared"
+    },
+    {
+      "id": "spellLevel6Spells2Prepared",
+      "type": "check",
+      "label": "Spell Level 6 Spells 2 Prepared"
+    },
+    {
+      "id": "spellLevel6Spells3Prepared",
+      "type": "check",
+      "label": "Spell Level 6 Spells 3 Prepared"
+    },
+    {
+      "id": "spellLevel6Spells4Prepared",
+      "type": "check",
+      "label": "Spell Level 6 Spells 4 Prepared"
+    },
+    {
+      "id": "spellLevel6Spells5Prepared",
+      "type": "check",
+      "label": "Spell Level 6 Spells 5 Prepared"
+    },
+    {
+      "id": "spellLevel6Spells6Prepared",
+      "type": "check",
+      "label": "Spell Level 6 Spells 6 Prepared"
+    },
+    {
+      "id": "spellLevel6Spells7Prepared",
+      "type": "check",
+      "label": "Spell Level 6 Spells 7 Prepared"
+    },
+    {
+      "id": "spellLevel6Spells8Prepared",
+      "type": "check",
+      "label": "Spell Level 6 Spells 8 Prepared"
+    },
+    {
+      "id": "spellLevel6Spells9Prepared",
+      "type": "check",
+      "label": "Spell Level 6 Spells 9 Prepared"
+    },
+    {
+      "id": "spellLevel7Spells1Prepared",
+      "type": "check",
+      "label": "Spell Level 7 Spells 1 Prepared"
+    },
+    {
+      "id": "spellLevel7Spells2Prepared",
+      "type": "check",
+      "label": "Spell Level 7 Spells 2 Prepared"
+    },
+    {
+      "id": "spellLevel7Spells3Prepared",
+      "type": "check",
+      "label": "Spell Level 7 Spells 3 Prepared"
+    },
+    {
+      "id": "spellLevel7Spells4Prepared",
+      "type": "check",
+      "label": "Spell Level 7 Spells 4 Prepared"
+    },
+    {
+      "id": "spellLevel7Spells5Prepared",
+      "type": "check",
+      "label": "Spell Level 7 Spells 5 Prepared"
+    },
+    {
+      "id": "spellLevel7Spells6Prepared",
+      "type": "check",
+      "label": "Spell Level 7 Spells 6 Prepared"
+    },
+    {
+      "id": "spellLevel7Spells7Prepared",
+      "type": "check",
+      "label": "Spell Level 7 Spells 7 Prepared"
+    },
+    {
+      "id": "spellLevel7Spells8Prepared",
+      "type": "check",
+      "label": "Spell Level 7 Spells 8 Prepared"
+    },
+    {
+      "id": "spellLevel7Spells9Prepared",
+      "type": "check",
+      "label": "Spell Level 7 Spells 9 Prepared"
+    },
+    {
+      "id": "spellLevel8Spells1Prepared",
+      "type": "check",
+      "label": "Spell Level 8 Spells 1 Prepared"
+    },
+    {
+      "id": "spellLevel8Spells2Prepared",
+      "type": "check",
+      "label": "Spell Level 8 Spells 2 Prepared"
+    },
+    {
+      "id": "spellLevel8Spells3Prepared",
+      "type": "check",
+      "label": "Spell Level 8 Spells 3 Prepared"
+    },
+    {
+      "id": "spellLevel8Spells4Prepared",
+      "type": "check",
+      "label": "Spell Level 8 Spells 4 Prepared"
+    },
+    {
+      "id": "spellLevel8Spells5Prepared",
+      "type": "check",
+      "label": "Spell Level 8 Spells 5 Prepared"
+    },
+    {
+      "id": "spellLevel8Spells6Prepared",
+      "type": "check",
+      "label": "Spell Level 8 Spells 6 Prepared"
+    },
+    {
+      "id": "spellLevel8Spells7Prepared",
+      "type": "check",
+      "label": "Spell Level 8 Spells 7 Prepared"
+    },
+    {
+      "id": "spellLevel9Spells1Prepared",
+      "type": "check",
+      "label": "Spell Level 9 Spells 1 Prepared"
+    },
+    {
+      "id": "spellLevel9Spells2Prepared",
+      "type": "check",
+      "label": "Spell Level 9 Spells 2 Prepared"
+    },
+    {
+      "id": "spellLevel9Spells3Prepared",
+      "type": "check",
+      "label": "Spell Level 9 Spells 3 Prepared"
+    },
+    {
+      "id": "spellLevel9Spells4Prepared",
+      "type": "check",
+      "label": "Spell Level 9 Spells 4 Prepared"
+    },
+    {
+      "id": "spellLevel9Spells5Prepared",
+      "type": "check",
+      "label": "Spell Level 9 Spells 5 Prepared"
+    },
+    {
+      "id": "spellLevel9Spells6Prepared",
+      "type": "check",
+      "label": "Spell Level 9 Spells 6 Prepared"
+    },
+    {
+      "id": "spellLevel9Spells7Prepared",
+      "type": "check",
+      "label": "Spell Level 9 Spells 7 Prepared"
+    },
+    {
+      "id": "characterName",
+      "type": "text",
+      "label": "Character Name"
+    },
+    {
+      "id": "classAndLevel",
+      "type": "text",
+      "label": "Class And Level"
+    },
+    {
+      "id": "background",
+      "type": "text",
+      "label": "Background"
+    },
+    {
+      "id": "playerName",
+      "type": "text",
+      "label": "Player Name"
+    },
+    {
+      "id": "race",
+      "type": "text",
+      "label": "Race"
+    },
+    {
+      "id": "aligment",
+      "type": "text",
+      "label": "Aligment"
+    },
+    {
+      "id": "experiencePoints",
+      "type": "text",
+      "label": "Experience Points"
+    },
+    {
+      "id": "strengthBonus",
+      "type": "number",
+      "label": "Strength Bonus"
+    },
+    {
+      "id": "dexterityBonus",
+      "type": "number",
+      "label": "Dexterity Bonus"
+    },
+    {
+      "id": "constitutionBonus",
+      "type": "number",
+      "label": "Constitution Bonus"
+    },
+    {
+      "id": "intelligenceBonus",
+      "type": "number",
+      "label": "Intelligence Bonus"
+    },
+    {
+      "id": "wisdomBonus",
+      "type": "number",
+      "label": "Wisdom Bonus"
+    },
+    {
+      "id": "charismaBonus",
+      "type": "number",
+      "label": "Charisma Bonus"
+    },
+    {
+      "id": "strength",
+      "type": "number",
+      "label": "Strength"
+    },
+    {
+      "id": "dexterity",
+      "type": "number",
+      "label": "Dexterity"
+    },
+    {
+      "id": "constitution",
+      "type": "number",
+      "label": "Constitution"
+    },
+    {
+      "id": "intelligence",
+      "type": "number",
+      "label": "Intelligence"
+    },
+    {
+      "id": "wisdom",
+      "type": "number",
+      "label": "Wisdom"
+    },
+    {
+      "id": "charisma",
+      "type": "number",
+      "label": "Charisma"
+    },
+    {
+      "id": "inspiration",
+      "type": "inspiration",
+      "label": "Inspiration"
+    },
+    {
+      "id": "proeficiencyBonus",
+      "type": "number",
+      "label": "Proeficiency Bonus"
+    },
+    {
+      "id": "savingThrowStrength",
+      "type": "number",
+      "label": "Saving Throw Strength"
+    },
+    {
+      "id": "savingThrowDexterity",
+      "type": "number",
+      "label": "Saving Throw Dexterity"
+    },
+    {
+      "id": "savingThrowConstitution",
+      "type": "number",
+      "label": "Saving Throw Constitution"
+    },
+    {
+      "id": "savingThrowIntelligence",
+      "type": "number",
+      "label": "Saving Throw Intelligence"
+    },
+    {
+      "id": "savingThrowWisdom",
+      "type": "number",
+      "label": "Saving Throw Wisdom"
+    },
+    {
+      "id": "savingThrowCharisma",
+      "type": "number",
+      "label": "Saving Throw Charisma"
+    },
+    {
+      "id": "acrobatics",
+      "type": "number",
+      "label": "Acrobatics"
+    },
+    {
+      "id": "animalHandling",
+      "type": "number",
+      "label": "Animal Handling"
+    },
+    {
+      "id": "arcana",
+      "type": "number",
+      "label": "Arcana"
+    },
+    {
+      "id": "athletics",
+      "type": "number",
+      "label": "Athletics"
+    },
+    {
+      "id": "deception",
+      "type": "number",
+      "label": "Deception"
+    },
+    {
+      "id": "history",
+      "type": "number",
+      "label": "History"
+    },
+    {
+      "id": "insight",
+      "type": "number",
+      "label": "Insight"
+    },
+    {
+      "id": "intimidation",
+      "type": "number",
+      "label": "Intimidation"
+    },
+    {
+      "id": "investigation",
+      "type": "number",
+      "label": "Investigation"
+    },
+    {
+      "id": "medicine",
+      "type": "number",
+      "label": "Medicine"
+    },
+    {
+      "id": "nature",
+      "type": "number",
+      "label": "Nature"
+    },
+    {
+      "id": "perception",
+      "type": "number",
+      "label": "Perception"
+    },
+    {
+      "id": "performance",
+      "type": "number",
+      "label": "Performance"
+    },
+    {
+      "id": "persuasion",
+      "type": "number",
+      "label": "Persuasion"
+    },
+    {
+      "id": "religion",
+      "type": "number",
+      "label": "Religion"
+    },
+    {
+      "id": "sleightOfHand",
+      "type": "number",
+      "label": "Sleight Of Hand"
+    },
+    {
+      "id": "stealth",
+      "type": "number",
+      "label": "Stealth"
+    },
+    {
+      "id": "survival",
+      "type": "number",
+      "label": "Survival"
+    },
+    {
+      "id": "passiveWisdom",
+      "type": "number",
+      "label": "Passive Wisdom"
+    },
+    {
+      "id": "otherProficienciesAndLanguages",
+      "type": "longtext",
+      "label": "Other Proficiencies And Languages"
+    },
+    {
+      "id": "armorClass",
+      "type": "number",
+      "label": "Armor Class"
+    },
+    {
+      "id": "initiative",
+      "type": "number",
+      "label": "Initiative"
+    },
+    {
+      "id": "Speed",
+      "type": "number",
+      "label": "Speed"
+    },
+    {
+      "id": "currentHitPointsMaximum",
+      "type": "number",
+      "label": "Current Hit Points Maximum"
+    },
+    {
+      "id": "currentHitPoints",
+      "type": "number",
+      "label": "Current Hit Points"
+    },
+    {
+      "id": "temporaryHitPoints",
+      "type": "number",
+      "label": "Temporary Hit Points"
+    },
+    {
+      "id": "totalHitDice",
+      "type": "text",
+      "label": "Total Hit Dice"
+    },
+    {
+      "id": "hitDice",
+      "type": "text",
+      "label": "Hit Dice"
+    },
+    {
+      "id": "weaponName1",
+      "type": "text",
+      "label": "Weapon Name 1"
+    },
+    {
+      "id": "weaponAttackBonus1",
+      "type": "text",
+      "label": "Weapon Attack Bonus 1"
+    },
+    {
+      "id": "weaponDamage1",
+      "type": "text",
+      "label": "Weapon Damage 1"
+    },
+    {
+      "id": "weaponName2",
+      "type": "text",
+      "label": "Weapon Name 2"
+    },
+    {
+      "id": "weaponAttackBonus2",
+      "type": "text",
+      "label": "Weapon Attack Bonus 2"
+    },
+    {
+      "id": "weaponDamage2",
+      "type": "text",
+      "label": "Weapon Damage 2"
+    },
+    {
+      "id": "weaponName3",
+      "type": "text",
+      "label": "Weapon Name 3"
+    },
+    {
+      "id": "weaponAttackBonus3",
+      "type": "text",
+      "label": "Weapon Attack Bonus 3"
+    },
+    {
+      "id": "weaponDamage3",
+      "type": "text",
+      "label": "Weapon Damage 3"
+    },
+    {
+      "id": "attacsAndSpellcasting",
+      "type": "longtext",
+      "label": "Attacs And Spellcasting"
+    },
+    {
+      "id": "cp",
+      "type": "number",
+      "label": "Cp"
+    },
+    {
+      "id": "sp",
+      "type": "number",
+      "label": "Sp"
+    },
+    {
+      "id": "ep",
+      "type": "number",
+      "label": "Ep"
+    },
+    {
+      "id": "gp",
+      "type": "number",
+      "label": "Gp"
+    },
+    {
+      "id": "pp",
+      "type": "number",
+      "label": "Pp"
+    },
+    {
+      "id": "equipment",
+      "type": "longtext",
+      "label": "Equipment"
+    },
+    {
+      "id": "personalityTraits",
+      "type": "longtext",
+      "label": "Personality Traits"
+    },
+    {
+      "id": "ideals",
+      "type": "longtext",
+      "label": "Ideals"
+    },
+    {
+      "id": "bonds",
+      "type": "longtext",
+      "label": "Bonds"
+    },
+    {
+      "id": "flaws",
+      "type": "longtext",
+      "label": "Flaws"
+    },
+    {
+      "id": "featuresAndTraits",
+      "type": "longtext",
+      "label": "Features And Traits"
+    },
+    {
+      "id": "characterName2",
+      "type": "text",
+      "label": "Character Name 2"
+    },
+    {
+      "id": "age",
+      "type": "text",
+      "label": "Age"
+    },
+    {
+      "id": "height",
+      "type": "text",
+      "label": "Height"
+    },
+    {
+      "id": "weight",
+      "type": "text",
+      "label": "Weight"
+    },
+    {
+      "id": "eyes",
+      "type": "text",
+      "label": "Eyes"
+    },
+    {
+      "id": "skin",
+      "type": "text",
+      "label": "Skin"
+    },
+    {
+      "id": "hair",
+      "type": "text",
+      "label": "Hair"
+    },
+    {
+      "id": "appearance",
+      "type": "img",
+      "label": "Appearance"
+    },
+    {
+      "id": "backstory",
+      "type": "longtext",
+      "label": "Backstory"
+    },
+    {
+      "id": "alliesAndOrganizations",
+      "type": "longtext",
+      "label": "Allies And Organizations"
+    },
+    {
+      "id": "alliesAndOrganizationsName",
+      "type": "text",
+      "label": "Allies And Organizations Name"
+    },
+    {
+      "id": "alliesAndOrganizationsSymbol",
+      "type": "img",
+      "label": "Allies And Organizations Symbol"
+    },
+    {
+      "id": "additionalFeaturesAndTraits",
+      "type": "longtext",
+      "label": "Additional Features And Traits"
+    },
+    {
+      "id": "treasure",
+      "type": "longtext",
+      "label": "Treasure"
+    },
+    {
+      "id": "spellcastingClass",
+      "type": "text",
+      "label": "Spellcasting Class"
+    },
+    {
+      "id": "spellcastingAbility",
+      "type": "text",
+      "label": "Spellcasting Ability"
+    },
+    {
+      "id": "spellSaveDC",
+      "type": "number",
+      "label": "Spell Save DC"
+    },
+    {
+      "id": "spellAttackBonus",
+      "type": "number",
+      "label": "Spell Attack Bonus"
+    },
+    {
+      "id": "cantrips1",
+      "type": "text",
+      "label": "Cantrips 1"
+    },
+    {
+      "id": "cantrips2",
+      "type": "text",
+      "label": "Cantrips 2"
+    },
+    {
+      "id": "cantrips3",
+      "type": "text",
+      "label": "Cantrips 3"
+    },
+    {
+      "id": "cantrips4",
+      "type": "text",
+      "label": "Cantrips 4"
+    },
+    {
+      "id": "cantrips5",
+      "type": "text",
+      "label": "Cantrips 5"
+    },
+    {
+      "id": "cantrips6",
+      "type": "text",
+      "label": "Cantrips 6"
+    },
+    {
+      "id": "cantrips7",
+      "type": "text",
+      "label": "Cantrips 7"
+    },
+    {
+      "id": "cantrips8",
+      "type": "text",
+      "label": "Cantrips 8"
+    },
+    {
+      "id": "spellLevel1Total",
+      "type": "text",
+      "label": "Spell Level 1 Total"
+    },
+    {
+      "id": "spellLevel1Expended",
+      "type": "text",
+      "label": "Spell Level 1 Expended"
+    },
+    {
+      "id": "spellLevel1Spells1",
+      "type": "text",
+      "label": "Spell Level 1 Spells 1"
+    },
+    {
+      "id": "spellLevel1Spells2",
+      "type": "text",
+      "label": "Spell Level 1 Spells 2"
+    },
+    {
+      "id": "spellLevel1Spells3",
+      "type": "text",
+      "label": "Spell Level 1 Spells 3"
+    },
+    {
+      "id": "spellLevel1Spells4",
+      "type": "text",
+      "label": "Spell Level 1 Spells 4"
+    },
+    {
+      "id": "spellLevel1Spells5",
+      "type": "text",
+      "label": "Spell Level 1 Spells 5"
+    },
+    {
+      "id": "spellLevel1Spells6",
+      "type": "text",
+      "label": "Spell Level 1 Spells 6"
+    },
+    {
+      "id": "spellLevel1Spells7",
+      "type": "text",
+      "label": "Spell Level 1 Spells 7"
+    },
+    {
+      "id": "spellLevel1Spells8",
+      "type": "text",
+      "label": "Spell Level 1 Spells 8"
+    },
+    {
+      "id": "spellLevel1Spells9",
+      "type": "text",
+      "label": "Spell Level 1 Spells 9"
+    },
+    {
+      "id": "spellLevel1Spells10",
+      "type": "text",
+      "label": "Spell Level 1 Spells 10"
+    },
+    {
+      "id": "spellLevel1Spells11",
+      "type": "text",
+      "label": "Spell Level 1 Spells 11"
+    },
+    {
+      "id": "spellLevel1Spells12",
+      "type": "text",
+      "label": "Spell Level 1 Spells 12"
+    },
+    {
+      "id": "spellLevel2Total",
+      "type": "text",
+      "label": "Spell Level 2 Total"
+    },
+    {
+      "id": "spellLevel2Expended",
+      "type": "text",
+      "label": "Spell Level 2 Expended"
+    },
+    {
+      "id": "spellLevel2Spells1",
+      "type": "text",
+      "label": "Spell Level 2 Spells 1"
+    },
+    {
+      "id": "spellLevel2Spells2",
+      "type": "text",
+      "label": "Spell Level 2 Spells 2"
+    },
+    {
+      "id": "spellLevel2Spells3",
+      "type": "text",
+      "label": "Spell Level 2 Spells 3"
+    },
+    {
+      "id": "spellLevel2Spells4",
+      "type": "text",
+      "label": "Spell Level 2 Spells 4"
+    },
+    {
+      "id": "spellLevel2Spells5",
+      "type": "text",
+      "label": "Spell Level 2 Spells 5"
+    },
+    {
+      "id": "spellLevel2Spells6",
+      "type": "text",
+      "label": "Spell Level 2 Spells 6"
+    },
+    {
+      "id": "spellLevel2Spells7",
+      "type": "text",
+      "label": "Spell Level 2 Spells 7"
+    },
+    {
+      "id": "spellLevel2Spells8",
+      "type": "text",
+      "label": "Spell Level 2 Spells 8"
+    },
+    {
+      "id": "spellLevel2Spells9",
+      "type": "text",
+      "label": "Spell Level 2 Spells 9"
+    },
+    {
+      "id": "spellLevel2Spells10",
+      "type": "text",
+      "label": "Spell Level 2 Spells 10"
+    },
+    {
+      "id": "spellLevel2Spells11",
+      "type": "text",
+      "label": "Spell Level 2 Spells 11"
+    },
+    {
+      "id": "spellLevel2Spells12",
+      "type": "text",
+      "label": "Spell Level 2 Spells 12"
+    },
+    {
+      "id": "spellLevel2Spells13",
+      "type": "text",
+      "label": "Spell Level 2 Spells 13"
+    },
+    {
+      "id": "spellLevel3Total",
+      "type": "text",
+      "label": "Spell Level 3 Total"
+    },
+    {
+      "id": "spellLevel3Expended",
+      "type": "text",
+      "label": "Spell Level 3 Expended"
+    },
+    {
+      "id": "spellLevel3Spells1",
+      "type": "text",
+      "label": "Spell Level 3 Spells 1"
+    },
+    {
+      "id": "spellLevel3Spells2",
+      "type": "text",
+      "label": "Spell Level 3 Spells 2"
+    },
+    {
+      "id": "spellLevel3Spells3",
+      "type": "text",
+      "label": "Spell Level 3 Spells 3"
+    },
+    {
+      "id": "spellLevel3Spells4",
+      "type": "text",
+      "label": "Spell Level 3 Spells 4"
+    },
+    {
+      "id": "spellLevel3Spells5",
+      "type": "text",
+      "label": "Spell Level 3 Spells 5"
+    },
+    {
+      "id": "spellLevel3Spells6",
+      "type": "text",
+      "label": "Spell Level 3 Spells 6"
+    },
+    {
+      "id": "spellLevel3Spells7",
+      "type": "text",
+      "label": "Spell Level 3 Spells 7"
+    },
+    {
+      "id": "spellLevel3Spells8",
+      "type": "text",
+      "label": "Spell Level 3 Spells 8"
+    },
+    {
+      "id": "spellLevel3Spells9",
+      "type": "text",
+      "label": "Spell Level 3 Spells 9"
+    },
+    {
+      "id": "spellLevel3Spells10",
+      "type": "text",
+      "label": "Spell Level 3 Spells 10"
+    },
+    {
+      "id": "spellLevel3Spells11",
+      "type": "text",
+      "label": "Spell Level 3 Spells 11"
+    },
+    {
+      "id": "spellLevel3Spells12",
+      "type": "text",
+      "label": "Spell Level 3 Spells 12"
+    },
+    {
+      "id": "spellLevel3Spells13",
+      "type": "text",
+      "label": "Spell Level 3 Spells 13"
+    },
+    {
+      "id": "spellLevel4Total",
+      "type": "text",
+      "label": "Spell Level 4 Total"
+    },
+    {
+      "id": "spellLevel4Expended",
+      "type": "text",
+      "label": "Spell Level 4 Expended"
+    },
+    {
+      "id": "spellLevel4Spells1",
+      "type": "text",
+      "label": "Spell Level 4 Spells 1"
+    },
+    {
+      "id": "spellLevel4Spells2",
+      "type": "text",
+      "label": "Spell Level 4 Spells 2"
+    },
+    {
+      "id": "spellLevel4Spells3",
+      "type": "text",
+      "label": "Spell Level 4 Spells 3"
+    },
+    {
+      "id": "spellLevel4Spells4",
+      "type": "text",
+      "label": "Spell Level 4 Spells 4"
+    },
+    {
+      "id": "spellLevel4Spells5",
+      "type": "text",
+      "label": "Spell Level 4 Spells 5"
+    },
+    {
+      "id": "spellLevel4Spells6",
+      "type": "text",
+      "label": "Spell Level 4 Spells 6"
+    },
+    {
+      "id": "spellLevel4Spells7",
+      "type": "text",
+      "label": "Spell Level 4 Spells 7"
+    },
+    {
+      "id": "spellLevel4Spells8",
+      "type": "text",
+      "label": "Spell Level 4 Spells 8"
+    },
+    {
+      "id": "spellLevel4Spells9",
+      "type": "text",
+      "label": "Spell Level 4 Spells 9"
+    },
+    {
+      "id": "spellLevel4Spells10",
+      "type": "text",
+      "label": "Spell Level 4 Spells 10"
+    },
+    {
+      "id": "spellLevel4Spells11",
+      "type": "text",
+      "label": "Spell Level 4 Spells 11"
+    },
+    {
+      "id": "spellLevel4Spells12",
+      "type": "text",
+      "label": "Spell Level 4 Spells 12"
+    },
+    {
+      "id": "spellLevel4Spells13",
+      "type": "text",
+      "label": "Spell Level 4 Spells 13"
+    },
+    {
+      "id": "spellLevel5Total",
+      "type": "text",
+      "label": "Spell Level 5 Total"
+    },
+    {
+      "id": "spellLevel5Expended",
+      "type": "text",
+      "label": "Spell Level 5 Expended"
+    },
+    {
+      "id": "spellLevel5Spells1",
+      "type": "text",
+      "label": "Spell Level 5 Spells 1"
+    },
+    {
+      "id": "spellLevel5Spells2",
+      "type": "text",
+      "label": "Spell Level 5 Spells 2"
+    },
+    {
+      "id": "spellLevel5Spells3",
+      "type": "text",
+      "label": "Spell Level 5 Spells 3"
+    },
+    {
+      "id": "spellLevel5Spells4",
+      "type": "text",
+      "label": "Spell Level 5 Spells 4"
+    },
+    {
+      "id": "spellLevel5Spells5",
+      "type": "text",
+      "label": "Spell Level 5 Spells 5"
+    },
+    {
+      "id": "spellLevel5Spells6",
+      "type": "text",
+      "label": "Spell Level 5 Spells 6"
+    },
+    {
+      "id": "spellLevel5Spells7",
+      "type": "text",
+      "label": "Spell Level 5 Spells 7"
+    },
+    {
+      "id": "spellLevel5Spells8",
+      "type": "text",
+      "label": "Spell Level 5 Spells 8"
+    },
+    {
+      "id": "spellLevel5Spells9",
+      "type": "text",
+      "label": "Spell Level 5 Spells 9"
+    },
+    {
+      "id": "spellLevel6Total",
+      "type": "text",
+      "label": "Spell Level 6 Total"
+    },
+    {
+      "id": "spellLevel6Expended",
+      "type": "text",
+      "label": "Spell Level 6 Expended"
+    },
+    {
+      "id": "spellLevel6Spells1",
+      "type": "text",
+      "label": "Spell Level 6 Spells 1"
+    },
+    {
+      "id": "spellLevel6Spells2",
+      "type": "text",
+      "label": "Spell Level 6 Spells 2"
+    },
+    {
+      "id": "spellLevel6Spells3",
+      "type": "text",
+      "label": "Spell Level 6 Spells 3"
+    },
+    {
+      "id": "spellLevel6Spells4",
+      "type": "text",
+      "label": "Spell Level 6 Spells 4"
+    },
+    {
+      "id": "spellLevel6Spells5",
+      "type": "text",
+      "label": "Spell Level 6 Spells 5"
+    },
+    {
+      "id": "spellLevel6Spells6",
+      "type": "text",
+      "label": "Spell Level 6 Spells 6"
+    },
+    {
+      "id": "spellLevel6Spells7",
+      "type": "text",
+      "label": "Spell Level 6 Spells 7"
+    },
+    {
+      "id": "spellLevel6Spells8",
+      "type": "text",
+      "label": "Spell Level 6 Spells 8"
+    },
+    {
+      "id": "spellLevel6Spells9",
+      "type": "text",
+      "label": "Spell Level 6 Spells 9"
+    },
+    {
+      "id": "spellLevel7total",
+      "type": "text",
+      "label": "Spell Level 7 total"
+    },
+    {
+      "id": "spellLevel7Expended",
+      "type": "text",
+      "label": "Spell Level 7 Expended"
+    },
+    {
+      "id": "spellLevel7Spells1",
+      "type": "text",
+      "label": "Spell Level 7 Spells 1"
+    },
+    {
+      "id": "spellLevel7Spells2",
+      "type": "text",
+      "label": "Spell Level 7 Spells 2"
+    },
+    {
+      "id": "spellLevel7Spells3",
+      "type": "text",
+      "label": "Spell Level 7 Spells 3"
+    },
+    {
+      "id": "spellLevel7Spells4",
+      "type": "text",
+      "label": "Spell Level 7 Spells 4"
+    },
+    {
+      "id": "spellLevel7Spells5",
+      "type": "text",
+      "label": "Spell Level 7 Spells 5"
+    },
+    {
+      "id": "spellLevel7Spells6",
+      "type": "text",
+      "label": "Spell Level 7 Spells 6"
+    },
+    {
+      "id": "spellLevel7Spells7",
+      "type": "text",
+      "label": "Spell Level 7 Spells 7"
+    },
+    {
+      "id": "spellLevel7Spells8",
+      "type": "text",
+      "label": "Spell Level 7 Spells 8"
+    },
+    {
+      "id": "spellLevel7Spells9",
+      "type": "text",
+      "label": "Spell Level 7 Spells 9"
+    },
+    {
+      "id": "spellLevel8Total",
+      "type": "text",
+      "label": "Spell Level 8 Total"
+    },
+    {
+      "id": "spellLevel8Expended",
+      "type": "text",
+      "label": "Spell Level 8 Expended"
+    },
+    {
+      "id": "spellLevel8Spells1",
+      "type": "text",
+      "label": "Spell Level 8 Spells 1"
+    },
+    {
+      "id": "spellLevel8Spells2",
+      "type": "text",
+      "label": "Spell Level 8 Spells 2"
+    },
+    {
+      "id": "spellLevel8Spells3",
+      "type": "text",
+      "label": "Spell Level 8 Spells 3"
+    },
+    {
+      "id": "spellLevel8Spells4",
+      "type": "text",
+      "label": "Spell Level 8 Spells 4"
+    },
+    {
+      "id": "spellLevel8Spells5",
+      "type": "text",
+      "label": "Spell Level 8 Spells 5"
+    },
+    {
+      "id": "spellLevel8Spells6",
+      "type": "text",
+      "label": "Spell Level 8 Spells 6"
+    },
+    {
+      "id": "spellLevel8Spells7",
+      "type": "text",
+      "label": "Spell Level 8 Spells 7"
+    },
+    {
+      "id": "spellLevel9total",
+      "type": "text",
+      "label": "Spell Level 9 total"
+    },
+    {
+      "id": "spellLevel9Expended",
+      "type": "text",
+      "label": "Spell Level 9 Expended"
+    },
+    {
+      "id": "spellLevel9Spells1",
+      "type": "text",
+      "label": "Spell Level 9 Spells 1"
+    },
+    {
+      "id": "spellLevel9Spells2",
+      "type": "text",
+      "label": "Spell Level 9 Spells 2"
+    },
+    {
+      "id": "spellLevel9Spells3",
+      "type": "text",
+      "label": "Spell Level 9 Spells 3"
+    },
+    {
+      "id": "spellLevel9Spells4",
+      "type": "text",
+      "label": "Spell Level 9 Spells 4"
+    },
+    {
+      "id": "spellLevel9Spells5",
+      "type": "text",
+      "label": "Spell Level 9 Spells 5"
+    },
+    {
+      "id": "spellLevel9Spells6",
+      "type": "text",
+      "label": "Spell Level 9 Spells 6"
+    },
+    {
+      "id": "spellLevel9Spells7",
+      "type": "text",
+      "label": "Spell Level 9 Spells 7"
+    },
+    {
+      "id": "level",
+      "type": "number",
+      "label": "Level"
+    },
+    {
+      "id": "subclass",
+      "type": "text",
+      "label": "Subclass"
+    },
+    {
+      "id": "size",
+      "type": "text",
+      "label": "Size"
+    },
+    {
+      "id": "speciesTraits",
+      "type": "longtext",
+      "label": "Species Traits"
+    },
+    {
+      "id": "feats",
+      "type": "longtext",
+      "label": "Feats"
+    },
+    {
+      "id": "classFeatures",
+      "type": "longtext",
+      "label": "Class Features"
+    },
+    {
+      "id": "weaponProficiencies",
+      "type": "longtext",
+      "label": "Weapon Proficiencies"
+    },
+    {
+      "id": "toolProficiencies",
+      "type": "longtext",
+      "label": "Tool Proficiencies"
+    },
+    {
+      "id": "languages",
+      "type": "longtext",
+      "label": "Languages"
+    },
+    {
+      "id": "armorTrainingLight",
+      "type": "check",
+      "label": "Armor Training Light"
+    },
+    {
+      "id": "armorTrainingMedium",
+      "type": "check",
+      "label": "Armor Training Medium"
+    },
+    {
+      "id": "armorTrainingHeavy",
+      "type": "check",
+      "label": "Armor Training Heavy"
+    },
+    {
+      "id": "armorTrainingShields",
+      "type": "check",
+      "label": "Armor Training Shields"
+    },
+    {
+      "id": "attunement1",
+      "type": "text",
+      "label": "Attunement 1"
+    },
+    {
+      "id": "attunement2",
+      "type": "text",
+      "label": "Attunement 2"
+    },
+    {
+      "id": "attunement3",
+      "type": "text",
+      "label": "Attunement 3"
+    },
+    {
+      "id": "spellcastingModifier",
+      "type": "number",
+      "label": "Spellcasting Modifier"
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "^(weaponName|weaponAttackBonus|weaponDamage|weaponNotes)\\d+$",
+      "type": "text"
+    },
+    {
+      "pattern": "^cantrips\\d+$",
+      "type": "text"
+    },
+    {
+      "pattern": "^spellLevel[1-9]Spells\\d+$",
+      "type": "text"
+    },
+    {
+      "pattern": "^(cantrips\\d+|spellLevel[1-9]Spells\\d+)(CastingTime|Range|Notes)$",
+      "type": "text"
+    },
+    {
+      "pattern": "^(cantrips\\d+|spellLevel[1-9]Spells\\d+)(Prepared|Concentration|Ritual|Material)$",
+      "type": "check"
+    }
+  ]
+}
