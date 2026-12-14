@@ -1,6 +1,6 @@
 {
   "scripts": {
-    "test": "\"$npm_node_execpath\" --test BE_dnd/test/"
+    "test": "\"$npm_node_execpath\" --test BE_dnd/test/ FE/src/dnd/live/"
   },
   "dependencies": {
     "@faker-js/faker": "^10.1.0",
