@@ -1,0 +1,156 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
+import Styles from "./Sheet.module.css";
+import "./looks/index.js";
+import PageBar from "./PageBar.jsx";
+import { SECTIONS, SECTION_KEYS } from "./sections/registry.js";
+import { SECTION_COMPONENTS } from "./sections/index.js";
+import { readViews, displayView } from "./views.js";
+import { validatePages, readingOrder, resolvePage, pagesForFields } from "./pages.js";
+import { calculate } from "./calculate.js";
+import Tools from "../dnd/Tools.jsx";
+import Tooltip from "../dnd/tooltips/Tooltip.jsx";
+import DmToasts from "../dnd/live/DmToasts.jsx";
+import { useLiveCharacter } from "../dnd/live/useLiveCharacter.js";
+import { SPELL_MATCHERS } from "../dnd/fields/spellMatcher";
+import { ITEM_MATCHERS } from "../dnd/fields/itemMatcher";
+import { FEAT_MATCHERS } from "../dnd/fields/featMatcher";
+import { BACKGROUND_MATCHERS } from "../dnd/fields/backgroundMatcher";
+import { RACE_MATCHERS } from "../dnd/fields/raceMatcher";
+
+const FLASH_MS = 1500;
+const MATCHERS = [...SPELL_MATCHERS, ...ITEM_MATCHERS, ...FEAT_MATCHERS, ...BACKGROUND_MATCHERS, ...RACE_MATCHERS];
+
+// The new character sheet: the character's view (look + pages of sections) drawn as HTML.
+export default function Sheet() {
+  const { char } = useParams();
+  const [params, setParams] = useSearchParams();
+  const [values, setValues] = useState(null);
+  const [editable, setEditable] = useState(true);
+  const [flash, setFlash] = useState(() => new Set());
+  const [marked, setMarked] = useState(() => new Set());
+  const [entity, setEntity] = useState(null);
+
+  const load = useCallback(() => {
+    fetch(`/api/fields/${encodeURIComponent(char)}/values`)
+      .then((r) => (r.ok ? r.json() : {}))
+      .then(setValues)
+      .catch(console.error);
+  }, [char]);
+  useEffect(load, [load]);
+
+  const view = useMemo(() => {
+    const { look, pages } = displayView(readViews(values?._layout));
+    return { look, pages: validatePages(pages, SECTION_KEYS).pages };
+  }, [values?._layout]);
+  const page = resolvePage(view.pages, params.get("page"));
+  const pageRef = useRef(page?.id);
+  useEffect(() => {
+    pageRef.current = page?.id;
+  }, [page?.id]);
+
+  const onSave = useCallback(
+    (id, value) => {
+      setValues((prev) => ({ ...prev, [id]: value }));
+      fetch(`/api/fields`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: char, nameOfField: id, value }),
+      }).catch(console.error);
+    },
+    [char],
+  );
+
+  // DM changes: set locally only (saving would write them back), flash them, mark other pages
+  const onFields = useCallback(
+    (changed) => {
+      setValues((prev) => (prev ? { ...prev, ...changed } : prev));
+      const ids = Object.keys(changed);
+      setFlash((prev) => new Set([...prev, ...ids]));
+      setTimeout(() => {
+        setFlash((prev) => {
+          const next = new Set(prev);
+          ids.forEach((id) => next.delete(id));
+          return next;
+        });
+      }, FLASH_MS);
+      const elsewhere = [...pagesForFields(view.pages, ids)].filter((id) => id !== pageRef.current);
+      if (elsewhere.length) setMarked((prev) => new Set([...prev, ...elsewhere]));
+    },
+    [view.pages],
+  );
+  const { notices, dismiss } = useLiveCharacter(char, { onFields, onReconnect: load });
+
+  const openPage = (id) => {
+    setMarked((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+    const next = new URLSearchParams(params);
+    next.set("page", id);
+    setParams(next, { replace: true });
+  };
+
+  const switchTo = (which) => {
+    const next = new URLSearchParams(params);
+    next.set("sheet", which);
+    setParams(next);
+  };
+
+  if (!values) return <div className="sheet-root" data-look={view.look}>Loading…</div>;
+
+  const sectionProps = {
+    values,
+    editable,
+    onSave,
+    flash,
+    charId: char,
+    matchers: MATCHERS,
+    onEntity: setEntity,
+  };
+
+  return (
+    <div className="sheet-root" data-look={view.look}>
+      <PageBar pages={view.pages} current={page?.id} marked={marked} onOpen={openPage} />
+      {page && page.type === "sheet" ? (
+        <div className={Styles.page}>
+          {page.sections.length === 0 && <div className={Styles.empty}>This page is empty.</div>}
+          {readingOrder(page.sections).map((s) => {
+            const def = SECTIONS[s.key];
+            const Component = SECTION_COMPONENTS[def.type];
+            return (
+              <div
+                key={s.key}
+                className={Styles.section}
+                style={{ gridColumn: `${s.x + 1} / span ${s.w}`, gridRow: `${s.y + 1} / span ${s.h}` }}
+              >
+                <Component section={def} {...sectionProps} />
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className={Styles.empty}>This page needs a newer version of the journal.</div>
+      )}
+      <Tools
+        tools={[
+          {
+            label: "Dopočítat",
+            icon: "📟",
+            onClick: () => Object.entries(calculate(values)).forEach(([id, v]) => onSave(id, v)),
+          },
+          {
+            label: editable ? "Zakázat editaci" : "Povolit editaci",
+            icon: "📝",
+            onClick: () => setEditable(!editable),
+          },
+          { label: "5e.tools", icon: "🔗", onClick: () => window.open("https://5e.tools", "_blank") },
+          { label: "Starý deník", icon: "📜", onClick: () => switchTo("old") },
+        ]}
+      />
+      {entity && <Tooltip entity={entity} />}
+      <DmToasts notices={notices} onDismiss={dismiss} />
+    </div>
+  );
+}

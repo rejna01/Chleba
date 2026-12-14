@@ -406,6 +406,15 @@ export default function DND_Denik() {
             icon: "🔗",
             onClick: () => window.open("https://5e.tools", "_blank"),
           },
+          {
+            label: "Nový deník",
+            icon: "✨",
+            onClick: () => {
+              const url = new URL(window.location.href);
+              url.searchParams.set("sheet", "new");
+              window.location.assign(url);
+            },
+          },
         ]}
       />
       {tooltip && <Tooltip entity={tooltipEntity}></Tooltip>}
