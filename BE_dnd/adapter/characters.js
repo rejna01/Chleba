@@ -1,7 +1,10 @@
 // SQLite access for the DM Screen connection.
 
-const ID = /^[a-z0-9-]+$/;
-const EXCLUDED = new Set(["dummy", "dm"]);
+// Same id rule as the friend's server (SEG in its server.js); the DM Screen's
+// bridge in index.html was changed to accept these too.
+const ID = /^[A-Za-z0-9_-]{1,120}$/;
+const EXCLUDED_LOWER = new Set(["dummy", "dm"]);
+const EXCLUDED = { has: (id) => EXCLUDED_LOWER.has(String(id).toLowerCase()) };
 
 function getFieldsMap(db, id) {
   const map = {};

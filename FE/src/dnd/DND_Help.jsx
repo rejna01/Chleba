@@ -1,5 +1,6 @@
 import Styles from "./DND_Denik.module.css";
 import { useState, useEffect, useRef } from "react";
+import backgroundUrl from "../assets/DnD-background.png";
 
 function DND_Help() {
   const [sheet, setSheet] = useState(null);
@@ -118,7 +119,7 @@ function DND_Help() {
         xmlns="http://www.w3.org/2000/svg"
       >
         <image
-          href="/src/assets/DnD-background.png"
+          href={backgroundUrl}
           x="0"
           y="0"
           width={viewBox.width}

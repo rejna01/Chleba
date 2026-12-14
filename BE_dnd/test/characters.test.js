@@ -16,14 +16,20 @@ const put = db.prepare(
 put.run("parn", "characterName", "Parn");
 put.run("dummy", "characterName", "Dummy");
 put.run("empty", "strength", "10");
-put.run("Bad_Id", "characterName", "Bad");
+put.run("Z33v14n", "characterName", "Zeevian");
+put.run("DM", "characterName", "Dungeon Master");
+put.run("jméno", "characterName", "Bad");
+put.run("a b", "characterName", "Bad");
 
 test("only named, valid, non-dummy records are journal characters", () => {
-  assert.deepEqual(listJournalIds(db), ["parn"]);
+  assert.deepEqual(listJournalIds(db), ["Z33v14n", "parn"]);
   assert.equal(isJournalCharacter(db, "parn"), true);
+  assert.equal(isJournalCharacter(db, "Z33v14n"), true);
   assert.equal(isJournalCharacter(db, "dummy"), false);
+  assert.equal(isJournalCharacter(db, "DM"), false);
   assert.equal(isJournalCharacter(db, "empty"), false);
-  assert.equal(isJournalCharacter(db, "Bad_Id"), false);
+  assert.equal(isJournalCharacter(db, "jméno"), false);
+  assert.equal(isJournalCharacter(db, "a b"), false);
   assert.equal(isJournalCharacter(db, "nobody"), false);
 });
 

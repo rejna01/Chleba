@@ -6,6 +6,8 @@ import Tools from "./Tools.jsx";
 import Tooltip from "./tooltips/Tooltip.jsx";
 import DmToasts from "./live/DmToasts.jsx";
 import { useLiveCharacter } from "./live/useLiveCharacter.js";
+// imported so the build includes it (a /src/... path only exists in the dev server)
+import backgroundUrl from "../assets/DnD-background.png";
 
 const FLASH_MS = 1500;
 
@@ -364,7 +366,7 @@ export default function DND_Denik() {
       >
         {/* BACKGROUND */}
         <image
-          href="/src/assets/DnD-background.png"
+          href={backgroundUrl}
           x="0"
           y="0"
           width={viewBox.width}
