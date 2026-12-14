@@ -1,4 +1,7 @@
 {
+  "scripts": {
+    "test": "\"$npm_node_execpath\" --test BE_dnd/test/"
+  },
   "dependencies": {
     "@faker-js/faker": "^10.1.0",
     "better-sqlite3": "^12.5.0",
