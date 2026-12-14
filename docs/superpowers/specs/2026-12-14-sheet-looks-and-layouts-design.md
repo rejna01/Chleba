@@ -1,0 +1,234 @@
+# Character sheet: three looks, changeable layouts — design
+
+Phase 2 of the journal remake (phase 1, the DM Screen connection, is done:
+`2026-12-14-dm-screen-connection-design.md`). This design covers the sheet only.
+The log and "variable pages" beyond what the layouts need are separate, later designs.
+
+## Intent
+
+Today the sheet is a picture of the printed PHB 2014 sheet (`FE/src/assets/DnD-background.png`)
+with 333 inputs placed on it by coordinates (`FE/public/fields.json`, drawn inside one SVG in
+`FE/src/dnd/DND_Denik.jsx`). It only scales, fields can't grow or move, it is unusable on a phone,
+and adding a field means finding free space on the picture.
+
+The players want:
+
+- the sheet to **look like the printed PHB 2014 or PHB 2024 sheet**, or like the friend's diary
+  (`dnd-web`), and pick which;
+- to **move parts of the sheet around** and keep their arrangement;
+- everything that works today to keep working: saving, live updates, DM toasts, the DM Screen
+  link, tooltips, "Dopočítat", the edit lock, the portrait.
+
+## The idea
+
+Two independent choices:
+
+- **Look** — how every field and section is drawn: colours, fonts, frame shapes, checkbox shape.
+  Three looks: **PHB 2014**, **PHB 2024**, **Diary** (the friend's cream-and-gold, with dark mode).
+- **Layout** — which sections exist, where they sit and how big they are. Three default layouts:
+  **PHB 2014**, **PHB 2024**, **Cards** (diary-like). A player can rearrange a default; the
+  rearranged version is saved with the character.
+
+Any look works with any layout. Each default layout opens in its matching look.
+
+## Goals
+
+- The PHB 2014 look + layout is recognisably the 2014 printed sheet; the same for 2024.
+  Reference sheets: `C:\Users\rejna\Downloads\phb_2014.pdf` (3 pages) and
+  `C:\Users\rejna\Downloads\phb_2024.pdf` (2 pages). They are Wizards of the Coast's sheets and
+  are not committed to the repo.
+- One set of field components, drawn in three looks. A fix or feature lands once.
+- Usable on a phone: below a width breakpoint, sections stack in one column in layout order.
+- Existing characters open in the new sheet with all their data, no migration step.
+- The DM Screen link and DM toasts work unchanged.
+
+## Non-goals
+
+- The log, and free-form extra pages (later designs).
+- Printing / PDF export (a print stylesheet may come later).
+- Per-field free positioning at pixel level (see Approaches).
+- Rules automation beyond what "Dopočítat" does today.
+
+## Anti-goals (failure even if it "works")
+
+- Any existing character value lost, renamed or no longer shown.
+- The DM Screen showing different data than before.
+- Copying Wizards of the Coast artwork: the D&D logo, the dragon, the ampersand logo, the
+  illustrations on 2024 page 2. Frames are drawn by us in the same style; no traced or embedded art.
+- A look that only works in its own layout.
+
+## Constraints
+
+- Frontend: React 19 + Vite 7 in `FE/`. Backend: Express 5 + better-sqlite3 in `BE_dnd/`,
+  values stored as rows `fields(entity_id, field_name, value)`, saved via `PUT /api/fields`.
+- Field names are the contract with the database and with the DM Screen adapter
+  (`BE_dnd/adapter/toDoc.js` reads e.g. `race`, `inspiration`, `cantrips1..8`,
+  `spellLevel{L}Spells{i}`, `weaponName{i}`, `weaponAttackBonus{i}`, `weaponDamage{i}`, hp fields,
+  ability scores, `_inventory`, `equipment`). **No existing field name changes meaning.**
+- `equipment` is never written by anything but the player (phase 1 rule); `_inventory` stays hidden.
+- Names starting with `_` are hidden data, never shown as a field.
+- Fonts must be free to self-host (OFL or similar), bundled in `FE/src/assets/fonts/`.
+- Tests run with `npm test` (`node --test BE_dnd/test/ FE/src/dnd/live/`); new pure logic gets
+  node tests next to it and the test glob is extended to include it.
+
+## Approaches considered
+
+1. **Three fixed sheets** (the first plan): three hand-built pages, each with its own fields.
+   Closest to print, but every field exists three times and nothing can move. Rejected: it fights
+   the "movable" goal and triples maintenance.
+2. **Keep the picture for 2014, build components for the rest.** Least work now, but two rendering
+   systems forever, and the 2014 sheet still can't move or reflow. Rejected.
+3. **Looks × layouts on a section grid** (chosen by the user): one field component set, a look is
+   a theme, a layout is a list of sections on a grid.
+
+Within 3, the layout unit:
+
+- *Free x/y per field* (like today minus the picture): most flexible, but breaks on phones and
+  makes the editor fiddly. Rejected.
+- **Sections on a 12-column grid** (my call): a section is a meaningful block (an ability box,
+  the skills list, the HP block, the spell table). Layouts place and size sections; fields inside a
+  section flow by the section's own rules. Moving = dragging sections, resizing = dragging a corner.
+  On narrow screens the grid collapses to one column in reading order.
+
+## Design
+
+### Backend: which field names are accepted (my calls)
+
+Today `BE_dnd/routes/fields.js` only accepts and returns names listed in
+`BE_dnd/layouts/characterSheet.json` (334 ids; `PUT` returns 400 for anything else, `GET` returns
+the layout with values). The backend changes so the new sheet can save new names:
+
+- The catalogue (below) becomes the whitelist. It lives in one shared JSON file at the repo root
+  (`shared/sheetCatalogue.json`), read by the backend and imported by the frontend; the Dockerfile
+  copies it into both build stages.
+- Numbered list slots are accepted by pattern, so "add row" has no fixed limit:
+  `^(weaponName|weaponAttackBonus|weaponDamage|weaponNotes)\d+$`, `^cantrips\d+$`,
+  `^spellLevel[1-9]Spells\d+(Prepared|CastingTime|Range|Concentration|Ritual|Material|Notes)?$`.
+- `_layout` is accepted. Other `_` names (`_inventory`, `_dm`) stay backend-only, as today.
+- New `GET /api/fields/:id/values` returns `{ name: value }` for every stored whitelisted name plus
+  `_layout`. The old `GET /api/fields/:id` keeps its exact shape for the old picture sheet until it
+  is removed.
+- Backend tests cover: an accepted new name, an accepted slot pattern, a rejected unknown name, a
+  rejected `_inventory` write, and the new `GET` returning `_layout` but not `_inventory`.
+
+### Field catalogue
+
+The catalogue lists every field id the sheet knows: its type (`text`, `longtext`, `number`,
+`check3`, `check`, `diamond-count`, `img`), label key, and which sections use it. It is the union of
+both editions:
+
+- **All current ids from `BE_dnd/layouts/characterSheet.json`**, unchanged. That file, not
+  `FE/public/fields.json`, is the source: it also has `characterName` (read by the DM adapter and
+  the character list) and types `appearance` and `alliesAndOrganizationsSymbol` as `img` (the
+  portraits). Unchanged names include the misspellings `proeficiencyBonus`,
+  `aligment`, `attacsAndSpellcasting`, `spellLevel7total`, `spellLevel9total`, and type `numebr`
+  treated as `number`).
+- **Shared meaning reused, not duplicated:** species = `race`, heroic inspiration = `inspiration`,
+  character name = the current name field, coins `cp sp ep gp pp`, death saves, hit dice.
+- **New 2024 ids** (added, my call on exact names): `level`, `subclass`, `size`, `speciesTraits`,
+  `feats`, `classFeatures`, `armorTrainingLight|Medium|Heavy|Shields`, `weaponProficiencies`,
+  `toolProficiencies`, `weaponNotes{i}`, `attunement1..3`, `languages`,
+  per spell row `…CastingTime`, `…Range`, `…Concentration`, `…Ritual`, `…Material`, `…Notes`.
+- 2014-only ids (`personalityTraits`, `ideals`, `bonds`, `flaws`, …) stay; the 2024 layout simply
+  doesn't place them, and the Cards layout places everything.
+
+A test asserts every id in `characterSheet.json` appears in the catalogue and in the PHB 2014
+layout, so no existing value can become invisible.
+
+**Names:** the name banner shows `characterName`. `characterName2` (the name on printed page 2)
+stays as its own field in the 2014 layout's details section, as on paper.
+
+**Stored values of checks** (unchanged formats, so old data and the DM adapter keep working):
+
+- `check3` — proficiency marks on saves and skills: `"0.0"` none, `"1.0"` proficient, `"2.0"`
+  expertise (click toggles 1, double-click toggles 2, as `RadioCheckbox.jsx` does now). Every look
+  draws three states: empty, filled, and double (2014: circle with an outer ring; 2024: diamond with
+  an inner diamond; Diary: its own filled/double mark).
+- `check` — plain on/off for new boolean fields and death saves: on writes `"1"`, off writes `""`.
+- `inspiration` becomes a `check`: shown ticked for any non-empty value other than `"0"`/`"0.0"`
+  (old free text counts as ticked, matching the DM adapter's "non-empty = inspired"); unticking
+  writes `""`.
+- `diamond-count` — spell slots: `spellLevel{L}Expended` stores a whole number as text; the number of
+  diamonds is `spellLevel{L}Total` (`spellLevel7total`/`spellLevel9total` for 7 and 9). If either
+  holds something that isn't a whole number, the section shows plain inputs instead of diamonds.
+
+**Lists** (weapons, cantrips, spells per level) keep the numbered-slot field names. A list section
+shows the used slots plus empty ones up to its default count, and an "add row" button continues the
+numbering (`weaponName4`, …). The DM adapter keeps reading the slots it reads today.
+
+**Classes/levels:** `classAndLevel` stays the source of truth for 2014; the 2024 layout shows
+`classAndLevel` as "Class" plus the new `level` and `subclass`. No parsing or syncing between them
+(my call; avoids touching what the DM adapter reads).
+
+### Sections
+
+A section component renders a group of fields in a fixed internal arrangement and accepts a look.
+Starting set (from the two printed sheets): header/name banner, ability (one per ability: score,
+modifier, save, and — in 2024 style — its skills), skills list (2014 style), saves list (2014),
+proficiency bonus, inspiration, passive perception, AC, initiative, speed, size, HP block, hit dice,
+death saves, attacks/weapons table, features (2014 combined / 2024 class features), species traits,
+feats, proficiencies & languages, equipment, coins, attunement, personality (traits/ideals/bonds/flaws),
+appearance & details (age, height, …, portrait), backstory, allies, treasure, spellcasting header,
+spell slots, spell list per level / 2024 spell table.
+
+A section may come in variants (e.g. ability `compact` vs `withSkills`); the layout chooses.
+
+### Looks
+
+A look = CSS custom properties (palette, fonts, line widths, radii) + a small set of frame
+components the sections use: `SectionFrame`, `Heading`, `Check` (circle in 2014, diamond in 2024,
+diary style), `ScoreBubble`, `ShieldFrame` (AC), `Banner` (name). Each look provides its versions;
+missing ones fall back to a plain default.
+
+- **PHB 2014:** black ink on white, grey bevelled section backgrounds, rounded boxes, scroll-shaped
+  name banner, oval score bubbles, circle checks, small caps labels under boxes.
+- **PHB 2024:** pale grey marbled background (CSS, no image of theirs), thin double-line frames with
+  cut corners, diamond checks, spaced capitals headings with a rule.
+- **Diary:** the friend's palette (`--bg #f6f1e6`, `--card #fffaf0`, `--ink #2a2418`,
+  `--gold #b8860b`, `--line #d9ccaa`, `--mut #7a6e55`, `--red #9b2c2c`, and the dark set
+  `#14120e / #1e1b15 / #ece3cc / #e0b44a / #3a3426 / #a09580 / #e07a7a`), simple cards; follows
+  the system dark mode.
+
+The look is chosen **per browser** (localStorage, my call): each player and the DM see their own
+preference regardless of character. Default: the look matching the character's layout.
+
+### Layouts and editing
+
+A layout is data: `{ id, base, columns: 12, sections: [{ key, section, variant, x, y, w, h }] }`.
+Three built-in defaults ship as JSON in the frontend. A character's layout is saved in a hidden
+field **`_layout`** (JSON): `{ base: "phb2014"|"phb2024"|"cards", sections?: [...] }`. If `sections`
+is absent the base default is used unchanged, so later improvements to a default reach everyone who
+didn't customise. A character without `_layout` uses `phb2014` (that's what everyone has today).
+
+Editing: a "Upravit rozložení" tool toggles layout mode — sections get drag handles and resize
+corners, a "Reset to default" and a "Switch base" (2014 / 2024 / Cards). Sections can be hidden and
+re-added from a list. Leaving layout mode saves `_layout` through the normal field save. Layout mode
+is separate from the existing value edit lock. (Library for drag/resize is the builder's call;
+`react-grid-layout` fits.)
+
+Below ~760 px wide, the grid becomes one column ordered by `(y, x)`; layout mode is desktop-only.
+
+### Behaviour carried over
+
+From `DND_Denik.jsx` and `fields/`: load/save per field, live SSE updates and the flash highlight,
+DM toasts (`live/DmToasts`), tooltips and matchers (spell, feat, race, background, item), "Dopočítat"
+(`calculate`, derived modifiers/saves/skills), the value edit lock, the portrait (`img` field, uploads),
+zoom is dropped (the page reflows instead).
+
+### Rollout
+
+- The new sheet is built next to the old one. While it's incomplete, the old picture sheet stays the
+  default at `/:char` and the new one is reached by a switch in the tools (my call: `?sheet=new`,
+  remembered per browser).
+- Order: (0) backend whitelist + values endpoint; (1) catalogue + sections + PHB 2024 look + 2024 layout; (2) PHB 2014 look + layout with
+  every current id placed; (3) Diary look + Cards layout; (4) layout editing; (5) make the new
+  sheet the default and remove the picture sheet, `fields.json` coordinates and the background.
+- Each step is shippable to the test domains (`dnd-test.rejna.dev`) on its own.
+
+## Left to the builder
+
+- Exact component/file structure under `FE/src/sheet/`, CSS approach (CSS modules + custom
+  properties fit the existing code), and the drag/resize library.
+- Default sizes and positions in the three layouts, matched by eye to the reference PDFs.
+- Choice of free fonts approximating each printed sheet.
+- Fixing the broken font path in `FE/src/dnd/fields/TextField.module.css` as part of the new fonts.
