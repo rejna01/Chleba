@@ -1,7 +1,6 @@
-import { useState } from "react";
 import Frame from "../ui/Frame.jsx";
-import { listSlots } from "../values.js";
-import { Text, Tick, Labelled } from "./parts.jsx";
+import { useRows } from "./useRows.js";
+import { RowButtons, Text, Tick, Labelled } from "./parts.jsx";
 
 export function HitPointsSection(p) {
   const [current, temp, max] = p.section.fields;
@@ -64,11 +63,9 @@ const WEAPON_COLUMNS = {
 };
 
 export function WeaponsSection(p) {
-  const [extra, setExtra] = useState(0);
   const columns = (p.section.props?.columns ?? ["name", "atk", "damage", "notes"]).map((c) => WEAPON_COLUMNS[c]);
   const after = p.section.props?.after;
-  const rows = listSlots(p.values, columns.map((c) => c.prefix), p.section.props?.minRows ?? 3);
-  const all = [...rows, ...Array.from({ length: extra }, (_, i) => rows.length + i + 1)];
+  const list = useRows(p.values, columns.map((c) => c.prefix), p.section.props?.minRows ?? 3);
   return (
     <Frame title={p.section.title}>
       <table className="sheet-table">
@@ -85,7 +82,7 @@ export function WeaponsSection(p) {
           </tr>
         </thead>
         <tbody>
-          {all.map((i) => (
+          {list.rows.map((i) => (
             <tr key={i}>
               {columns.map((c) => (
                 <td key={c.prefix}>
@@ -96,11 +93,7 @@ export function WeaponsSection(p) {
           ))}
         </tbody>
       </table>
-      {p.editable && (
-        <button type="button" className="sheet-add" onClick={() => setExtra((n) => n + 1)}>
-          + row
-        </button>
-      )}
+      <RowButtons p={p} list={list} />
       {after && <Text p={p} id={after} tooltips />}
     </Frame>
   );

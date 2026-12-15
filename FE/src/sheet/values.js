@@ -49,6 +49,14 @@ export function listSlots(values, prefixes, minCount) {
   return Array.from({ length: max }, (_, i) => i + 1);
 }
 
+// The rows to show when the player asked for `wanted` of them: filled ones always stay, so only
+// empty rows at the end can be taken back.
+export function rowState(values, prefixes, minCount, wanted) {
+  const filled = listSlots(values, prefixes, minCount).length;
+  const count = Math.max(filled, wanted);
+  return { rows: Array.from({ length: count }, (_, i) => i + 1), canRemove: count > filled };
+}
+
 // What a text field saves when it loses focus: only a change the player typed, and only when
 // editing is allowed. Without typing, a value changed meanwhile (by the DM) must not be overwritten.
 export function blurSave({ typed, editable, draft, stored }) {

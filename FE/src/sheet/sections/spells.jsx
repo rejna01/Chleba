@@ -1,8 +1,7 @@
-import { useState } from "react";
 import Frame from "../ui/Frame.jsx";
 import DiamondCount from "../fields/DiamondCount.jsx";
-import { listSlots } from "../values.js";
-import { Text, Tick } from "./parts.jsx";
+import { useRows } from "./useRows.js";
+import { RowButtons, Text, Tick } from "./parts.jsx";
 
 const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 // levels 7 and 9 were stored with a lowercase "total" by the old sheet
@@ -31,22 +30,16 @@ export function SpellSlotsSection(p) {
 }
 
 function SpellGroup({ p, title, prefix, minRows, prepared }) {
-  const [extra, setExtra] = useState(0);
-  const rows = listSlots(p.values, prefix, minRows);
-  const all = [...rows, ...Array.from({ length: extra }, (_, i) => rows.length + i + 1)];
+  const list = useRows(p.values, prefix, minRows);
   return (
     <>
       <tr className="sheet-group">
         <th colSpan={6}>
           {title}
-          {p.editable && (
-            <button type="button" className="sheet-add" onClick={() => setExtra((n) => n + 1)}>
-              + row
-            </button>
-          )}
+          <RowButtons p={p} list={list} />
         </th>
       </tr>
-      {all.map((i) => {
+      {list.rows.map((i) => {
         const id = `${prefix}${i}`;
         return (
           <tr key={id}>

@@ -65,10 +65,25 @@ test("spell rows past the fixed count belong to the Spells page", () => {
 
 const cards = DEFAULT_LAYOUTS.cards?.pages;
 
-test("Cards is one page", () => assert.equal(cards?.length, 1));
+test("Cards has the friend's journal's pages", () => {
+  const titles = ["Character", "Combat", "Features", "Inventory", "Notes", "Appearance & Backstory"];
+  assert.deepEqual(cards.map((p) => p.title), titles);
+  assert.deepEqual(pagesForFields(cards, ["weaponName1", "cantrips1"]), new Set(["combat"]));
+  assert.deepEqual(pagesForFields(cards, ["equipment", "gp"]), new Set(["inventory"]));
+});
+
+test("PHB 2024: the ability boxes stand in even rows", () => {
+  const main = DEFAULT_LAYOUTS.phb2024.pages[0].sections;
+  const box = (name) => main.find((s) => s.key === `ability${name}`);
+  for (const [a, b] of [["Strength", "Intelligence"], ["Dexterity", "Wisdom"], ["Constitution", "Charisma"]]) {
+    assert.equal(box(a).y, box(b).y, a);
+    assert.equal(box(a).h, box(b).h, a);
+  }
+  assert.equal(new Set(main.filter((s) => s.key.startsWith("ability")).map((s) => s.h)).size, 1);
+});
 
 test("Cards places every known field exactly once", () => {
-  const ids = cards[0].sections.flatMap((s) => SECTIONS[s.key].fields);
+  const ids = cards.flatMap((p) => p.sections).flatMap((s) => SECTIONS[s.key].fields);
   assert.deepEqual([...ids].sort(), [...FIELDS.keys()].sort());
 });
 

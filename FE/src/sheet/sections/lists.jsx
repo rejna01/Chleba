@@ -1,8 +1,7 @@
-import { useState } from "react";
 import Frame from "../ui/Frame.jsx";
 import DiamondCount from "../fields/DiamondCount.jsx";
-import { listSlots } from "../values.js";
-import { Text, Tick } from "./parts.jsx";
+import { useRows } from "./useRows.js";
+import { RowButtons, Text, Tick } from "./parts.jsx";
 
 // 2014 saving throws and skills: one line each, proficiency mark, value, name.
 export function CheckListSection(p) {
@@ -23,9 +22,7 @@ export function CheckListSection(p) {
 // (the old sheet's fixed count, plus any filled ones beyond it, plus "+ row").
 export function SpellLevelSection(p) {
   const { level, rows, prefix, total } = p.section.props;
-  const [extra, setExtra] = useState(0);
-  const filled = listSlots(p.values, prefix, rows);
-  const all = [...filled, ...Array.from({ length: extra }, (_, i) => filled.length + i + 1)];
+  const list = useRows(p.values, prefix, rows);
   return (
     <Frame title={p.section.title}>
       <div className="sheet-row sheet-level-head">
@@ -44,7 +41,7 @@ export function SpellLevelSection(p) {
           </span>
         )}
       </div>
-      {all.map((i) => {
+      {list.rows.map((i) => {
         const id = `${prefix}${i}`;
         return (
           <div key={id} className="sheet-row sheet-spell-row">
@@ -55,11 +52,7 @@ export function SpellLevelSection(p) {
           </div>
         );
       })}
-      {p.editable && (
-        <button type="button" className="sheet-add" onClick={() => setExtra((n) => n + 1)}>
-          + row
-        </button>
-      )}
+      <RowButtons p={p} list={list} />
     </Frame>
   );
 }

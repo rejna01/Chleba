@@ -35,8 +35,11 @@ export default function SheetText({
   useLayoutEffect(() => {
     const el = ref.current;
     if (long && el) {
+      // the text's own height; the box then stretches the field over the space that is left
+      el.style.flex = "none";
       el.style.height = "auto";
       el.style.height = el.scrollHeight + "px";
+      el.style.flex = "";
     }
   }, [long, draft, editing]);
 

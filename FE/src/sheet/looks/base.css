@@ -91,6 +91,15 @@
   border: 0;
   line-height: 1.35;
 }
+/* a long text takes all the space left in its box, so it can be clicked anywhere */
+.sheet-body > .sheet-textarea,
+.sheet-allies > .sheet-grow > .sheet-textarea {
+  flex: 1 0 auto;
+}
+.sheet-allies > .sheet-grow {
+  display: flex;
+  flex-direction: column;
+}
 .sheet-number {
   text-align: center;
 }
@@ -340,7 +349,12 @@
   color: var(--sheet-accent);
   border-bottom: 1px solid var(--sheet-line);
 }
-.sheet-group .sheet-add {
+.sheet-row-buttons {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 6px;
+}
+.sheet-group .sheet-row-buttons {
   margin-left: 8px;
 }
 .sheet-crm {

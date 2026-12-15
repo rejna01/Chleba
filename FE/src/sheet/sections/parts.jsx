@@ -38,6 +38,23 @@ export function Tick({ p, id, label }) {
   );
 }
 
+// `list` comes from useRows.
+export function RowButtons({ p, list }) {
+  if (!p.editable) return null;
+  return (
+    <span className="sheet-row-buttons">
+      <button type="button" className="sheet-add" onClick={list.add}>
+        + row
+      </button>
+      {list.remove && (
+        <button type="button" className="sheet-add" title="Remove the last empty row" onClick={list.remove}>
+          − row
+        </button>
+      )}
+    </span>
+  );
+}
+
 export function Labelled({ p, id, children }) {
   return (
     <label className="sheet-row sheet-labelled">

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isChecked, nextCheck3, nextCheck, nextInspiration, slotInfo, listSlots, blurSave, fitChars } from "./values.js";
+import { isChecked, nextCheck3, nextCheck, nextInspiration, slotInfo, listSlots, blurSave, fitChars, rowState } from "./values.js";
 import { fieldType } from "./catalogue.js";
 
 test("isChecked follows the DM adapter's rule", () => {
@@ -71,4 +71,13 @@ test("fitChars: how many characters a big number has to make room for", () => {
   assert.equal(fitChars("5"), 2);
   assert.equal(fitChars(""), 2);
   assert.equal(fitChars(undefined), 2);
+});
+
+test("added rows: filling them adds no more, and empty ones can be taken back", () => {
+  const spells = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`cantrips${i + 1}`, "x"]));
+  const added = rowState(spells(3), "cantrips", 3, 6); // three filled, three added
+  assert.deepEqual(added, { rows: [1, 2, 3, 4, 5, 6], canRemove: true });
+  assert.deepEqual(rowState(spells(6), "cantrips", 3, 6), { rows: [1, 2, 3, 4, 5, 6], canRemove: false });
+  assert.deepEqual(rowState(spells(3), "cantrips", 3, 5).rows.length, 5);
+  assert.deepEqual(rowState({}, "cantrips", 3, 0), { rows: [1, 2, 3], canRemove: false });
 });
