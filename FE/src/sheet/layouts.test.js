@@ -62,3 +62,23 @@ test("spell rows past the fixed count belong to the Spells page", () => {
   assert.deepEqual(pagesForFields(p14, ["cantrips9"]), new Set(["spells"]));
   assert.deepEqual(pagesForFields(p14, ["treasure"]), new Set(["details"]));
 });
+
+const cards = DEFAULT_LAYOUTS.cards?.pages;
+
+test("Cards is one page", () => assert.equal(cards?.length, 1));
+
+test("Cards places every known field exactly once", () => {
+  const ids = cards[0].sections.flatMap((s) => SECTIONS[s.key].fields);
+  assert.deepEqual([...ids].sort(), [...FIELDS.keys()].sort());
+});
+
+test("Cards also holds list rows past the fixed ones", () => {
+  const extra = {
+    weaponName9: "x",
+    weaponNotes9: "x",
+    cantrips9: "x",
+    spellLevel1Spells20: "x",
+    spellLevel1Spells20Range: "x",
+  };
+  assert.deepEqual(unplacedFields(extra, cards), []);
+});

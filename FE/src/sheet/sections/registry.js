@@ -210,6 +210,48 @@ const SECTIONS_2014 = {
 
 Object.assign(SECTIONS, SECTIONS_2014);
 
+// ---- Cards sections: blocks that hold both editions' fields ----
+Object.assign(SECTIONS, {
+  headerCards: {
+    type: "labelled",
+    title: "",
+    fields: [
+      "characterName",
+      "race",
+      "classAndLevel",
+      "subclass",
+      "level",
+      "background",
+      "aligment",
+      "playerName",
+      "experiencePoints",
+    ],
+    props: {
+      banner: "characterName",
+      labels: { ...SECTIONS.header2014.props.labels, race: "Race / Species" },
+    },
+  },
+  detailsCards: {
+    type: "labelled",
+    title: "Details",
+    fields: ["age", "height", "weight", "eyes", "skin", "hair", "characterName2"],
+    props: { labels: { characterName2: "Name (page 2)" } },
+  },
+  spellcastingCards: {
+    type: "labelled",
+    title: "Spellcasting",
+    fields: ["spellcastingClass", "spellcastingAbility", "spellcastingModifier", "spellSaveDC", "spellAttackBonus"],
+    props: { labels: { ...SECTIONS.spellcasting.props.labels, ...SECTIONS.spellcasting2014.props.labels } },
+  },
+  attacksCards: {
+    type: "weapons",
+    title: "Attacks & Spellcasting",
+    fields: [...SECTIONS.weapons.fields, "attacsAndSpellcasting"],
+    match: SECTIONS.weapons.match,
+    props: { minRows: 3, after: "attacsAndSpellcasting" },
+  },
+});
+
 export const SECTION_KEYS = new Set(Object.keys(SECTIONS));
 
 export const sectionHolds = (section, id) =>
