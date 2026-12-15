@@ -5,7 +5,8 @@ import "./looks/index.js";
 import PageBar from "./PageBar.jsx";
 import { SECTIONS, SECTION_KEYS } from "./sections/registry.js";
 import { SECTION_COMPONENTS } from "./sections/index.js";
-import { readViews, displayView, openDefault } from "./views.js";
+import { displayView, openDefault } from "./views.js";
+import { useViews } from "./useViews.js";
 import { validatePages, readingOrder, resolvePage, pagesForFields, unplacedFields } from "./pages.js";
 import { loadValues } from "./load.js";
 import OtherFields from "./OtherFields.jsx";
@@ -48,10 +49,12 @@ export default function Sheet() {
   }, [char]);
   useEffect(load, [load]);
 
+  const onStored = useCallback((raw) => setValues((prev) => ({ ...prev, _layout: raw })), []);
+  const views = useViews(char, values?._layout, onStored);
   const view = useMemo(() => {
-    const { look, pages } = displayView(readViews(values?._layout));
-    return { look, pages: validatePages(pages, SECTION_KEYS).pages };
-  }, [values?._layout]);
+    const shown = displayView(views.state);
+    return { ...shown, pages: validatePages(shown.pages, SECTION_KEYS).pages };
+  }, [views.state]);
   const page = resolvePage(view.pages, params.get("page"));
   const pageRef = useRef(page?.id);
   useEffect(() => {
@@ -101,7 +104,13 @@ export default function Sheet() {
     setParams(next, { replace: true });
   };
 
-  const chooseView = (base) => onSave("_layout", JSON.stringify(openDefault(readViews(values._layout), base)));
+  // marks belong to the pages of the view that was open
+  const changeViews = async (update) => {
+    const ok = await views.change(update);
+    if (ok) setMarked(new Set());
+    return ok;
+  };
+  const chooseView = (base) => changeViews((s) => openDefault(s, base));
 
   const switchTo = (which) => {
     const next = new URLSearchParams(params);
@@ -140,6 +149,14 @@ export default function Sheet() {
 
   return (
     <div className="sheet-root" data-look={view.look}>
+      {views.error && (
+        <div role="alert" className={Styles.alert}>
+          {views.error}{" "}
+          <button type="button" aria-label="Zavřít" onClick={views.clearError}>
+            ✕
+          </button>
+        </div>
+      )}
       <PageBar pages={view.pages} current={page?.id} marked={marked} onOpen={openPage} />
       {page && page.type === "sheet" ? (
         // a new look means new fonts and padding: remount, so long texts measure their height again

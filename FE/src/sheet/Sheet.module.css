@@ -53,6 +53,25 @@
   padding: 40px 0;
 }
 
+.alert {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  max-width: 1200px;
+  margin: 0 auto 10px;
+  padding: 8px 12px;
+  background: #9b2c2c;
+  color: #fff;
+  font-size: 14px;
+}
+.alert button {
+  float: right;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
 @media (max-width: 760px) {
   .page {
     display: flex;
