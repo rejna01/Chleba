@@ -97,3 +97,11 @@ test("Cards also holds list rows past the fixed ones", () => {
   };
   assert.deepEqual(unplacedFields(extra, cards), []);
 });
+
+test("every look's header has class and level as two fields", () => {
+  for (const key of ["header", "header2014", "headerCards"]) {
+    const { fields, props } = SECTIONS[key];
+    assert.equal(fields.includes("level"), true, key);
+    assert.equal(props.labels.classAndLevel, "Class", key);
+  }
+});

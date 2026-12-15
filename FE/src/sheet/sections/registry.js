@@ -20,7 +20,7 @@ export const SECTIONS = {
   header: {
     type: "labelled",
     title: "",
-    fields: ["characterName", "background", "classAndLevel", "race", "subclass", "level", "experiencePoints"],
+    fields: ["characterName", "classAndLevel", "level", "race", "subclass", "background", "experiencePoints"],
     props: {
       labels: { characterName: "Character Name", classAndLevel: "Class", race: "Species", experiencePoints: "XP" },
       wide: ["characterName"],
@@ -112,12 +112,12 @@ const SECTIONS_2014 = {
   header2014: {
     type: "labelled",
     title: "",
-    fields: ["characterName", "classAndLevel", "background", "playerName", "race", "aligment", "experiencePoints"],
+    fields: ["characterName", "classAndLevel", "level", "background", "playerName", "race", "aligment", "experiencePoints"],
     props: {
       banner: "characterName",
       labels: {
         characterName: "Character Name",
-        classAndLevel: "Class & Level",
+        classAndLevel: "Class",
         playerName: "Player Name",
         race: "Race",
         aligment: "Alignment",
@@ -219,8 +219,8 @@ Object.assign(SECTIONS, {
       "characterName",
       "race",
       "classAndLevel",
-      "subclass",
       "level",
+      "subclass",
       "background",
       "aligment",
       "playerName",

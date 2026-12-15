@@ -14,6 +14,14 @@ test("parseClassAndLevel handles common forms", () => {
   assert.deepEqual(parseClassAndLevel(""), { cls: "?", sub: "", lvl: 1 });
 });
 
+test("parseClassAndLevel reads a level in brackets, and the level field when the text has none", () => {
+  assert.deepEqual(parseClassAndLevel("Monk (7)"), { cls: "Monk", sub: "", lvl: 7 });
+  assert.deepEqual(parseClassAndLevel("Ranger & 9"), { cls: "Ranger", sub: "", lvl: 9 });
+  assert.equal(parseClassAndLevel("Ranger", "10").lvl, 10);
+  assert.equal(parseClassAndLevel("Ranger 9", "4").lvl, 9);
+  assert.equal(parseClassAndLevel("Ranger", "ten").lvl, 1);
+});
+
 test("toDoc builds the DM Screen state S", () => {
   const S = JSON.parse(toDoc(parnFields()).s);
   assert.equal(S.nm, "Parn");

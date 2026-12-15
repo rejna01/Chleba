@@ -19,6 +19,7 @@ import { loadValues, mergeLoaded } from "./load.js";
 import { COLUMNS } from "./arrange.js";
 import OtherFields from "./OtherFields.jsx";
 import { calculate } from "./calculate.js";
+import { classSaves, withClassSplit } from "./classLevel.js";
 import Tools from "../dnd/Tools.jsx";
 import Tooltip from "../dnd/tooltips/Tooltip.jsx";
 import DmToasts from "../dnd/live/DmToasts.jsx";
@@ -234,10 +235,14 @@ export default function Sheet() {
   const rowCount = page?.type === "sheet" ? Math.max(1, ...page.sections.map((s) => s.y + s.h)) : 1;
   const others = isLastSheetPage ? unplacedFields(values, view.pages) : [];
 
+  const saveField = (id, value) => {
+    const isClass = id === "classAndLevel" || id === "level";
+    Object.entries(isClass ? classSaves(values, id, value) : { [id]: value }).forEach(([k, v]) => onSave(k, v));
+  };
   const sectionProps = {
-    values,
+    values: withClassSplit(values),
     editable,
-    onSave,
+    onSave: saveField,
     flash,
     charId: char,
     matchers: MATCHERS,

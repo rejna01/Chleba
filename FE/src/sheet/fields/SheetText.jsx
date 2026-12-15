@@ -47,8 +47,8 @@ export default function SheetText({
     setEditing(false);
     const save = blurSave({ typed, editable, draft, stored });
     setTyped(false);
-    if (save === null) setDraft(stored);
-    else onSave(id, save);
+    setDraft(stored); // a saved text comes back as the new stored value, perhaps tidied up
+    if (save !== null) onSave(id, save);
   };
 
   const cls = `sheet-input ${long ? "sheet-textarea" : ""} ${type === "number" ? "sheet-number" : ""} ${

@@ -28,8 +28,11 @@ const json = (v, fallback) => {
   }
 };
 
-function parseClassAndLevel(text) {
-  const t = str(text).trim();
+// levelField: the sheet's own level field, used when the text has no level in it
+function parseClassAndLevel(text, levelField) {
+  const t = str(text)
+    .replace(/\(\s*(\d+)\s*\)/g, " $1") // "Monk (7)": a level, not a subclass
+    .trim();
   const subMatch = t.match(/\(([^)]*)\)/);
   const sub = subMatch ? subMatch[1].trim() : "";
   const levels = (t.replace(/\([^)]*\)/g, "").match(/\d+/g) || []).map(Number);
@@ -39,11 +42,11 @@ function parseClassAndLevel(text) {
     .replace(/\s+/g, " ")
     .replace(/\s*\/\s*/g, " / ")
     .trim()
-    .replace(/^\/\s*|\s*\/$/g, "");
+    .replace(/^\/\s*|\s*[/&,-]$/g, "");
   return {
     cls: cls || "?",
     sub,
-    lvl: levels.length ? levels.reduce((a, b) => a + b, 0) : 1,
+    lvl: levels.length ? levels.reduce((a, b) => a + b, 0) : parseInt(levelField, 10) || 1,
   };
 }
 
@@ -69,7 +72,7 @@ function spells(f) {
 }
 
 function buildS(f) {
-  const { cls, sub, lvl } = parseClassAndLevel(f.classAndLevel);
+  const { cls, sub, lvl } = parseClassAndLevel(f.classAndLevel, f.level);
   const conc = json(f._conc, {});
   const S = {
     nm: str(f.characterName),
