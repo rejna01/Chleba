@@ -3,7 +3,7 @@ import { SECTIONS, SECTION_KEYS, sectionHolds } from "./sections/registry.js";
 import { DEFAULT_LAYOUTS } from "./layouts/index.js";
 import { validatePages } from "./pages.js";
 import { textOf } from "./values.js";
-import { tidySections, COLUMNS } from "./arrange.js";
+import { freeSpot, tidySections, COLUMNS } from "./arrange.js";
 
 const PAGE_NAME_MAX = 40;
 const isSheet = (p) => p.type === "sheet";
@@ -76,9 +76,10 @@ const without = (pages, key) =>
       : p,
   );
 const bottomOf = (sections) => Math.max(0, ...sections.map((s) => s.y + s.h));
+// into the first hole that is big enough, otherwise to the bottom
 const append = (pages, pageId, section) =>
   pages.map((p) =>
-    p.id === pageId ? { ...p, sections: [...p.sections, { ...section, y: bottomOf(p.sections) }] } : p,
+    p.id === pageId ? { ...p, sections: [...p.sections, { ...section, ...freeSpot(p.sections, section) }] } : p,
   );
 const sheetPage = (pages, id) => pages.find((p) => p.id === id && isSheet(p));
 

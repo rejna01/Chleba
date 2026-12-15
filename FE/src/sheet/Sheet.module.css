@@ -47,6 +47,12 @@
   max-width: 1200px;
   margin: 0 auto;
 }
+/* layout mode: room under the last box, so it can be made taller or moved down */
+.page[data-layout] {
+  position: relative;
+  margin-bottom: 50vh;
+  overflow-anchor: none;
+}
 .section {
   min-width: 0;
 }

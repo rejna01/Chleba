@@ -31,7 +31,7 @@ function PageTitle({ page, onRename }) {
 }
 
 // Layout mode's tools: the open page, the hidden boxes, and done / cancel.
-export default function LayoutBar({ pages, page, onPages, onOpen, onReset, onDone, onCancel, changed, saving }) {
+export default function LayoutBar({ pages, page, onPages, onOpen, onReset, onDone, onCancel, changed, saving, moved }) {
   const [open, setOpen] = useState(null); // "hidden" | "delete" | "cancel"
   const toggle = (what) => setOpen(open === what ? null : what);
   const hidden = hiddenSections(pages);
@@ -102,7 +102,9 @@ export default function LayoutBar({ pages, page, onPages, onOpen, onReset, onDon
         <button type="button" onClick={onReset}>
           Výchozí rozložení
         </button>
-        <span className={Styles.space} />
+        <span className={Styles.space} role="status">
+          {moved?.page && `${moved.title} → ${pageTitle(moved.page)}`}
+        </span>
         <button type="button" disabled={saving} onClick={() => (changed ? toggle("cancel") : onCancel())}>
           Zrušit změny
         </button>

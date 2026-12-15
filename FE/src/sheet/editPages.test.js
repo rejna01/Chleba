@@ -49,11 +49,10 @@ test("hidden boxes: covered means its fields are already on the sheet", () => {
   assert.equal(new Set(titles).size, titles.length);
 });
 
-test("hide and show puts a box at the bottom in its default size", () => {
+test("hide and show puts a box into the first free place in its default size", () => {
   const hidden = hideSection(phb(), "treasure2014");
-  const end = bottom(hidden.find((p) => p.id === "details"));
   const back = showSection(hidden, "details", "treasure2014");
-  assert.deepEqual(find(back, "treasure2014"), { key: "treasure2014", x: 0, y: end, ...defaultSize("treasure2014") });
+  assert.deepEqual(find(back, "treasure2014"), { key: "treasure2014", x: 4, y: 28, ...defaultSize("treasure2014") });
   assert.deepEqual(keys(back), keys(phb()));
   assert.equal(showSection(back, "details", "treasure2014"), back); // never twice
 });
@@ -70,7 +69,7 @@ test("moving to another page keeps the size and leaves the first page", () => {
   const box = find(before, "equipment");
   const end = bottom(before.find((p) => p.id === "details"));
   const after = moveToPage(before, "equipment", "details");
-  assert.deepEqual(find([after.find((p) => p.id === "details")], "equipment"), { ...box, y: end });
+  assert.deepEqual(find([after.find((p) => p.id === "details")], "equipment"), { ...box, x: 0, y: end }); // no hole is big enough
   assert.deepEqual(keys(after), keys(before));
   assert.equal(moveToPage(after, "equipment", "details"), after);
   assert.equal(moveToPage(after, "equipment", "nope"), after);
@@ -146,4 +145,17 @@ test("a sheet page sharing its id with another page type gets its own", () => {
   assert.equal(pages[2], clash);
   assert.deepEqual(deletePage(pages, pages[0].id).map((p) => p.id), ["q", "p"]);
   assert.deepEqual(keys(moveToPage(pages, "feats", pages[0].id)), ["coins", "feats"]);
+});
+
+test("a box moved to another page goes into a free place there", () => {
+  const pages = cleanPages([
+    { id: "a", type: "sheet", sections: [{ key: "coins", x: 2, y: 0, w: 4, h: 3 }] },
+    { id: "b", type: "sheet", sections: [{ key: "feats", x: 0, y: 0, w: 4, h: 6 }, { key: "equipment", x: 8, y: 0, w: 4, h: 6 }] },
+  ]);
+  const place = (list, key) => {
+    const { x, y } = list[1].sections.find((s) => s.key === key);
+    return { x, y };
+  };
+  const moved = moveToPage(pages, "coins", "b");
+  assert.deepEqual(place(moved, "coins"), { x: 4, y: 0 });
 });

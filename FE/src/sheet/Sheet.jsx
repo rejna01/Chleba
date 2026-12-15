@@ -11,10 +11,12 @@ import { SECTIONS } from "./sections/registry.js";
 import { SECTION_COMPONENTS } from "./sections/index.js";
 import { displayView, saveArranged } from "./views.js";
 import { useViews } from "./useViews.js";
+import { useFittingRows, GAP, ROW } from "./useFittingRows.js";
 import { cleanPages, hideSection, listTitle, moveToPage, pagesToStore } from "./editPages.js";
 import { DEFAULT_LAYOUTS } from "./layouts/index.js";
 import { readingOrder, resolvePage, pagesForFields, unplacedFields } from "./pages.js";
 import { loadValues, mergeLoaded } from "./load.js";
+import { COLUMNS } from "./arrange.js";
 import OtherFields from "./OtherFields.jsx";
 import { calculate } from "./calculate.js";
 import Tools from "../dnd/Tools.jsx";
@@ -55,6 +57,7 @@ export default function Sheet() {
   // layout mode: { view (as stored), look, base, start, pages }; saved only by "Hotovo"
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [moved, setMoved] = useState(null); // the box last sent to another page: { title, page }
   const [target, setTarget] = useState(null); // where a dragged box would go
   const wide = useSyncExternalStore(onWideChange, isWide);
 
@@ -85,7 +88,9 @@ export default function Sheet() {
     return { ...shown, pages: cleanPages(shown.pages) };
   }, [views.state]);
   const view = draft ? { ...saved, id: draft.view.id, look: draft.look, pages: draft.pages } : saved;
-  const changed = Boolean(draft) && !samePages(draft.pages, draft.start);
+  // pages that only got the rows their contents need count (and are stored) as they were
+  const draftPages = draft && draft.pages.map((p) => draft.untouched.get(p) || p);
+  const changed = Boolean(draft) && !samePages(draftPages, draft.start);
   useEffect(() => {
     if (!changed) return undefined;
     const warn = (e) => e.preventDefault();
@@ -99,6 +104,20 @@ export default function Sheet() {
     setMarked(new Set());
   }
   const page = resolvePage(view.pages, params.get("page"));
+  const grid = useRef(null);
+  useFittingRows(grid, draft && page?.type === "sheet" ? page.sections : null, values, (sections) =>
+    setDraft((d) => {
+      const now = d?.pages.find((p) => p.sections === page.sections);
+      if (!now) return d;
+      const grown = { ...now, sections };
+      const original = d.untouched.get(now);
+      return {
+        ...d,
+        pages: d.pages.map((p) => (p === now ? grown : p)),
+        untouched: original ? new Map(d.untouched).set(grown, original) : d.untouched,
+      };
+    }),
+  );
   const pageRef = useRef(page?.id);
   useEffect(() => {
     pageRef.current = page?.id;
@@ -147,21 +166,37 @@ export default function Sheet() {
     setParams(next, { replace: true });
   };
 
-  const setPages = (pages) => setDraft((d) => ({ ...d, pages }));
+  const setPages = (pages) => {
+    setMoved(null);
+    setDraft((d) => ({ ...d, pages }));
+  };
+  const asTheyWere = (pages) => new Map(pages.map((p) => [p, p]));
+  const resetPages = () => {
+    const pages = cleanPages(DEFAULT_LAYOUTS[draft.base].pages);
+    setMoved(null);
+    setDraft((d) => ({ ...d, pages, untouched: asTheyWere(pages) }));
+  };
+  // the player stays on the page, to move more boxes
+  const sendToPage = (key, title, id) => {
+    setPages(moveToPage(view.pages, key, id));
+    setMoved({ title, page: id });
+  };
   const startLayout = () => {
     setTarget(null);
+    setMoved(null);
     setDraft({
       view: views.state.views.find((v) => v.id === saved.id),
       look: saved.look,
       base: saved.base,
       start: saved.pages,
       pages: saved.pages,
+      untouched: asTheyWere(saved.pages),
     });
   };
   const finishLayout = async () => {
     if (changed) {
       setSaving(true);
-      const pages = pagesToStore(draft.base, draft.pages);
+      const pages = pagesToStore(draft.base, draftPages);
       const ok = await views.change((s) => saveArranged(s, draft.view, pages, new Date().toISOString()));
       setSaving(false);
       if (!ok) return; // the message shows and the arrangement stays on screen
@@ -227,7 +262,8 @@ export default function Sheet() {
             page={page}
             onPages={setPages}
             onOpen={openPage}
-            onReset={() => setPages(cleanPages(DEFAULT_LAYOUTS[draft.base].pages))}
+            onReset={resetPages}
+            moved={moved && { ...moved, page: view.pages.find((p) => p.id === moved.page) }}
             onDone={finishLayout}
             onCancel={cancelLayout}
             changed={changed}
@@ -244,8 +280,10 @@ export default function Sheet() {
           key={view.look}
           className={Styles.page}
           data-grid
+          data-layout={draft ? "" : undefined}
+          ref={grid}
           inert={saving}
-          style={draft ? { gridTemplateRows: `repeat(${rowCount}, minmax(1.5rem, auto))` } : undefined}
+          style={draft ? { gap: GAP, gridTemplateRows: `repeat(${rowCount}, ${ROW}px)` } : undefined}
         >
           {page.sections.length === 0 && <div className={Styles.empty}>This page is empty.</div>}
           {readingOrder(page.sections).map((s) => {
@@ -271,10 +309,7 @@ export default function Sheet() {
                     }
                     onTarget={setTarget}
                     onHide={() => setPages(hideSection(view.pages, s.key))}
-                    onMoveToPage={(id) => {
-                      setPages(moveToPage(view.pages, s.key, id));
-                      openPage(id);
-                    }}
+                    onMoveToPage={(id) => sendToPage(s.key, s.title || def.title || listTitle(s.key), id)}
                   >
                     {content}
                   </LayoutBox>
@@ -288,8 +323,11 @@ export default function Sheet() {
             <div
               className={LayoutStyles.target}
               style={{
-                gridColumn: `${target.x + 1} / span ${target.w}`,
-                gridRow: `${target.y + 1} / span ${target.h}`,
+                // not a part of the grid: it must never add rows to the page it is drawn on
+                left: `calc((100% + ${GAP}px) * ${target.x / COLUMNS})`,
+                width: `calc((100% + ${GAP}px) * ${target.w / COLUMNS} - ${GAP}px)`,
+                top: target.y * (ROW + GAP),
+                height: target.h * (ROW + GAP) - GAP,
               }}
             />
           )}

@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 import Styles from "./Layout.module.css";
 import { pageTitle } from "./editPages.js";
-import { placeSection, samePlaces, stepSection, trackAt, COLUMNS, MIN_H, MIN_W } from "./arrange.js";
+import { dropPlace, placeSection, samePlaces, stepSection, trackAt, COLUMNS, MIN_H, MIN_W } from "./arrange.js";
+import { neededRows, GAP, ROW } from "./useFittingRows.js";
 
 const EDGE = 60; // px from the window's edge where dragging scrolls the page
-const ROW = 24; // height of an empty row
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 // one drag at a time, also with more fingers on the screen
@@ -19,23 +19,23 @@ const pageAt = (x, y) =>
     .map((el) => el.closest("[data-page-id]"))
     .find(Boolean)?.dataset.pageId;
 
-// The grid cell a drag points at: { x, y } for moving, { w, h } for resizing.
-function rectAt(drag, section, grid) {
-  const style = getComputedStyle(grid);
-  const columns = style.gridTemplateColumns.split(" ").map(parseFloat);
-  const rows = style.gridTemplateRows.split(" ").map(parseFloat);
-  const gap = parseFloat(style.columnGap) || 0;
+// Where the box would go: { x, y } for moving, { w, h } for resizing.
+function rectAt(drag, section, sections, grid) {
   const area = grid.getBoundingClientRect();
+  const column = (area.width - GAP * (COLUMNS - 1)) / COLUMNS;
   const left = drag.x - drag.dx - area.left;
   const top = drag.y - drag.dy - area.top;
-  const halfColumn = columns[0] / 2;
   if (drag.mode === "move") {
-    const x = trackAt(columns, gap, left + halfColumn, columns[0]);
-    return { x: Math.min(x, COLUMNS - section.w), y: trackAt(rows, gap, top + ROW / 2, ROW) };
+    const x = Math.min(trackAt(column, GAP, left + column / 2), COLUMNS - section.w);
+    const pointer = {
+      x: Math.min(trackAt(column, GAP, drag.x - area.left), COLUMNS - 1),
+      y: trackAt(ROW, GAP, drag.y - area.top),
+    };
+    return dropPlace(sections, section.key, { x, y: trackAt(ROW, GAP, top + ROW / 2) }, pointer);
   }
-  const w = trackAt(columns, gap, left - halfColumn, columns[0]) - section.x + 1;
-  const h = trackAt(rows, gap, top - ROW / 2, ROW) - section.y + 1;
-  return { w: Math.min(Math.max(w, MIN_W), COLUMNS - section.x), h: Math.max(h, MIN_H) };
+  const w = trackAt(column, GAP, left - column / 2) - section.x + 1;
+  const h = trackAt(ROW, GAP, top - ROW / 2) - section.y + 1;
+  return { w: Math.min(Math.max(w, MIN_W), COLUMNS - section.x), h: Math.max(h, drag.minH) };
 }
 
 // One box in layout mode: a strip to drag it by (or the arrow keys), a corner to resize it
@@ -77,11 +77,13 @@ export default function LayoutBox({ section, title, sections, pages, pageId, onS
     const d = drag.current;
     if (!d) return;
     d.page = d.mode === "move" ? pageAt(d.x, d.y) : undefined;
-    d.rect = rectAt(d, section, box.current.closest("[data-grid]"));
+    d.rect = rectAt(d, section, sections, box.current.closest("[data-grid]"));
     d.result = placeSection(sections, section.key, d.rect);
     const { x, y, w, h } = samePlaces(d.result, sections) ? section : { ...section, ...d.rect };
     onTarget(d.page ? { page: d.page } : { x, y, w, h });
   };
+
+  const minRows = () => Math.max(MIN_H, neededRows([box.current])[section.key]);
 
   const start = (mode) => (e) => {
     if (oneDrag.isBusy() || e.button !== 0 || e.target.closest("button, select")) return;
@@ -96,7 +98,9 @@ export default function LayoutBox({ section, title, sections, pages, pageId, onS
     const timer = setInterval(() => {
       const d = drag.current;
       if (!d?.moved || d.page) return;
-      const by = d.y < EDGE ? -12 : d.y > window.innerHeight - EDGE ? 12 : 0;
+      // never past the page's end: the box would grow or move on as long as the pointer is there
+      const end = box.current.closest("[data-grid]").getBoundingClientRect().bottom;
+      const by = d.y < EDGE ? -12 : d.y > window.innerHeight - EDGE && end > window.innerHeight ? 12 : 0;
       if (!by) return;
       window.scrollBy(0, by);
       update();
@@ -104,6 +108,7 @@ export default function LayoutBox({ section, title, sections, pages, pageId, onS
     window.addEventListener("keydown", onKey, true);
     drag.current = {
       mode,
+      minH: minRows(), // a box can't be lower than its contents
       pointer: e.pointerId,
       x: e.clientX,
       y: e.clientY,
@@ -147,7 +152,7 @@ export default function LayoutBox({ section, title, sections, pages, pageId, onS
     e.preventDefault();
     const [dx, dy] = step;
     const next = e.shiftKey
-      ? placeSection(sections, section.key, { w: section.w + dx, h: section.h + dy })
+      ? placeSection(sections, section.key, { w: section.w + dx, h: dy < 0 ? Math.max(section.h + dy, minRows()) : section.h + dy })
       : stepSection(sections, section.key, dx, dy);
     if (samePlaces(next, sections)) return;
     refocus.current = true;
