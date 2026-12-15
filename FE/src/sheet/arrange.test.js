@@ -194,3 +194,33 @@ test("dropping any box anywhere in any default never overlaps or loses one", () 
           }
     }
 });
+
+test("a box dropped further along its row moves the boxes between over, nothing gets a new row", () => {
+  const row = [
+    { key: "P", x: 0, y: 0, w: 2, h: 4 },
+    { key: "S", x: 2, y: 0, w: 2, h: 4 },
+    { key: "V", x: 4, y: 0, w: 3, h: 4 },
+    { key: "Z", x: 7, y: 0, w: 2, h: 4 },
+    { key: "T", x: 0, y: 4, w: 12, h: 3 },
+  ];
+  const right = drop(row, "P", { x: 4, y: 0 }, { x: 4, y: 0 });
+  assert.deepEqual(right, { P: [5, 0, 2, 4], S: [0, 0, 2, 4], V: [2, 0, 3, 4], Z: [7, 0, 2, 4], T: [0, 4, 12, 3] });
+  const back = placeSection(row, "P", dropPlace(row, "P", { x: 4, y: 0 }, { x: 4, y: 0 }));
+  assert.deepEqual(drop(back, "P", { x: 0, y: 0 }, { x: 0, y: 0 }), at(row));
+});
+
+test("in every default, swapping along a row of equally high boxes adds no row", () => {
+  for (const l of Object.values(DEFAULT_LAYOUTS))
+    for (const p of l.pages)
+      for (const a of p.sections)
+        for (const b of p.sections.filter((o) => o !== a && o.y === a.y && o.h === a.h)) {
+          const between = p.sections.filter(
+            (o) => o.x >= Math.min(a.x, b.x) && o.x < Math.max(a.x, b.x) && o.y < a.y + a.h && a.y < o.y + o.h,
+          );
+          if (between.some((o) => o.y !== a.y || o.h !== a.h)) continue;
+          const out = placeSection(p.sections, a.key, dropPlace(p.sections, a.key, { x: Math.min(b.x, COLUMNS - a.w), y: b.y }, b));
+          const name = `${l.id}/${p.id}: ${a.key} on ${b.key}`;
+          assert.deepEqual(out.map((s) => s.y), p.sections.map((s) => s.y), name);
+          assertTidy(out, name);
+        }
+});

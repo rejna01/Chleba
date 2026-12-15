@@ -55,6 +55,21 @@ function makeRoom(s, moved, old, placed, others) {
   return s.w <= old.w && s.h <= old.h && isFree(left, rest) ? left : undefined;
 }
 
+// A box moved along its row: the boxes it passed move over into the place that got free.
+// Undefined when that doesn't make enough room.
+function closeUp(others, moved, old) {
+  const right = moved.x > old.x;
+  const passed = (s) =>
+    sideBySide(old, s) && (right ? s.x > old.x && s.x < moved.x + moved.w : s.x < old.x && s.x + s.w > moved.x);
+  const shifted = others.map((s) => (passed(s) ? { ...s, x: s.x + (right ? -old.w : old.w) } : s));
+  const fits = shifted.every(
+    (s, i) =>
+      s === others[i] ||
+      (s.x >= 0 && s.x + s.w <= COLUMNS && isFree(s, [moved, ...shifted.filter((o) => o !== s && o.y <= s.y)])),
+  );
+  return fits ? shifted : undefined;
+}
+
 // Puts one box somewhere else or gives it another size; the others make room.
 export function placeSection(sections, key, rect) {
   const old = sections.find((s) => s.key === key);
@@ -63,7 +78,9 @@ export function placeSection(sections, key, rect) {
   const wanted = { ...old, ...rect };
   if (rect.x === undefined) wanted.w = Math.min(wanted.w, COLUMNS - old.x);
   const moved = fit(wanted);
-  const others = sections.filter((s) => s.key !== key);
+  let others = sections.filter((s) => s.key !== key);
+  const along = rect.x !== undefined && moved.x !== old.x && sideBySide(old, moved);
+  if (along && !isFree(moved, others)) others = closeUp(others, moved, old) || others;
   const placed = [moved];
   for (const s of readingOrder(others))
     placed.push((overlap(s, moved) && makeRoom(s, moved, old, placed, others)) || firstFreeBelow(s, placed));
