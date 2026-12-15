@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import Styles from "./Sheet.module.css";
 import "./looks/index.js";
+import ViewsPanel from "./ViewsPanel.jsx";
 import PageBar from "./PageBar.jsx";
 import { SECTIONS, SECTION_KEYS } from "./sections/registry.js";
 import { SECTION_COMPONENTS } from "./sections/index.js";
-import { displayView, openDefault } from "./views.js";
+import { displayView } from "./views.js";
 import { useViews } from "./useViews.js";
 import { validatePages, readingOrder, resolvePage, pagesForFields, unplacedFields } from "./pages.js";
 import { loadValues } from "./load.js";
@@ -34,6 +35,7 @@ export default function Sheet() {
   const [flash, setFlash] = useState(() => new Set());
   const [marked, setMarked] = useState(() => new Set());
   const [entity, setEntity] = useState(null);
+  const [viewsOpen, setViewsOpen] = useState(false);
 
   // a failed load shows an error, never an empty (and saveable) sheet
   const load = useCallback(() => {
@@ -55,6 +57,12 @@ export default function Sheet() {
     const shown = displayView(views.state);
     return { ...shown, pages: validatePages(shown.pages, SECTION_KEYS).pages };
   }, [views.state]);
+  // marks belong to the pages of the view they were made in
+  const [markedView, setMarkedView] = useState(view.id);
+  if (markedView !== view.id) {
+    setMarkedView(view.id);
+    setMarked(new Set());
+  }
   const page = resolvePage(view.pages, params.get("page"));
   const pageRef = useRef(page?.id);
   useEffect(() => {
@@ -103,14 +111,6 @@ export default function Sheet() {
     next.set("page", id);
     setParams(next, { replace: true });
   };
-
-  // marks belong to the pages of the view that was open
-  const changeViews = async (update) => {
-    const ok = await views.change(update);
-    if (ok) setMarked(new Set());
-    return ok;
-  };
-  const chooseView = (base) => changeViews((s) => openDefault(s, base));
 
   const switchTo = (which) => {
     const next = new URLSearchParams(params);
@@ -197,12 +197,18 @@ export default function Sheet() {
             onClick: () => setEditable(!editable),
           },
           { label: "5e.tools", icon: "🔗", onClick: () => window.open("https://5e.tools", "_blank") },
-          { label: "Vzhled: PHB 2014", icon: "🎨", onClick: () => chooseView("phb2014") },
-          { label: "Vzhled: PHB 2024", icon: "🎨", onClick: () => chooseView("phb2024") },
-          { label: "Vzhled: Deník", icon: "🎨", onClick: () => chooseView("cards") },
+          { label: "Vzhledy", icon: "🎨", onClick: () => setViewsOpen(true) },
           { label: "Starý deník", icon: "📜", onClick: () => switchTo("old") },
         ]}
       />
+      {viewsOpen && (
+        <ViewsPanel
+          state={views.state}
+          change={views.change}
+          error={views.error}
+          onClose={() => setViewsOpen(false)}
+        />
+      )}
       {entity && <Tooltip entity={entity} />}
       <DmToasts notices={notices} onDismiss={dismiss} />
     </div>
