@@ -5,7 +5,7 @@ import "./looks/index.js";
 import PageBar from "./PageBar.jsx";
 import { SECTIONS, SECTION_KEYS } from "./sections/registry.js";
 import { SECTION_COMPONENTS } from "./sections/index.js";
-import { readViews, displayView } from "./views.js";
+import { readViews, displayView, openDefault } from "./views.js";
 import { validatePages, readingOrder, resolvePage, pagesForFields, unplacedFields } from "./pages.js";
 import { loadValues } from "./load.js";
 import OtherFields from "./OtherFields.jsx";
@@ -101,6 +101,8 @@ export default function Sheet() {
     setParams(next, { replace: true });
   };
 
+  const chooseView = (base) => onSave("_layout", JSON.stringify(openDefault(readViews(values._layout), base)));
+
   const switchTo = (which) => {
     const next = new URLSearchParams(params);
     next.set("sheet", which);
@@ -177,6 +179,9 @@ export default function Sheet() {
             onClick: () => setEditable(!editable),
           },
           { label: "5e.tools", icon: "🔗", onClick: () => window.open("https://5e.tools", "_blank") },
+          { label: "Vzhled: PHB 2014", icon: "🎨", onClick: () => chooseView("phb2014") },
+          { label: "Vzhled: PHB 2024", icon: "🎨", onClick: () => chooseView("phb2024") },
+          { label: "Vzhled: Deník", icon: "🎨", onClick: () => chooseView("cards") },
           { label: "Starý deník", icon: "📜", onClick: () => switchTo("old") },
         ]}
       />

@@ -25,9 +25,30 @@ export function readViews(raw) {
   return { active, views };
 }
 
-// What to draw for the active view. Looks and layouts not built yet are shown as PHB 2024;
+// The three default views a player can open, by their layout.
+export const DEFAULT_VIEWS = {
+  phb2014: { name: "PHB 2014", look: "phb2014" },
+  phb2024: { name: "PHB 2024", look: "phb2024" },
+  cards: { name: "Diary", look: "diary" },
+};
+
+// Makes a default view active, adding it if the character has no unchanged one yet.
+// Other views (also arranged ones of the same layout) are never changed or removed.
+export function openDefault(state, base) {
+  const { name, look } = DEFAULT_VIEWS[base];
+  const existing = state.views.find((v) => v.base === base && v.look === look && !v.pages);
+  if (existing) return { ...state, active: existing.id };
+  const taken = new Set(state.views.map((v) => v.id));
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  return { ...state, active: id, views: [...state.views, { id, name, look, base, history: [] }] };
+}
+
+const BUILT = { looks: ["phb2014", "phb2024", "diary"], bases: ["phb2014", "phb2024", "cards"] };
+
+// What to draw for the active view. Unknown looks and layouts are shown as PHB 2024;
 // nothing is saved, so the stored view stays as it is.
-export function displayView(state, built = { looks: ["phb2024", "phb2014"], bases: ["phb2024", "phb2014"] }) {
+export function displayView(state, built = BUILT) {
   const view = state.views.find((v) => v.id === state.active) || state.views[0];
   const look = built.looks.includes(view.look) ? view.look : "phb2024";
   const baseBuilt = built.bases.includes(view.base);
