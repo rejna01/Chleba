@@ -6,13 +6,17 @@ import { Text, Tick, Labelled } from "./parts.jsx";
 export function HitPointsSection(p) {
   const [current, temp, max] = p.section.fields;
   return (
-    <Frame title={p.section.title}>
+    <Frame title={p.section.title} fill>
       <Labelled p={{ ...p, section: { props: { labels: { [current]: "Current" } } } }} id={current}>
-        <Text p={p} id={current} className="sheet-big" />
+        <Text p={p} id={current} className="sheet-big sheet-huge" />
       </Labelled>
       <div className="sheet-row">
-        <Labelled p={{ ...p, section: { props: { labels: { [temp]: "Temp" } } } }} id={temp} />
-        <Labelled p={{ ...p, section: { props: { labels: { [max]: "Max" } } } }} id={max} />
+        <Labelled p={{ ...p, section: { props: { labels: { [temp]: "Temp" } } } }} id={temp}>
+          <Text p={p} id={temp} className="sheet-mid" />
+        </Labelled>
+        <Labelled p={{ ...p, section: { props: { labels: { [max]: "Max" } } } }} id={max}>
+          <Text p={p} id={max} className="sheet-mid" />
+        </Labelled>
       </div>
     </Frame>
   );
@@ -22,16 +26,22 @@ export function HitDiceSection(p) {
   const [dice, total] = p.section.fields;
   const labels = { section: { props: { labels: { [dice]: "Dice", [total]: "Max" } } } };
   return (
-    <Frame title={p.section.title}>
-      <Labelled p={{ ...p, ...labels }} id={dice} />
-      <Labelled p={{ ...p, ...labels }} id={total} />
+    <Frame title={p.section.title} fill>
+      <div className="sheet-row">
+        <Labelled p={{ ...p, ...labels }} id={dice}>
+          <Text p={p} id={dice} className="sheet-mid" />
+        </Labelled>
+        <Labelled p={{ ...p, ...labels }} id={total}>
+          <Text p={p} id={total} className="sheet-mid" />
+        </Labelled>
+      </div>
     </Frame>
   );
 }
 
 export function DeathSavesSection(p) {
   const row = (kind, label) => (
-    <div className="sheet-row">
+    <div className="sheet-row sheet-saves">
       <span className="sheet-label sheet-grow">{label}</span>
       {[1, 2, 3].map((i) => (
         <Tick key={i} p={p} id={`deathSavesCheckbox${kind}${i}`} label={`${label} ${i}`} />
@@ -39,7 +49,7 @@ export function DeathSavesSection(p) {
     </div>
   );
   return (
-    <Frame title={p.section.title}>
+    <Frame title={p.section.title} fill>
       {row("Success", "Successes")}
       {row("Failure", "Failures")}
     </Frame>

@@ -35,7 +35,7 @@ export function AbilitySection(p) {
 export function AbilityCompactSection(p) {
   const id = p.section.props.ability;
   return (
-    <Frame title={p.section.title}>
+    <Frame title={p.section.title} variant="ability" fill>
       <div className="sheet-ability-compact">
         <div className="sheet-ability-mod">
           <Text p={p} id={bonusId(id)} />

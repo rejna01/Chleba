@@ -30,7 +30,7 @@ export function StatSection(p) {
   const id = p.section.fields[0];
   const input = <Text p={p} id={id} className="sheet-big" />;
   return (
-    <Frame title={p.section.title} variant={p.section.props?.shape}>
+    <Frame title={p.section.title} variant={p.section.props?.shape} fill>
       {p.section.props?.shape === "shield" ? <Shield>{input}</Shield> : input}
     </Frame>
   );

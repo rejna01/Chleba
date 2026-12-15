@@ -122,16 +122,53 @@
   box-shadow: 0 0 0 2px var(--sheet-paper), 0 0 0 3.5px var(--sheet-ink);
 }
 
-.sheet-big {
-  font-size: 22px;
+/* Big numbers. --size is the wanted size; long text shrinks so it fits: --fit is the share
+   of the box's width (in %) the field gets, --chars comes from the field itself. */
+.sheet-body {
+  container-type: inline-size;
+}
+.sheet-fill .sheet-body {
+  justify-content: center;
+}
+.sheet-big,
+.sheet-mid,
+.sheet-ability-mod .sheet-input,
+.sheet-ability-raw .sheet-input,
+.sheet-ability-oval .sheet-input {
+  font-size: clamp(12px, calc(var(--fit, 90) * 1cqi / 0.6 / var(--chars, 2)), var(--size, 20px));
   font-weight: 700;
+  line-height: 1.1;
   text-align: center;
+}
+.sheet-big {
+  --size: 38px;
+  border-bottom-color: transparent;
+}
+.sheet-huge {
+  --size: 46px;
+}
+.sheet-mid {
+  --size: 20px;
+  --fit: 42;
+}
+.sheet-fill .sheet-labelled {
+  text-align: center;
+}
+.sheet-fill .sheet-row > .sheet-labelled {
+  flex: 1;
+}
+/* grow applies to the row's width, not to the height of these stacked fields */
+.sheet-fill .sheet-labelled > .sheet-grow {
+  flex: none;
 }
 
 .sheet-shield {
   position: relative;
   flex: 1;
-  min-height: 70px;
+  align-self: center;
+  aspect-ratio: 100 / 120;
+  max-width: 100%;
+  min-height: 96px;
 }
 .sheet-shield svg {
   position: absolute;
@@ -144,9 +181,14 @@
 }
 .sheet-shield-content {
   position: absolute;
-  inset: 20% 18% 25%;
+  inset: 16% 14% 24%;
   display: flex;
   align-items: center;
+  container-type: inline-size;
+}
+.sheet-shield .sheet-big {
+  --size: 42px;
+  --fit: 100;
 }
 
 .sheet-slots {
@@ -203,8 +245,9 @@
   justify-content: center;
 }
 .sheet-ability-mod {
-  width: 54px;
-  height: 54px;
+  flex: none;
+  width: clamp(54px, 44cqi, 78px);
+  aspect-ratio: 1;
   border: 1.5px solid var(--sheet-line);
   border-radius: 50%;
   display: flex;
@@ -212,13 +255,16 @@
   justify-content: center;
 }
 .sheet-ability-mod .sheet-input {
+  --size: 36px;
+  --fit: 36;
   border: 0;
-  font-size: 20px;
-  font-weight: 700;
-  text-align: center;
 }
 .sheet-ability-raw {
-  width: 3em;
+  --size: 24px;
+  --fit: 30;
+  flex: 0 1 3.6em;
+  min-width: 0;
+  text-align: center;
 }
 
 /* section internals */
@@ -242,9 +288,35 @@
 .sheet-wrap {
   flex-wrap: wrap;
 }
+.sheet-skill {
+  font-size: clamp(14px, 7cqi, 16px);
+}
 .sheet-skill-value {
-  width: 2.6em;
+  width: 2.4em;
   flex: none;
+  font-size: 1.1em;
+  font-weight: 700;
+}
+/* narrow boxes (two columns on a small window) */
+@container (max-width: 130px) {
+  .sheet-skill {
+    font-size: 13px;
+    gap: 3px;
+  }
+  .sheet-skill .sheet-grow {
+    overflow-wrap: anywhere;
+  }
+  .sheet-skill-value {
+    width: 1.7em;
+  }
+  .sheet-saves {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .sheet-saves .sheet-label {
+    flex-basis: 100%;
+    text-align: center;
+  }
 }
 .sheet-coins {
   display: grid;
@@ -292,6 +364,8 @@
   gap: 4px;
 }
 .sheet-ability-oval {
+  --size: 22px;
+  --fit: 45;
   width: 4em;
 }
 .sheet-level-head {

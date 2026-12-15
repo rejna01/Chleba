@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import LiveStyles from "../../dnd/live/DmToasts.module.css";
 import { fieldType } from "../catalogue.js";
 import { matchEntities } from "../matchEntities.js";
-import { blurSave } from "../values.js";
+import { blurSave, fitChars } from "../values.js";
 
 // A text, number or long-text field. Saves when it loses focus (or on Enter for one line).
 // When not being edited, known spells/feats/items in the text are hoverable for tooltips.
@@ -106,6 +106,7 @@ export default function SheetText({
   ) : (
     <input
       {...common}
+      style={{ "--chars": fitChars(draft) }}
       inputMode={type === "number" ? "numeric" : undefined}
       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
     />

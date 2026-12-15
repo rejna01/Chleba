@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isChecked, nextCheck3, nextCheck, nextInspiration, slotInfo, listSlots, blurSave } from "./values.js";
+import { isChecked, nextCheck3, nextCheck, nextInspiration, slotInfo, listSlots, blurSave, fitChars } from "./values.js";
 import { fieldType } from "./catalogue.js";
 
 test("isChecked follows the DM adapter's rule", () => {
@@ -63,4 +63,12 @@ test("blurSave saves only what the player typed", () => {
   assert.equal(blurSave({ typed: true, editable: true, draft: "45", stored: "40" }), "45");
   assert.equal(blurSave({ typed: true, editable: true, draft: "40", stored: "40" }), null);
   assert.equal(blurSave({ typed: true, editable: false, draft: "45", stored: "40" }), null);
+});
+
+test("fitChars: how many characters a big number has to make room for", () => {
+  assert.equal(fitChars("17\n"), 2);
+  assert.equal(fitChars("14 (8+prof+wis)"), 15);
+  assert.equal(fitChars("5"), 2);
+  assert.equal(fitChars(""), 2);
+  assert.equal(fitChars(undefined), 2);
 });

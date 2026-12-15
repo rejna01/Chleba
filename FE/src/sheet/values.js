@@ -55,3 +55,6 @@ export function blurSave({ typed, editable, draft, stored }) {
   if (!typed || !editable || draft === stored) return null;
   return draft;
 }
+
+// Length used to size a big number so that long text ("14 (8+prof+wis)") still fits its box.
+export const fitChars = (value) => Math.max(2, String(value ?? "").trim().length);

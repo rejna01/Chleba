@@ -37,7 +37,7 @@
   font-variant: small-caps;
   letter-spacing: 0.03em;
 }
-[data-look="phb2014"] .sheet-input {
+[data-look="phb2014"] .sheet-input:not(.sheet-big) {
   border-bottom-color: #9a9a9a;
 }
 
@@ -70,16 +70,23 @@
   gap: 2px;
 }
 [data-look="phb2014"] .sheet-ability-compact .sheet-ability-mod {
-  width: auto;
-  height: auto;
+  width: 100%;
+  aspect-ratio: auto;
   border: 0;
   border-radius: 0;
 }
-[data-look="phb2014"] .sheet-ability-mod .sheet-input {
-  font-size: 26px;
+[data-look="phb2014"] .sheet-ability-compact .sheet-ability-mod .sheet-input {
+  --size: 52px;
+  --fit: 90;
+}
+/* ability names are printed on top of their box, unlike the other names */
+[data-look="phb2014"] .sheet-frame[data-variant="ability"] .sheet-heading {
+  order: 0;
+  margin: 0 0 2px;
+  font-size: 13px;
 }
 [data-look="phb2014"] .sheet-ability-oval {
-  width: 56px;
+  width: min(76px, 100%);
   border: 2px solid var(--sheet-line);
   border-radius: 50%;
   padding: 2px 8px;
