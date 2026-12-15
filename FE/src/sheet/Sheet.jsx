@@ -293,6 +293,7 @@ export default function Sheet() {
         <div className={Styles.empty}>This page needs a newer version of the journal.</div>
       )}
       <Tools
+        key={draft ? "layout" : "sheet"} // closes the menu when its entries change
         tools={[
           {
             label: "Dopočítat",

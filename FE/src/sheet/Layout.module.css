@@ -86,7 +86,7 @@
   gap: 3px;
   height: 22px;
   padding: 0 3px 0 6px;
-  background: #222;
+  background: #2d5488;
   color: #fff;
   font: 12px system-ui, sans-serif;
   cursor: grab;
@@ -115,7 +115,7 @@
   padding: 0;
   border: 0;
   border-radius: 3px;
-  background: #444;
+  background: #4a74ad;
   color: #fff;
   font: inherit;
   cursor: pointer;
@@ -128,7 +128,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border: 1px solid #222;
+  border: 1px solid #2d5488;
   pointer-events: none;
 }
 .corner {
@@ -138,7 +138,7 @@
   z-index: 2;
   width: 22px;
   height: 22px;
-  background: linear-gradient(135deg, transparent 50%, #222 50%);
+  background: linear-gradient(135deg, transparent 50%, #2d5488 50%);
   cursor: nwse-resize;
   touch-action: none;
 }

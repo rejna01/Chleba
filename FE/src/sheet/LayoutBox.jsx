@@ -164,7 +164,7 @@ export default function LayoutBox({ section, title, sections, pages, pageId, onS
             onChange={(e) => onMoveToPage(e.target.value)}
           >
             <option value="" disabled>
-              ⇄ Přesunout na stránku…
+              ⇄
             </option>
             {otherPages.map((p) => (
               <option key={p.id} value={p.id}>
