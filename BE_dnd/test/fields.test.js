@@ -4,6 +4,7 @@ const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const db = require("../db/db");
 const { createApp } = require("../app");
+const { hub } = require("../live/hub");
 const { listen } = require("./helpers/server");
 
 let app;
@@ -15,11 +16,11 @@ after(async () => {
   await app.close();
 });
 
-const put = (nameOfField, value) =>
+const put = (nameOfField, value, extra = {}) =>
   fetch(app.url + "/api/fields", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id: "t1", nameOfField, value }),
+    body: JSON.stringify({ id: "t1", nameOfField, value, ...extra }),
   });
 
 test("PUT accepts catalogue fields, list slots and _layout", async () => {
@@ -65,4 +66,38 @@ test("the old GET keeps its shape", async () => {
   const body = await (await fetch(app.url + "/api/fields/t1")).json();
   assert.ok(body.viewBox);
   assert.equal(body.fields.length, 334);
+});
+
+const clearLayout = () => db.prepare("DELETE FROM fields WHERE entity_id = 't1' AND field_name = '_layout'").run();
+
+test("_layout: a write based on an old value is refused and shows the stored one", async () => {
+  clearLayout();
+  assert.equal((await put("_layout", "A")).status, 200);
+  assert.equal((await put("_layout", "B", { expected: "A" })).status, 200);
+  const late = await put("_layout", "C", { expected: "A" });
+  assert.equal(late.status, 409);
+  assert.equal((await late.json()).current, "B");
+  assert.equal((await put("_layout", "C")).status, 409); // an old open tab
+  assert.equal((await put("_layout", "B", { expected: "A" })).status, 200); // a repeated request
+  const { value } = db.prepare("SELECT value FROM fields WHERE entity_id='t1' AND field_name='_layout'").get();
+  assert.equal(value, "B");
+});
+
+test("other fields are saved without a comparison", async () => {
+  await put("feats", "Alert");
+  assert.equal((await put("feats", "Lucky")).status, 200);
+});
+
+test("_layout may be large", async () => {
+  clearLayout();
+  assert.equal((await put("_layout", "x".repeat(600_000))).status, 200);
+});
+
+test("_layout is not broadcast", async (t) => {
+  clearLayout();
+  const sent = [];
+  t.mock.method(hub, "broadcast", (e) => sent.push(e));
+  await put("_layout", "A");
+  await put("feats", "Alert");
+  assert.deepEqual(sent.map((e) => Object.keys(e.fields)), [["feats"]]);
 });

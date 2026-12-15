@@ -28,7 +28,7 @@ function createApp() {
   );
 
   // ===== middleware =====
-  app.use(express.json());
+  app.use(express.json({ limit: "2mb" })); // saved views with their history can be large
 
   // ⚠️ multer si řeší multipart sám, NEDÁVAT express.urlencoded pro upload
   app.use(express.urlencoded({ extended: false }));

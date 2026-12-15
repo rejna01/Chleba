@@ -77,16 +77,30 @@ router.put("/", (req, res) => {
   if (!isNaN(value) && value !== "") {
     storedValue = Number(value); // uloží jako number
   }
+  // Saved views: `expected` is the stored text this change was based on. If another device
+  // stored something else meanwhile, refuse, so its views aren't lost; the sheet tries again.
+  if (nameOfField === "_layout") {
+    const row = db
+      .prepare("SELECT value FROM fields WHERE entity_id = ? AND field_name = ?")
+      .get(id, nameOfField);
+    const current = row?.value ?? "";
+    if (current !== (req.body.expected ?? "") && current !== value) {
+      return res.status(409).json({ error: "Vzhledy se mezitím změnily", current });
+    }
+  }
   // INSERT OR REPLACE
   db.prepare(
     "INSERT OR REPLACE INTO fields (entity_id, field_name, value) VALUES (?, ?, ?)"
   ).run(id, nameOfField, value);
 
-  hub.broadcast({
-    p: "chars/" + id,
-    source: "player",
-    fields: { [nameOfField]: value == null ? "" : String(value) },
-  });
+  // saved views are large and no one listens for them
+  if (nameOfField !== "_layout") {
+    hub.broadcast({
+      p: "chars/" + id,
+      source: "player",
+      fields: { [nameOfField]: value == null ? "" : String(value) },
+    });
+  }
   res.json({ success: true });
 });
 
