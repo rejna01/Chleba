@@ -126,3 +126,35 @@
   border-color: var(--sheet-line);
   color: var(--sheet-muted);
 }
+
+[data-look="diary"] .sheet-crm .sheet-check {
+  margin-right: 4px;
+}
+
+/* small windows that still show the grid: six ability cards side by side need the room */
+@media (min-width: 761px) and (max-width: 1050px) {
+  [data-look="diary"] .sheet-frame {
+    padding: 9px 7px;
+  }
+  [data-look="diary"] .sheet-frame .sheet-heading {
+    font-size: 11px;
+    letter-spacing: 0.2px;
+  }
+  [data-look="diary"] .sheet-skill {
+    font-size: 12px;
+    gap: 2px;
+  }
+  [data-look="diary"] .sheet-skill .sheet-check {
+    width: 14px;
+    height: 14px;
+    font-size: 10px;
+  }
+  [data-look="diary"] .sheet-skill .sheet-check[data-state="1"]::after {
+    width: 4px;
+    height: 8px;
+  }
+  [data-look="diary"] .sheet-skill-value {
+    width: 1.6em;
+    padding-inline: 0;
+  }
+}

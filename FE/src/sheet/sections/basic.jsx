@@ -50,7 +50,7 @@ export function LongtextSection(p) {
 
 export function InspirationSection(p) {
   return (
-    <Frame title={p.section.title}>
+    <Frame title={p.section.title} fill>
       <div className="sheet-row sheet-center">
         <Tick p={p} id={p.section.fields[0]} label={p.section.title} />
       </div>
