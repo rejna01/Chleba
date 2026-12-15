@@ -25,6 +25,10 @@
   background: var(--sheet-paper);
   border-color: var(--sheet-line);
 }
+.tab[data-target] {
+  outline: 3px dashed #2f6fd0;
+  outline-offset: -3px;
+}
 .dot {
   position: absolute;
   top: 4px;

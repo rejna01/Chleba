@@ -57,6 +57,22 @@ export function placeSection(sections, key, rect) {
   return dropEmptyRows(inOrderOf(sections, placed));
 }
 
+export const samePlaces = (a, b) =>
+  a.every((s, i) => s.x === b[i].x && s.y === b[i].y && s.w === b[i].w && s.h === b[i].h);
+
+// One step with the arrow keys. A step down goes on until the order changes: a single row
+// down often only leaves an empty row, which disappears again.
+export function stepSection(sections, key, dx, dy) {
+  const old = sections.find((s) => s.key === key);
+  if (!old) return sections;
+  const end = Math.max(...sections.map((s) => s.y + s.h));
+  for (let n = 1; n === 1 || (dy > 0 && old.y + n <= end); n++) {
+    const out = placeSection(sections, key, { x: old.x + dx * n, y: old.y + dy * n });
+    if (!samePlaces(out, sections)) return out;
+  }
+  return sections;
+}
+
 // Draws any stored list safely: missing or silly numbers are replaced, overlaps resolved.
 // A tidy list comes back as it was.
 export function tidySections(sections, sizeOf = () => ({ w: 4, h: 3 })) {

@@ -1,0 +1,162 @@
+/* the tools and the page tabs stay in view while scrolling, so a box can be dropped on a tab */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  max-width: 1200px;
+  margin: 0 auto 10px;
+  background: var(--sheet-bg);
+}
+.bar {
+  padding: 8px;
+  border: 1px solid var(--sheet-line);
+  background: var(--sheet-paper);
+  color: var(--sheet-ink);
+  font-size: 14px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.row + .row,
+.hidden {
+  margin-top: 8px;
+}
+.bar button,
+.bar input {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--sheet-line);
+  border-radius: 6px;
+  padding: 4px 9px;
+}
+.bar input {
+  width: 130px;
+}
+.bar button {
+  cursor: pointer;
+}
+.bar button:hover:not(:disabled) {
+  border-color: var(--sheet-accent);
+}
+.bar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.bar .main {
+  border-color: var(--sheet-accent);
+  box-shadow: inset 0 0 0 1px var(--sheet-accent);
+  font-weight: 700;
+}
+.bar p {
+  margin: 0;
+  color: var(--sheet-muted);
+}
+.hidden {
+  max-height: 35vh;
+  overflow: auto;
+}
+.hidden summary {
+  cursor: pointer;
+  margin: 8px 0;
+}
+.space {
+  flex: 1;
+}
+.bar .narrow {
+  display: none;
+}
+
+.box {
+  position: relative;
+  height: 100%;
+}
+.content {
+  height: 100%;
+}
+.strip {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 3px 0 6px;
+  background: #222;
+  color: #fff;
+  font: 12px system-ui, sans-serif;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.strip:focus-visible {
+  outline: 3px solid #2f6fd0;
+  outline-offset: 1px;
+}
+.strip:active {
+  cursor: grabbing;
+}
+.stripTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.strip button,
+.strip select {
+  flex: none;
+  width: 22px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: #444;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.strip select {
+  appearance: none;
+  text-indent: 5px;
+}
+.box::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid #222;
+  pointer-events: none;
+}
+.corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  background: linear-gradient(135deg, transparent 50%, #222 50%);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.target {
+  z-index: 3;
+  border: 3px dashed #2f6fd0;
+  background: rgba(47, 111, 208, 0.18);
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .strip,
+  .corner,
+  .target {
+    display: none;
+  }
+  .bar .narrow {
+    display: block;
+    margin-top: 8px;
+  }
+}

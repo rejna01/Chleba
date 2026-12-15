@@ -40,7 +40,7 @@ export function cleanPages(pages) {
 
 const UNTITLED = { header: "Character", details: "Details", spellcasting: "Spellcasting" };
 
-function listTitle(key) {
+export function listTitle(key) {
   const plain = key.replace(/2014$|Cards$/, "");
   const title = SECTIONS[key].title || UNTITLED[plain] || plain;
   if (key.includes("2014")) return `${title} (2014)`;

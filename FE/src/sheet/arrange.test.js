@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { placeSection, tidySections, trackAt, COLUMNS, MIN_H, MIN_W } from "./arrange.js";
+import { placeSection, stepSection, tidySections, trackAt, COLUMNS, MIN_H, MIN_W } from "./arrange.js";
 import { DEFAULT_LAYOUTS } from "./layouts/index.js";
 
 const A = { key: "A", x: 0, y: 0, w: 4, h: 3 };
@@ -92,4 +92,14 @@ test("moving or resizing any box in any default never overlaps or loses one", ()
 test("trackAt finds the column or row under the pointer, also below the last row", () => {
   const t = [100, 100, 100];
   assert.deepEqual([-5, 0, 105, 106, 400].map((px) => trackAt(t, 6, px)), [0, 0, 0, 1, 5]);
+});
+
+test("a keyboard step always does something, or nothing at the edge", () => {
+  assert.deepEqual(at(stepSection([A, B], "A", 0, 1)), { A: [0, 3, 4, 3], B: [0, 0, 4, 3] });
+  assert.deepEqual(at(stepSection([A, B], "B", 0, -1)), { A: [0, 3, 4, 3], B: [0, 0, 4, 3] });
+  assert.deepEqual(at(stepSection([A], "A", 1, 0)), { A: [1, 0, 4, 3] });
+  const list = [A, B];
+  assert.equal(stepSection(list, "B", 0, 1), list);
+  assert.equal(stepSection(list, "A", 0, -1), list);
+  assert.equal(stepSection(list, "A", -1, 0), list);
 });
