@@ -9,7 +9,7 @@ export default function PageBar({ pages, current, marked, onOpen }) {
         <button
           key={p.id}
           type="button"
-          className={`${Styles.tab} ${p.id === current ? Styles.current : ""}`}
+          className={`sheet-tab ${Styles.tab} ${p.id === current ? Styles.current : ""}`}
           aria-current={p.id === current ? "page" : undefined}
           onClick={() => onOpen(p.id)}
         >

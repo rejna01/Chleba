@@ -1,0 +1,128 @@
+/* Diary look: the friend's journal - cream paper, gold headings and numbers, simple rounded
+   cards. Dark colours follow the device's setting. */
+[data-look="diary"] {
+  color-scheme: light dark;
+  --sheet-bg: #f6f1e6;
+  --sheet-paper: #fffaf0;
+  --sheet-ink: #2a2418;
+  --sheet-muted: #7a6e55;
+  --sheet-line: #d9ccaa;
+  --sheet-accent: #b8860b;
+  --sheet-red: #9b2c2c;
+  --sheet-on-accent: #ffffff;
+  --sheet-font: "Gelasio", Georgia, "Times New Roman", serif;
+  --sheet-head-font: var(--sheet-font);
+  --sheet-radius: 12px;
+  font-size: 15px;
+}
+@media (prefers-color-scheme: dark) {
+  [data-look="diary"] {
+    --sheet-bg: #14120e;
+    --sheet-paper: #1e1b15;
+    --sheet-ink: #ece3cc;
+    --sheet-muted: #a09580;
+    --sheet-line: #3a3426;
+    --sheet-accent: #e0b44a;
+    --sheet-red: #e07a7a;
+    --sheet-on-accent: #14120e;
+  }
+}
+
+[data-look="diary"] .sheet-frame {
+  padding: 12px;
+}
+[data-look="diary"] .sheet-heading {
+  margin: 0 0 8px;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  text-align: left;
+}
+[data-look="diary"] .sheet-fill .sheet-heading {
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-align: center;
+}
+[data-look="diary"] .sheet-label {
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+[data-look="diary"] .sheet-input:focus {
+  background: color-mix(in srgb, var(--sheet-accent) 10%, transparent);
+}
+[data-look="diary"] .sheet-textarea {
+  border: 1px solid var(--sheet-line);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+/* gold names and numbers */
+[data-look="diary"] .sheet-banner .sheet-input {
+  font-size: 26px;
+  color: var(--sheet-accent);
+}
+[data-look="diary"] .sheet-big,
+[data-look="diary"] .sheet-ability-mod .sheet-input {
+  color: var(--sheet-accent);
+}
+[data-look="diary"] .sheet-ability-mod,
+[data-look="diary"] .sheet-ability-oval {
+  border: 1px solid var(--sheet-line);
+  border-radius: 10px;
+}
+[data-look="diary"] .sheet-shield svg {
+  stroke: var(--sheet-accent);
+}
+
+/* square ticks: gold tick = proficient, blue E = expertise (the friend's marks) */
+[data-look="diary"] .sheet-check {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--sheet-muted);
+  border-radius: 4px;
+  background: var(--sheet-paper);
+  box-shadow: none;
+  display: inline-grid;
+  place-items: center;
+  font: 700 12px/1 system-ui, sans-serif;
+  color: #ffffff;
+}
+[data-look="diary"] .sheet-check[data-state="1"] {
+  background: var(--sheet-accent);
+  border-color: var(--sheet-accent);
+}
+[data-look="diary"] .sheet-check[data-state="1"]::after {
+  content: "";
+  width: 5px;
+  height: 10px;
+  border: solid var(--sheet-on-accent);
+  border-width: 0 2.5px 2.5px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+[data-look="diary"] .sheet-check[data-state="2"] {
+  background: #2f6fc4;
+  border-color: #2f6fc4;
+}
+[data-look="diary"] .sheet-check[data-state="2"]::after {
+  content: "E";
+}
+
+/* page tabs as pills */
+[data-look="diary"] .sheet-tab {
+  border: 1px solid var(--sheet-line);
+  border-radius: 20px;
+  background: var(--sheet-paper);
+  color: var(--sheet-ink);
+  margin-bottom: 6px;
+}
+[data-look="diary"] .sheet-tab[aria-current="page"] {
+  background: var(--sheet-accent);
+  border-color: var(--sheet-accent);
+  color: var(--sheet-on-accent);
+}
+
+/* the picture upload box has its own fixed light colours; use the card's instead */
+[data-look="diary"] .sheet-portrait [class*="uploadBox"] {
+  background-color: var(--sheet-bg);
+  border-color: var(--sheet-line);
+  color: var(--sheet-muted);
+}
