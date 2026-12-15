@@ -428,7 +428,11 @@ test("pagesToStore: an unchanged default is stored as no pages", () => {
   again in a new width.
 - [ ] **Step 2: `LayoutBox`.** The section's content is `inert`. On top: a strip with the title that drags
   (`setPointerCapture`, `touch-action: none` on the strip and corner only, so a tablet can still
-  scroll), "Přesunout na stránku…" (select, when there are more pages) and "Skrýt". Bottom right: the resize corner.
+  scroll), "Přesunout na stránku…" (select, when there are more pages) and "Skrýt".
+  **Resizing:** a corner handle at the bottom right changes width and height together, in whole grid
+  cells: 2 to 12 columns wide, at least 2 rows high. The dashed outline shows the new size while
+  dragging; on release `onPlace(key, { w, h })` applies it through `placeSection`, so neighbours in the way move
+  down. A box is never drawn shorter than its content: rows still grow with their text.
   Pointer → cell uses `trackAt` on the grid's computed `grid-template-columns`/`-rows`. While dragging,
   the boxes stay put and a dashed outline shows the cell the box will take; `onPlace(key, rect)` is
   called once, on release. Esc or `pointercancel` drops the drag. Near the window's top or bottom edge (60 px) the page scrolls. The strip is focusable: arrows move by
