@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import Styles from "./Layout.module.css";
+import { pageTitle } from "./editPages.js";
 import { placeSection, samePlaces, stepSection, trackAt, COLUMNS, MIN_H, MIN_W } from "./arrange.js";
 
 const EDGE = 60; // px from the window's edge where dragging scrolls the page
@@ -182,7 +183,7 @@ export default function LayoutBox({ section, title, sections, pages, pageId, onS
             </option>
             {otherPages.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.title || p.id}
+                {pageTitle(p)}
               </option>
             ))}
           </select>

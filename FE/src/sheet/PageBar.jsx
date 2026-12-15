@@ -1,3 +1,4 @@
+import { pageTitle } from "./editPages.js";
 import Styles from "./Sheet.module.css";
 
 // Tabs for the pages; hidden when there is only one, except in layout mode (`always`).
@@ -16,7 +17,7 @@ export default function PageBar({ pages, current, marked, onOpen, always = false
           aria-current={p.id === current ? "page" : undefined}
           onClick={() => onOpen(p.id)}
         >
-          {p.title || p.id}
+          {pageTitle(p)}
           {marked.has(p.id) && <span className={Styles.dot} aria-label="DM change" />}
         </button>
       ))}

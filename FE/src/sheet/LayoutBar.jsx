@@ -7,12 +7,13 @@ import {
   hiddenSections,
   mergePages,
   movePage,
+  pageTitle,
   renamePage,
   showSection,
 } from "./editPages.js";
 
 function PageTitle({ page, onRename }) {
-  const [text, setText] = useState(page.title || "");
+  const [text, setText] = useState(pageTitle(page));
   return (
     <input
       aria-label="Název stránky"
@@ -20,7 +21,10 @@ function PageTitle({ page, onRename }) {
       value={text}
       maxLength={40}
       onChange={(e) => setText(e.target.value)}
-      onBlur={() => (text.trim() ? onRename(text) : setText(page.title || ""))}
+      onBlur={() => {
+        if (!text.trim()) setText(pageTitle(page));
+        else if (text !== pageTitle(page)) onRename(text);
+      }}
       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
     />
   );
@@ -50,7 +54,7 @@ export default function LayoutBar({ pages, page, onPages, onOpen, onReset, onDon
     <div className={Styles.bar} role="region" aria-label="Úprava rozložení">
       <div className={Styles.row}>
         <PageTitle
-          key={`${page.id}:${page.title}`}
+          key={`${page.id}:${pageTitle(page)}`}
           page={page}
           onRename={(title) => onPages(renamePage(pages, page.id, title))}
         />
@@ -109,7 +113,7 @@ export default function LayoutBar({ pages, page, onPages, onOpen, onReset, onDon
 
       {open === "delete" && canDeletePage(pages, page.id) && (
         <div className={Styles.row}>
-          <span>Smazat stránku „{page.title || page.id}“? Její části najdeš ve skrytých, hodnoty zůstanou.</span>
+          <span>Smazat stránku „{pageTitle(page)}“? Její části najdeš ve skrytých, hodnoty zůstanou.</span>
           <button
             type="button"
             onClick={() => {

@@ -3,6 +3,7 @@
 // `unreadable` keeps anything we couldn't read, so saving never throws it away.
 // Every change below is pure and returns the same state object when there is nothing to change.
 import { DEFAULT_LAYOUTS } from "./layouts/index.js";
+import { textOf } from "./values.js";
 
 export const HISTORY_MAX = 30;
 const NAME_MAX = 60;
@@ -48,7 +49,9 @@ export function readViews(raw) {
     const history = Array.isArray(v.history) ? v.history.filter(isObj) : [];
     const damaged = Array.isArray(v.history) ? v.history.filter((h) => !isObj(h)) : v.history;
     if (damaged !== undefined && damaged?.length !== 0) unreadable.push({ view: v.id, history: damaged });
-    return { ...v, history };
+    const name = textOf(v.name) || v.id;
+    if (v.name != null && typeof v.name === "object") unreadable.push({ view: v.id, name: v.name });
+    return { ...v, name, history };
   });
   const state = views.length
     ? { ...data, active: views.some((v) => v.id === data.active) ? data.active : views[0].id, views }
@@ -66,6 +69,9 @@ export const DEFAULT_VIEWS = {
 
 // How the looks are called in menus.
 export const LOOK_NAMES = { phb2014: "PHB 2014", phb2024: "PHB 2024", diary: "Deník" };
+
+export const lookName = (look) =>
+  typeof look !== "string" ? "?" : Object.hasOwn(LOOK_NAMES, look) ? LOOK_NAMES[look] : look;
 
 const findView = (state, id) => state.views.find((v) => v.id === id);
 const withView = (state, id, change) => ({
@@ -112,7 +118,7 @@ export function deleteView(state, id) {
 export function duplicateView(state, id, { name, look } = {}) {
   const view = findView(state, id);
   if (!view) return state;
-  const suffix = look && look !== view.look ? ` – ${LOOK_NAMES[look] || look}` : " (kopie)";
+  const suffix = look && look !== view.look ? ` – ${lookName(look)}` : " (kopie)";
   const copy = {
     ...view,
     id: freeId(state, id),

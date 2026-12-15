@@ -12,8 +12,8 @@ export async function saveViews({ char, raw, update, fetchFn = fetch, timeout = 
     for (let i = 0; i < TRIES; i++) {
       const before = readViews(stored);
       const after = update(before);
-      if (after === before) return { ok: true, raw: stored };
-      const value = JSON.stringify(after);
+      // nothing to change here, but another device may have changed it: the server checks
+      const value = after === before ? stored : JSON.stringify(after);
       const res = await fetchFn("/api/fields", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },

@@ -12,6 +12,7 @@ import {
   restoreVersion,
   saveArranged,
   HISTORY_MAX,
+  lookName,
 } from "./views.js";
 import { resolvePage } from "./pages.js";
 import { DEFAULT_LAYOUTS } from "./layouts/index.js";
@@ -206,4 +207,19 @@ test("two views with the same id both stay and change on their own", () => {
   const after = changeView(s, "a", { pages: P("new") }, NOW);
   assert.deepEqual(after.views[1], s.views[1]);
   assert.deepEqual(after.views[1].pages, P("mine"));
+});
+
+test("a view name that isn't text is replaced and kept aside", () => {
+  const raw = JSON.stringify({ active: "a", views: [view("a", { name: { x: 1 } }), view("b", { name: 7 }), { id: "c", look: "diary", base: "cards" }] });
+  const s = readViews(raw);
+  assert.deepEqual(s.views.map((v) => v.name), ["a", "7", "c"]);
+  assert.deepEqual(s.unreadable, [{ view: "a", name: { x: 1 } }]);
+  assert.deepEqual(readViews(JSON.stringify(s)), s);
+});
+
+test("lookName is always text", () => {
+  assert.equal(lookName("diary"), "Deník");
+  assert.equal(lookName("neon"), "neon");
+  assert.equal(lookName({ x: 1 }), "?");
+  assert.equal(lookName("constructor"), "constructor");
 });

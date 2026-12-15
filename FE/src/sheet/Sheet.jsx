@@ -14,7 +14,7 @@ import { useViews } from "./useViews.js";
 import { cleanPages, hideSection, listTitle, moveToPage, pagesToStore } from "./editPages.js";
 import { DEFAULT_LAYOUTS } from "./layouts/index.js";
 import { readingOrder, resolvePage, pagesForFields, unplacedFields } from "./pages.js";
-import { loadValues } from "./load.js";
+import { loadValues, mergeLoaded } from "./load.js";
 import OtherFields from "./OtherFields.jsx";
 import { calculate } from "./calculate.js";
 import Tools from "../dnd/Tools.jsx";
@@ -58,13 +58,16 @@ export default function Sheet() {
   const [target, setTarget] = useState(null); // where a dragged box would go
   const wide = useSyncExternalStore(onWideChange, isWide);
 
+  const viewsSaved = useRef(0); // how many times the views were saved from here
   // a failed load shows an error, never an empty (and saveable) sheet
   const load = useCallback(() => {
     let current = true;
+    const savesBefore = viewsSaved.current;
     loadValues(char).then((r) => {
       if (!current) return;
       setFailed(!r.ok);
-      if (r.ok) setValues(r.values);
+      const savedMeanwhile = viewsSaved.current !== savesBefore;
+      if (r.ok) setValues((shown) => mergeLoaded(shown, r.values, savedMeanwhile));
     });
     return () => {
       current = false;
@@ -72,7 +75,10 @@ export default function Sheet() {
   }, [char]);
   useEffect(load, [load]);
 
-  const onStored = useCallback((raw) => setValues((prev) => ({ ...prev, _layout: raw })), []);
+  const onStored = useCallback((raw) => {
+    viewsSaved.current += 1;
+    setValues((prev) => ({ ...prev, _layout: raw }));
+  }, []);
   const views = useViews(char, values?._layout, onStored);
   const saved = useMemo(() => {
     const shown = displayView(views.state);

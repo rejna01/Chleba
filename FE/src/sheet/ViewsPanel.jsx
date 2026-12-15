@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Styles from "./ViewsPanel.module.css";
 import {
   LOOK_NAMES,
+  lookName,
   openDefault,
   pickView,
   renameView,
@@ -34,7 +35,7 @@ function History({ view, change }) {
           <span className={Styles.grow}>
             {dateText(v.savedAt)}
             <small>
-              {LOOK_NAMES[v.look] || v.look} ·{" "}
+              {lookName(v.look)} ·{" "}
               {Array.isArray(v.pages) ? pagesText(v.pages.length) : "výchozí rozložení"}
             </small>
           </span>
@@ -58,10 +59,10 @@ function ViewRow({ view, active, last, change }) {
         {open === "rename" ? (
           <form
             className={Styles.row}
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              change((s) => renameView(s, view.id, name));
-              setOpen(null);
+              // a failed save keeps the form, so the typed name isn't lost
+              if (await change((s) => renameView(s, view.id, name))) setOpen(null);
             }}
           >
             <input
@@ -83,7 +84,7 @@ function ViewRow({ view, active, last, change }) {
           >
             {title}
             <small>
-              {LOOK_NAMES[view.look] || view.look}
+              {lookName(view.look)}
               {active ? " · otevřený" : ""}
             </small>
           </button>

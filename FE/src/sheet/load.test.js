@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadValues } from "./load.js";
+import { loadValues, mergeLoaded } from "./load.js";
 
 const fakeFetch = (res) => async () => {
   if (res instanceof Error) throw res;
@@ -18,4 +18,12 @@ test("loadValues reports a failed response instead of an empty sheet", async () 
 
 test("loadValues reports a network error", async () => {
   assert.deepEqual(await loadValues("Z", fakeFetch(new Error("offline"))), { ok: false });
+});
+
+test("a load that overlapped a save of the views keeps the saved ones", () => {
+  const shown = { hp: "5", _layout: "new" };
+  const loaded = { hp: "7", _layout: "old" };
+  assert.deepEqual(mergeLoaded(shown, loaded, true), { hp: "7", _layout: "new" });
+  assert.deepEqual(mergeLoaded(shown, loaded, false), loaded);
+  assert.deepEqual(mergeLoaded(null, loaded, true), loaded);
 });

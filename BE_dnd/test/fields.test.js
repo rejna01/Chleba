@@ -101,3 +101,13 @@ test("_layout is not broadcast", async (t) => {
   await put("feats", "Alert");
   assert.deepEqual(sent.map((e) => Object.keys(e.fields)), [["feats"]]);
 });
+
+test("_layout: sending what is already stored only checks it", async () => {
+  clearLayout();
+  const rows = () => db.prepare("SELECT value FROM fields WHERE entity_id='t1' AND field_name='_layout'").all();
+  assert.equal((await put("_layout", "", { expected: "" })).status, 200);
+  assert.equal(rows().length, 0);
+  await put("_layout", "B");
+  assert.equal((await put("_layout", "A", { expected: "A" })).status, 409);
+  assert.deepEqual(rows(), [{ value: "B" }]);
+});

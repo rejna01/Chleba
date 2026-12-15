@@ -2,6 +2,7 @@
 import { SECTIONS, SECTION_KEYS, sectionHolds } from "./sections/registry.js";
 import { DEFAULT_LAYOUTS } from "./layouts/index.js";
 import { validatePages } from "./pages.js";
+import { textOf } from "./values.js";
 import { tidySections, COLUMNS } from "./arrange.js";
 
 const PAGE_NAME_MAX = 40;
@@ -22,19 +23,27 @@ function freeId(pages) {
   return `page-${n}`;
 }
 
+// a title that isn't text can't be drawn
+function withTextTitle(item) {
+  if (item.title === undefined || typeof item.title === "string") return item;
+  const { title, ...rest } = item;
+  return textOf(title) ? { ...rest, title: textOf(title) } : rest;
+}
+
+export const pageTitle = (page) => textOf(page.title) || textOf(page.id) || "?";
+
 // What the sheet draws: known boxes once, all inside the grid, every page with its own id.
 export function cleanPages(pages) {
   const valid = validatePages(pages, SECTION_KEYS).pages;
   if (!valid.length) return [emptyPage("main", "Stránka 1")];
-  const seen = new Set();
+  // pages of other types stay untouched, so their ids are taken first
+  const seen = new Set(valid.filter((p) => !isSheet(p)).map((p) => p.id));
   return valid.map((p) => {
-    if (!isSheet(p)) {
-      seen.add(p.id);
-      return p;
-    }
+    if (!isSheet(p)) return p;
     const id = typeof p.id === "string" && p.id && !seen.has(p.id) ? p.id : freeId([...valid, ...[...seen].map((s) => ({ id: s }))]);
     seen.add(id);
-    return { ...p, id, sections: tidySections(p.sections, defaultSize) };
+    const sections = tidySections(p.sections.map(withTextTitle), defaultSize);
+    return { ...withTextTitle(p), id, sections };
   });
 }
 

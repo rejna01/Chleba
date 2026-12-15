@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { saveViews } from "./saveViews.js";
-import { readViews, openDefault } from "./views.js";
+import { readViews, openDefault, pickView } from "./views.js";
 
 const view = (id) => ({ id, name: id, look: "diary", base: "cards", pages: [], history: [] });
 const RAW_A = JSON.stringify({ active: "a", views: [view("a")] });
@@ -42,11 +42,22 @@ test("a character without saved views", async () => {
   assert.equal(server.requests, 1);
 });
 
-test("no change, no request", async () => {
+test("a choice that looks made already is checked with the server", async () => {
+  // here view a is open, but another device has opened b meanwhile
+  const server = fakeServer(RAW_AB);
+  const r = await saveViews({ char: "Z", raw: RAW_A, update: (s) => pickView(s, "a"), fetchFn: server.fetch });
+  assert.equal(r.ok, true);
+  assert.equal(readViews(server.stored).active, "a");
+  assert.equal(readViews(server.stored).views.length, 2);
+  assert.equal(r.raw, server.stored);
+});
+
+test("no change stores nothing new", async () => {
   const server = fakeServer(RAW_A);
   const r = await saveViews({ char: "Z", raw: RAW_A, update: (s) => s, fetchFn: server.fetch });
   assert.deepEqual(r, { ok: true, raw: RAW_A });
-  assert.equal(server.requests, 0);
+  assert.equal(server.stored, RAW_A);
+  assert.equal(server.requests, 1);
 });
 
 test("a server error or no connection is reported, not thrown", async () => {

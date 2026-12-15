@@ -13,6 +13,7 @@ import {
   deletePage,
   mergePages,
   pagesToStore,
+  pageTitle,
 } from "./editPages.js";
 import { unplacedFields } from "./pages.js";
 import { SECTION_KEYS } from "./sections/registry.js";
@@ -118,4 +119,31 @@ test("pagesToStore: an unchanged default is stored as no pages", () => {
   for (const base of Object.keys(DEFAULT_LAYOUTS))
     assert.equal(pagesToStore(base, cleanPages(DEFAULT_LAYOUTS[base].pages)), undefined);
   assert.ok(pagesToStore("phb2014", hideSection(phb(), "coins")));
+});
+
+test("titles that aren't text can't break the sheet", () => {
+  const [a, b, c] = cleanPages([
+    { id: "p", title: { x: 1 }, type: "sheet", sections: [{ key: "coins", title: ["x"] }] },
+    { id: "q", title: 5, type: "sheet", sections: [{ key: "feats", title: "Moje" }] },
+    { id: "n", title: { x: 1 }, type: "notes" },
+  ]);
+  assert.equal("title" in a, false);
+  assert.equal("title" in a.sections[0], false);
+  assert.equal(b.title, "5");
+  assert.equal(b.sections[0].title, "Moje");
+  assert.deepEqual([a, b, c].map(pageTitle), ["p", "5", "n"]);
+  assert.equal(pageTitle({ id: {}, title: null, type: "x" }), "?");
+});
+
+test("a sheet page sharing its id with another page type gets its own", () => {
+  const clash = { id: "p", type: "notes", text: "x" };
+  const pages = cleanPages([
+    { id: "p", type: "sheet", sections: [{ key: "coins" }] },
+    { id: "q", type: "sheet", sections: [{ key: "feats" }] },
+    clash,
+  ]);
+  assert.equal(new Set(pages.map((p) => p.id)).size, 3);
+  assert.equal(pages[2], clash);
+  assert.deepEqual(deletePage(pages, pages[0].id).map((p) => p.id), ["q", "p"]);
+  assert.deepEqual(keys(moveToPage(pages, "feats", pages[0].id)), ["coins", "feats"]);
 });

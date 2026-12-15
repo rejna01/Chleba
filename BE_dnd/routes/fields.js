@@ -87,6 +87,7 @@ router.put("/", (req, res) => {
     if (current !== (req.body.expected ?? "") && current !== value) {
       return res.status(409).json({ error: "Vzhledy se mezitím změnily", current });
     }
+    if (current === value) return res.json({ success: true });
   }
   // INSERT OR REPLACE
   db.prepare(
