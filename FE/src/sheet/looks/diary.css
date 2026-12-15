@@ -132,7 +132,7 @@
 }
 
 /* small windows that still show the grid: six ability cards side by side need the room */
-@media (min-width: 761px) and (max-width: 1050px) {
+@media (min-width: 761px) and (max-width: 1180px) {
   [data-look="diary"] .sheet-frame {
     padding: 9px 7px;
   }

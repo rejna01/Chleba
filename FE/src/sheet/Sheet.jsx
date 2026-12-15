@@ -142,7 +142,8 @@ export default function Sheet() {
     <div className="sheet-root" data-look={view.look}>
       <PageBar pages={view.pages} current={page?.id} marked={marked} onOpen={openPage} />
       {page && page.type === "sheet" ? (
-        <div className={Styles.page}>
+        // a new look means new fonts and padding: remount, so long texts measure their height again
+        <div key={view.look} className={Styles.page}>
           {page.sections.length === 0 && <div className={Styles.empty}>This page is empty.</div>}
           {readingOrder(page.sections).map((s) => {
             const def = SECTIONS[s.key];

@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { createPortal } from "react-dom";
 import Styles from "./ImageField.module.css";
 
 const checkIsWebKitApple = () => {
@@ -137,16 +138,19 @@ export default function ImageField({ field, charId, editable }) {
           />
         </div>
       )}
-      {showConfirm && (
-        <div className={Styles.modalBackdrop}>
-          <div className={Styles.modal}>
-            <p>Opravdu chceš smazat obrázek?</p>
+      {/* outside the sheet: a section's frame would clip the dialog */}
+      {showConfirm &&
+        createPortal(
+          <div className={Styles.modalBackdrop}>
+            <div className={Styles.modal}>
+              <p>Opravdu chceš smazat obrázek?</p>
 
-            <button onClick={handleDelete}>Ano</button>
-            <button onClick={() => setShowConfirm(false)}>Zrušit</button>
-          </div>
-        </div>
-      )}
+              <button onClick={handleDelete}>Ano</button>
+              <button onClick={() => setShowConfirm(false)}>Zrušit</button>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

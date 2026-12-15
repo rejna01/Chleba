@@ -127,10 +127,6 @@
 .sheet-body {
   container-type: inline-size;
 }
-/* pictures open a full-screen "delete?" dialog, which a size container could trap in the box */
-.sheet-body:has(.sheet-portrait) {
-  container-type: normal;
-}
 .sheet-fill .sheet-body {
   justify-content: center;
 }
