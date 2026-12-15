@@ -6,6 +6,12 @@ const EDGE = 60; // px from the window's edge where dragging scrolls the page
 const ROW = 24; // height of an empty row
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
+// one drag at a time, also with more fingers on the screen
+const oneDrag = (() => {
+  let busy = false;
+  return { isBusy: () => busy, set: (on) => (busy = on) };
+})();
+
 const pageAt = (x, y) =>
   document
     .elementsFromPoint(x, y)
@@ -48,6 +54,7 @@ export default function LayoutBox({ section, title, sections, pages, pageId, onS
     const d = drag.current;
     drag.current = null;
     if (!d) return null;
+    oneDrag.set(false);
     clearInterval(d.timer);
     window.removeEventListener("keydown", d.onKey, true);
     onTarget(null);
@@ -56,10 +63,13 @@ export default function LayoutBox({ section, title, sections, pages, pageId, onS
   useEffect(
     () => () => {
       if (!drag.current) return;
+      oneDrag.set(false);
       clearInterval(drag.current.timer);
       window.removeEventListener("keydown", drag.current.onKey, true);
+      drag.current = null;
+      onTarget(null);
     },
-    [],
+    [onTarget],
   );
 
   const update = () => {
@@ -73,8 +83,8 @@ export default function LayoutBox({ section, title, sections, pages, pageId, onS
   };
 
   const start = (mode) => (e) => {
-    if (e.button !== 0 || e.target.closest("button, select")) return;
-    stop();
+    if (oneDrag.isBusy() || e.button !== 0 || e.target.closest("button, select")) return;
+    oneDrag.set(true);
     e.currentTarget.setPointerCapture(e.pointerId);
     const r = box.current.getBoundingClientRect();
     const onKey = (ev) => {
@@ -93,6 +103,7 @@ export default function LayoutBox({ section, title, sections, pages, pageId, onS
     window.addEventListener("keydown", onKey, true);
     drag.current = {
       mode,
+      pointer: e.pointerId,
       x: e.clientX,
       y: e.clientY,
       dx: e.clientX - (mode === "move" ? r.left : r.right),
@@ -104,7 +115,7 @@ export default function LayoutBox({ section, title, sections, pages, pageId, onS
   };
   const move = (e) => {
     const d = drag.current;
-    if (!d) return;
+    if (d?.pointer !== e.pointerId) return;
     // a click with a shaky hand is not a drag
     if (!d.moved && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 5) return;
     d.moved = true;
@@ -112,9 +123,11 @@ export default function LayoutBox({ section, title, sections, pages, pageId, onS
     d.y = e.clientY;
     update();
   };
-  const end = () => {
+  const end = (e) => {
+    if (drag.current?.pointer !== e.pointerId) return;
+    if (drag.current.moved) update(); // the other boxes may have changed since the last move
     const d = stop();
-    if (!d?.moved) return;
+    if (!d.moved) return;
     if (d.page) {
       if (d.page !== pageId) onMoveToPage(d.page);
     } else if (!samePlaces(d.result, sections)) onSections(d.result);
@@ -123,7 +136,8 @@ export default function LayoutBox({ section, title, sections, pages, pageId, onS
     onPointerDown: start(mode),
     onPointerMove: move,
     onPointerUp: end,
-    onPointerCancel: stop,
+    onPointerCancel: (e) => drag.current?.pointer === e.pointerId && stop(),
+    onLostPointerCapture: (e) => drag.current?.pointer === e.pointerId && stop(),
   });
 
   const onKeyDown = (e) => {

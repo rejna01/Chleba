@@ -90,7 +90,7 @@ test("other fields are saved without a comparison", async () => {
 
 test("_layout may be large", async () => {
   clearLayout();
-  assert.equal((await put("_layout", "x".repeat(600_000))).status, 200);
+  assert.equal((await put("_layout", "x".repeat(6_000_000))).status, 200);
 });
 
 test("_layout is not broadcast", async (t) => {

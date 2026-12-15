@@ -142,7 +142,8 @@ export default function Sheet() {
   };
 
   const setPages = (pages) => setDraft((d) => ({ ...d, pages }));
-  const startLayout = () =>
+  const startLayout = () => {
+    setTarget(null);
     setDraft({
       view: views.state.views.find((v) => v.id === saved.id),
       look: saved.look,
@@ -150,6 +151,7 @@ export default function Sheet() {
       start: saved.pages,
       pages: saved.pages,
     });
+  };
   const finishLayout = async () => {
     if (changed) {
       setSaving(true);
@@ -212,7 +214,8 @@ export default function Sheet() {
         </div>
       )}
       {draft ? (
-        <div className={LayoutStyles.top}>
+        // nothing can be changed while saving: it would be lost when layout mode closes
+        <div className={LayoutStyles.top} inert={saving}>
           <LayoutBar
             pages={view.pages}
             page={page}
@@ -235,6 +238,7 @@ export default function Sheet() {
           key={view.look}
           className={Styles.page}
           data-grid
+          inert={saving}
           style={draft ? { gridTemplateRows: `repeat(${rowCount}, minmax(1.5rem, auto))` } : undefined}
         >
           {page.sections.length === 0 && <div className={Styles.empty}>This page is empty.</div>}

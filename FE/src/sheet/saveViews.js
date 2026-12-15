@@ -4,8 +4,9 @@
 import { readViews } from "./views.js";
 
 const TRIES = 5;
+const TIMEOUT_MS = 15000;
 
-export async function saveViews({ char, raw, update, fetchFn = fetch }) {
+export async function saveViews({ char, raw, update, fetchFn = fetch, timeout = TIMEOUT_MS }) {
   let stored = raw ?? "";
   try {
     for (let i = 0; i < TRIES; i++) {
@@ -17,6 +18,7 @@ export async function saveViews({ char, raw, update, fetchFn = fetch }) {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: char, nameOfField: "_layout", value, expected: stored }),
+        signal: AbortSignal.timeout(timeout),
       });
       if (res.ok) return { ok: true, raw: value };
       if (res.status !== 409) return { ok: false };

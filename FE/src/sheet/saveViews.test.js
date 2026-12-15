@@ -69,3 +69,12 @@ test("gives up after 5 refusals", async () => {
   assert.deepEqual(r, { ok: false });
   assert.equal(requests, 5);
 });
+
+test("a server that never answers is reported as a failure", { timeout: 2000 }, async () => {
+  const hanging = (url, { signal }) =>
+    new Promise((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason)));
+  const alive = setTimeout(() => {}, 1500); // AbortSignal.timeout alone doesn't keep node running
+  const r = await saveViews({ char: "Z", raw: RAW_A, update: (s) => openDefault(s, "cards"), fetchFn: hanging, timeout: 30 });
+  clearTimeout(alive);
+  assert.deepEqual(r, { ok: false });
+});

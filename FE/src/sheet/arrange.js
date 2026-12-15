@@ -58,6 +58,7 @@ export function placeSection(sections, key, rect) {
 }
 
 export const samePlaces = (a, b) =>
+  a.length === b.length &&
   a.every((s, i) => s.x === b[i].x && s.y === b[i].y && s.w === b[i].w && s.h === b[i].h);
 
 // One step with the arrow keys. A step down goes on until the order changes: a single row

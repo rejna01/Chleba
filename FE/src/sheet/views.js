@@ -16,6 +16,18 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isView = (v) => isObj(v) && typeof v.id === "string" && v.id !== "";
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+// A repeated id gets a free one, so changing one view never changes another.
+function withOwnIds(views) {
+  const all = new Set(views.map((v) => v.id));
+  const seen = new Set();
+  return views.map((v) => {
+    let id = v.id;
+    for (let n = 2; seen.has(id) || (id !== v.id && all.has(id)); n++) id = `${v.id}-${n}`;
+    seen.add(id);
+    return id === v.id ? v : { ...v, id };
+  });
+}
+
 export function readViews(raw) {
   if (raw == null || raw === "" || raw === "null") return defaultState();
   let data;
@@ -32,9 +44,12 @@ export function readViews(raw) {
     ...(data.views === undefined || Array.isArray(data.views) ? [] : [data.views]),
     ...stored.filter((v) => !isView(v)),
   ];
-  const views = stored
-    .filter(isView)
-    .map((v) => ({ ...v, history: Array.isArray(v.history) ? v.history.filter(isObj) : [] }));
+  const views = withOwnIds(stored.filter(isView)).map((v) => {
+    const history = Array.isArray(v.history) ? v.history.filter(isObj) : [];
+    const damaged = Array.isArray(v.history) ? v.history.filter((h) => !isObj(h)) : v.history;
+    if (damaged !== undefined && damaged?.length !== 0) unreadable.push({ view: v.id, history: damaged });
+    return { ...v, history };
+  });
   const state = views.length
     ? { ...data, active: views.some((v) => v.id === data.active) ? data.active : views[0].id, views }
     : { ...data, ...defaultState() };

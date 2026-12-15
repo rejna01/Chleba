@@ -103,7 +103,7 @@ export default function LayoutBar({ pages, page, onPages, onOpen, onReset, onDon
           Zrušit změny
         </button>
         <button type="button" className={Styles.main} disabled={saving} onClick={onDone}>
-          Hotovo
+          {saving ? "Ukládám…" : "Hotovo"}
         </button>
       </div>
 

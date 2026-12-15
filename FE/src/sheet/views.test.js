@@ -189,3 +189,21 @@ test("a change to a view that doesn't exist changes nothing", () => {
   assert.equal(duplicateView(s, "x"), s);
   assert.equal(deleteView(s, "x"), s);
 });
+
+test("readViews keeps a damaged history", () => {
+  const raw = JSON.stringify({ active: "a", views: [view("a", { history: "oops" }), view("b", { history: [7, { savedAt: NOW }] })] });
+  const s = readViews(raw);
+  assert.deepEqual(s.views.map((v) => v.history), [[], [{ savedAt: NOW }]]);
+  assert.deepEqual(s.unreadable, [{ view: "a", history: "oops" }, { view: "b", history: [7] }]);
+  assert.deepEqual(readViews(JSON.stringify(s)), s);
+});
+
+test("two views with the same id both stay and change on their own", () => {
+  const raw = JSON.stringify({ active: "a", views: [view("a"), view("a", { pages: P("mine") }), view("a-2")] });
+  const s = readViews(raw);
+  assert.equal(new Set(s.views.map((v) => v.id)).size, 3);
+  assert.equal(s.views[2].id, "a-2"); // an id of its own stays
+  const after = changeView(s, "a", { pages: P("new") }, NOW);
+  assert.deepEqual(after.views[1], s.views[1]);
+  assert.deepEqual(after.views[1].pages, P("mine"));
+});
