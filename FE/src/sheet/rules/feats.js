@@ -48,10 +48,9 @@ function levelOf(values, className) {
   return only;
 }
 
-function hasFeat(name, values, list) {
-  const wanted = key(name);
-  return list.some((f) => key(f.name) === wanted) || key(textOf(values)).includes(wanted);
-}
+export const hasSameName = (name, list) => list.some((f) => key(f.name) === key(name));
+
+const hasFeat = (name, values, list) => hasSameName(name, list) || key(textOf(values)).includes(key(name));
 
 const tooLow = (has, needed) => has !== null && has < needed;
 

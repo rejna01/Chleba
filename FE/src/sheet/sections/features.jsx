@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Frame from "../ui/Frame.jsx";
+import Note from "../ui/Note.jsx";
 import Entries from "../rules/Entries.jsx";
 import RulesState from "../rules/RulesState.jsx";
 import { useRules } from "../rules/useRules.js";
@@ -7,40 +8,6 @@ import { useClassDetails } from "../rules/useClassDetails.js";
 import { tickedBooks } from "../rules/books.js";
 import { currentClasses } from "../rules/classes.js";
 import { featureLevels, needsSubclass } from "../rules/features.js";
-
-// What the player picked or wants to remember; saved when they leave the field or it goes away.
-function Note({ label, value, editable, onSave }) {
-  const [draft, setDraft] = useState(null);
-  const unsaved = useRef(null);
-  const change = (text) => {
-    setDraft(text);
-    unsaved.current = text === null || text === value ? null : () => onSave(text);
-  };
-  useEffect(
-    () => () => {
-      const save = unsaved.current;
-      save?.();
-    },
-    [],
-  );
-  if (!editable) return value ? <p className="sheet-feature-note">{value}</p> : null;
-  const text = draft ?? value;
-  return (
-    <label className="sheet-feature-note">
-      <span className="sheet-label">Co sis vybral / poznámka</span>
-      <textarea
-        rows={text.split("\n").length}
-        aria-label={`Poznámka: ${label}`}
-        value={text}
-        onChange={(e) => change(e.target.value)}
-        onBlur={() => {
-          unsaved.current?.();
-          change(null);
-        }}
-      />
-    </label>
-  );
-}
 
 function Feature({ item, note, bookName, editable, onNote }) {
   const [open, setOpen] = useState(false);
@@ -55,7 +22,7 @@ function Feature({ item, note, bookName, editable, onNote }) {
       {open && (
         <>
           <Entries entries={item.entries} />
-          <Note label={item.name} value={note} editable={editable} onSave={onNote} />
+          <Note title="Co sis vybral / poznámka" label={item.name} value={note} editable={editable} onSave={onNote} />
         </>
       )}
     </details>

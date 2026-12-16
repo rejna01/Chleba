@@ -74,7 +74,10 @@
       "title": "Automatic",
       "type": "sheet",
       "columns": 12,
-      "sections": [{ "key": "classFeaturesAuto", "x": 0, "y": 0, "w": 12, "h": 20 }]
+      "sections": [
+        { "key": "classFeaturesAuto", "x": 0, "y": 0, "w": 8, "h": 20 },
+        { "key": "featsAuto", "x": 8, "y": 0, "w": 4, "h": 20 }
+      ]
     }
   ]
 }

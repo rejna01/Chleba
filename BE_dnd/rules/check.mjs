@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { featureLevels } from "../../FE/src/sheet/rules/features.js";
+import { needsText } from "../../FE/src/sheet/rules/feats.js";
 import { blockOf } from "../../FE/src/sheet/rules/text.js";
 
 const { rulesDir } = createRequire(import.meta.url)("./dir.js");
@@ -53,7 +54,22 @@ for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json"))) {
     }
   }
 }
+const { feats } = JSON.parse(fs.readFileSync(path.join(rulesDir(), "index.json"), "utf8"));
+const texts = JSON.parse(fs.readFileSync(path.join(rulesDir(), "feats.json"), "utf8"));
+const raw = JSON.parse(fs.readFileSync(path.join(rulesDir(), "raw", "feats.json"), "utf8")).feat;
+const CATEGORIES = new Set([null, "General", "Origin", "Epic Boon", "Dragonmark", "Dark Gift", "Fighting Style"]);
+for (const f of feats) {
+  const where = `${f.name} ${f.source}`;
+  const text = texts[`${f.name}|${f.source}`];
+  if (!text?.length) problem(`no text: ${where}`, where);
+  checkRaw(text, where);
+  checkShown((text || []).map(blockOf), where);
+  if (!CATEGORIES.has(f.category)) problem(`unknown category ${f.category}`, where);
+  if (/Special|undefined|\{@|\[object/.test(needsText(f))) problem(`prerequisite "${needsText(f)}"`, where);
+  const gains = raw.find((r) => r.name === f.name && r.source === f.source).ability?.some((a) => !a.hidden);
+  if (Boolean(gains) !== (text?.[0]?.name === "Ability Score Increase")) problem(`ability increase: ${where}`, where);
+}
 console.log(`largest answer: ${Math.round(longest.kb)} kB (${longest.where})`);
 for (const [what, where] of problems) console.log(`- ${what}  (${where})`);
-console.log(`${classes} classes, ${subclasses} subclasses: ${problems.size ? `${problems.size} problems` : "OK"}`);
+console.log(`${classes} classes, ${subclasses} subclasses, ${feats.length} feats: ${problems.size ? `${problems.size} problems` : "OK"}`);
 process.exitCode = problems.size ? 1 : 0;

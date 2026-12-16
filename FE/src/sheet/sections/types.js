@@ -20,4 +20,5 @@ export const SECTION_TYPES = [
   "allies",
   "spellLevel",
   "features",
+  "feats",
 ];

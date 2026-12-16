@@ -5,14 +5,14 @@ const ABILITIES = { str: "Strength", dex: "Dexterity", con: "Constitution", int:
 
 const category = (code) => (code ? CATEGORIES[code.split(":")[0]] || code : null);
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const title = (s) => s.replace(/(^|[\s(-])([a-z])(?!f\b)/g, (_, before, c) => before + c.toUpperCase());
+const title = (s) => s.replace(/(^|[\s(-])(?!(?:of|the)\b)([a-z])/g, (_, before, c) => before + c.toUpperCase());
 const plain = (s) => String(s).replace(/\{@\w+ ([^|{}]+)[^{}]*\}/g, "$1");
 const any = (list, words) => list.map(words).join(" or ");
 
 function proficiency(p) {
   const weapon = p.weapon || p.weaponGroup;
   if (weapon) return `${capital(weapon)} weapons`;
-  if (p.armor) return `${capital(p.armor)} armor`;
+  if (p.armor) return p.armor === "shield" ? "Shield" : `${capital(p.armor)} armor`;
   return any([].concat(p.tool || Object.values(p)[0]), (t) => title(String(t)));
 }
 

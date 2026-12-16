@@ -52,6 +52,8 @@ test("each kind of prerequisite has words", () => {
   for (const kind of ["spellcasting", "spellcasting2020", "spellcastingFeature"]) assert.equal(words({ [kind]: true }), "Spellcasting", kind);
   assert.equal(words({ proficiency: [{ weapon: "martial" }] }), "Martial weapons");
   assert.equal(words({ proficiency: [{ weaponGroup: "martial" }, { armor: "medium" }] }), "Martial weapons or Medium armor");
+  assert.equal(words({ proficiency: [{ armor: "shield" }] }), "Shield");
+  assert.equal(words({ feat: ["sign of the moon|x"] }), "Sign of the Moon");
   assert.equal(words({ proficiency: [{ tool: ["painter's supplies"] }] }), "Painter's Supplies");
   assert.equal(words({ background: [{ name: "Rune Carver", displayEntry: "{@background Rune Carver|BGG}" }] }), "Rune Carver background");
   assert.equal(words({ campaign: ["Dragonlance"] }), "Dragonlance campaign");

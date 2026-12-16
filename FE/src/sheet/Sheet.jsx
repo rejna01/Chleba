@@ -17,10 +17,12 @@ import { DEFAULT_LAYOUTS } from "./layouts/index.js";
 import { lastFieldPage, readingOrder, resolvePage, pagesForFields, unplacedFields } from "./pages.js";
 import { loadValues, mergeLoaded } from "./load.js";
 import { COLUMNS } from "./arrange.js";
+import { useFeats } from "./rules/useFeats.js";
 import { useNotes } from "./rules/useNotes.js";
 import { useRules } from "./rules/useRules.js";
 import BooksPanel from "./rules/BooksPanel.jsx";
 import ClassPanel from "./rules/ClassPanel.jsx";
+import FeatPanel from "./rules/FeatPanel.jsx";
 import OtherFields from "./OtherFields.jsx";
 import { calculate } from "./calculate.js";
 import { classSaves, withClassSplit } from "./classLevel.js";
@@ -60,8 +62,9 @@ export default function Sheet() {
   const [entity, setEntity] = useState(null);
   const [viewsOpen, setViewsOpen] = useState(false);
   const [classOpen, setClassOpen] = useState(false);
-  const [booksOpen, setBooksOpen] = useState(false); // may be open over the class window
-  const rules = useRules(classOpen || booksOpen);
+  const [featOpen, setFeatOpen] = useState(false);
+  const [booksOpen, setBooksOpen] = useState(false); // may be open over another window
+  const rules = useRules(classOpen || featOpen || booksOpen);
   // layout mode: { view (as stored), look, base, start, pages }; saved only by "Hotovo"
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -69,7 +72,7 @@ export default function Sheet() {
   const [target, setTarget] = useState(null); // where a dragged box would go
   const wide = useSyncExternalStore(onWideChange, isWide);
 
-  const savedHere = useRef({ _layout: 0, _choices: 0 }); // how many times, see mergeLoaded
+  const savedHere = useRef({ _layout: 0, _choices: 0, _feats: 0 }); // how many times, see mergeLoaded
   // a failed load shows an error, never an empty (and saveable) sheet
   const load = useCallback(() => {
     let current = true;
@@ -92,7 +95,9 @@ export default function Sheet() {
   };
   const onViewsStored = useCallback((raw) => storedHere("_layout", raw), []);
   const onNotesStored = useCallback((raw) => storedHere("_choices", raw), []);
+  const onFeatsStored = useCallback((raw) => storedHere("_feats", raw), []);
   const notes = useNotes(char, values?._choices, onNotesStored);
+  const feats = useFeats(char, values?._feats, onFeatsStored);
   const views = useViews(char, values?._layout, onViewsStored);
   const saved = useMemo(() => {
     const shown = displayView(views.state);
@@ -269,6 +274,9 @@ export default function Sheet() {
     notes: notes.notes,
     onNote: notes.save,
     onPickClass: draft ? undefined : () => setClassOpen(true),
+    feats: feats.feats,
+    onFeat: feats,
+    onAddFeat: draft ? undefined : () => setFeatOpen(true),
   };
 
   return (
@@ -285,6 +293,14 @@ export default function Sheet() {
         <div role="alert" className={Styles.alert}>
           {notes.error}{" "}
           <button type="button" aria-label="Zavřít" onClick={notes.clearError}>
+            ✕
+          </button>
+        </div>
+      )}
+      {feats.error && (
+        <div role="alert" className={Styles.alert}>
+          {feats.error}{" "}
+          <button type="button" aria-label="Zavřít" onClick={feats.clearError}>
             ✕
           </button>
         </div>
@@ -416,6 +432,17 @@ export default function Sheet() {
           onStore={onStore}
           onBooks={() => setBooksOpen(true)}
           onClose={() => setClassOpen(false)}
+        />
+      )}
+      {featOpen && (
+        <FeatPanel
+          rules={rules}
+          values={values}
+          feats={feats.feats}
+          error={feats.error}
+          onAdd={feats.add}
+          onBooks={() => setBooksOpen(true)}
+          onClose={() => setFeatOpen(false)}
         />
       )}
       {booksOpen && (

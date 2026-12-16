@@ -489,3 +489,25 @@
   font: inherit;
   resize: vertical;
 }
+
+/* ---- Feats List ---- */
+.sheet-feat-needs {
+  display: block;
+}
+.sheet-feat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 8px;
+}
+.sheet-feat-level > input {
+  width: 48px;
+  margin-left: 6px;
+  padding: 2px 4px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}

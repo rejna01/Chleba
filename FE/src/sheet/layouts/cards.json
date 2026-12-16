@@ -44,7 +44,8 @@
       "type": "sheet",
       "columns": 12,
       "sections": [
-        { "key": "classFeaturesAuto", "x": 0, "y": 0, "w": 12, "h": 14 },
+        { "key": "classFeaturesAuto", "x": 0, "y": 0, "w": 8, "h": 14 },
+        { "key": "featsAuto", "x": 8, "y": 0, "w": 4, "h": 14 },
         { "key": "classFeatures", "x": 0, "y": 14, "w": 6, "h": 14 },
         { "key": "features2014", "x": 6, "y": 14, "w": 6, "h": 14 },
         { "key": "speciesTraits", "x": 0, "y": 28, "w": 4, "h": 10 },

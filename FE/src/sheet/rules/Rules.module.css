@@ -45,3 +45,42 @@
   border-left: 3px solid var(--sheet-accent);
   overflow-wrap: anywhere;
 }
+.search {
+  margin: 12px 0 8px;
+}
+.list .feat {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 4px;
+}
+.feat > details {
+  flex: 1;
+  min-width: 0;
+}
+.feat summary {
+  cursor: pointer;
+}
+.feat .warning {
+  color: var(--sheet-ink);
+  font-weight: 700;
+}
+.choice label {
+  display: block;
+  margin-bottom: 8px;
+}
+.choice label input,
+.choice label textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+.choice textarea {
+  padding: 5px 10px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
