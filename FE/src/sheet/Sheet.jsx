@@ -23,11 +23,15 @@ import { newId } from "./rules/newId.js";
 import { currentClasses } from "./rules/classes.js";
 import { useAutomatic } from "./rules/useAutomatic.js";
 import { useChanges } from "./rules/useChanges.js";
+import { useCompanions } from "./rules/useCompanions.js";
+import { editCompanion, removeCompanion } from "./rules/companionList.js";
 import { useFeats } from "./rules/useFeats.js";
 import { useNotes } from "./rules/useNotes.js";
 import { useRules } from "./rules/useRules.js";
 import BooksPanel from "./rules/BooksPanel.jsx";
 import ClassPanel from "./rules/ClassPanel.jsx";
+import CompanionEditPanel from "./rules/CompanionEditPanel.jsx";
+import CompanionPanel from "./rules/CompanionPanel.jsx";
 import CounterPanel from "./rules/CounterPanel.jsx";
 import FeatPanel from "./rules/FeatPanel.jsx";
 import LevelUpPanel from "./rules/LevelUpPanel.jsx";
@@ -81,9 +85,11 @@ export default function Sheet() {
   const [classOpen, setClassOpen] = useState(false);
   const [featOpen, setFeatOpen] = useState(false);
   const [levelUpOpen, setLevelUpOpen] = useState(false);
+  const [companionOpen, setCompanionOpen] = useState(false);
+  const [companion, setCompanion] = useState(null); // the companion being changed: { companion, ac, hp }
   const [counter, setCounter] = useState(null); // the resource being changed, {} for a new one
   const [booksOpen, setBooksOpen] = useState(false); // may be open over another window
-  const rules = useRules(classOpen || featOpen || booksOpen || levelUpOpen);
+  const rules = useRules(classOpen || featOpen || companionOpen || booksOpen || levelUpOpen);
   // layout mode: { view (as stored), look, base, start, pages }; saved only by "Hotovo"
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -117,8 +123,10 @@ export default function Sheet() {
   const onFeatsStored = useCallback((raw) => storedHere("_feats", raw), []);
   const onUsedStored = useCallback((raw) => storedHere("_used", raw), []);
   const onCountersStored = useCallback((raw) => storedHere("_counters", raw), []);
+  const onCompanionsStored = useCallback((raw) => storedHere("_companions", raw), []);
   const notes = useNotes(char, values?._choices, onNotesStored);
   const feats = useFeats(char, values?._feats, onFeatsStored);
+  const companions = useCompanions(char, values?._companions, onCompanionsStored);
   const used = useChanges({
     char,
     field: "_used",
@@ -323,6 +331,7 @@ export default function Sheet() {
   };
   const sectionProps = {
     values: withClassSplit(values),
+    rawValues: values,
     editable,
     onSave: saveField,
     flash,
@@ -337,6 +346,10 @@ export default function Sheet() {
     feats: feats.feats,
     onFeat: feats,
     onAddFeat: draft ? undefined : () => setFeatOpen(true),
+    companions: companions.companions,
+    onCompanion: companions,
+    onAddCompanion: draft ? undefined : () => setCompanionOpen(true),
+    onEditCompanion: draft ? undefined : setCompanion,
     slots: automatic.slots,
     offers: !draft,
     onFill,
@@ -346,7 +359,7 @@ export default function Sheet() {
     onShow: (r) => counters.save(correct(r.id, correctionOf(r))),
   };
 
-  const alerts = [views, notes, feats, used, counters].filter((a) => a.error);
+  const alerts = [views, notes, feats, companions, used, counters].filter((a) => a.error);
 
   return (
     <div className="sheet-root" data-look={view.look}>
@@ -496,6 +509,25 @@ export default function Sheet() {
           onAdd={feats.add}
           onBooks={() => setBooksOpen(true)}
           onClose={() => setFeatOpen(false)}
+        />
+      )}
+      {companionOpen && (
+        <CompanionPanel
+          rules={rules}
+          values={values}
+          companions={companions.companions}
+          error={companions.error}
+          onAdd={companions.add}
+          onBooks={() => setBooksOpen(true)}
+          onClose={() => setCompanionOpen(false)}
+        />
+      )}
+      {companion && (
+        <CompanionEditPanel
+          {...companion}
+          onSave={(part) => companions.save(editCompanion(companion.companion.id, part))}
+          onRemove={() => companions.save(removeCompanion(companion.companion.id))}
+          onClose={() => setCompanion(null)}
         />
       )}
       {levelUpOpen && (

@@ -214,6 +214,7 @@ Object.assign(SECTIONS, SECTIONS_2014);
 SECTIONS.classFeaturesAuto = { type: "features", title: "Features by Level", fields: [], props: {} };
 SECTIONS.featsAuto = { type: "feats", title: "Feats List", fields: [], props: {} };
 SECTIONS.resourcesAuto = { type: "resources", title: "Resources", fields: [], props: {} };
+SECTIONS.companionsAuto = { type: "companions", title: "Companions", fields: [], props: {} };
 
 // ---- Cards sections: blocks that hold both editions' fields ----
 Object.assign(SECTIONS, {

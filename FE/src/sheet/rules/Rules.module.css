@@ -165,3 +165,20 @@
   padding-top: 12px;
   border-top: 1px solid var(--sheet-line);
 }
+.list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pick {
+  max-width: 130px;
+}
+.pick option {
+  color: initial;
+  background: initial;
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+  gap: 0 8px;
+}

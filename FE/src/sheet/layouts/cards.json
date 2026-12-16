@@ -36,7 +36,8 @@
         { "key": "spellcastingCards", "x": 0, "y": 8, "w": 4, "h": 6 },
         { "key": "spellSlots", "x": 4, "y": 8, "w": 8, "h": 6 },
         { "key": "resourcesAuto", "x": 0, "y": 14, "w": 12, "h": 6 },
-        { "key": "spells", "x": 0, "y": 20, "w": 12, "h": 30 }
+        { "key": "companionsAuto", "x": 0, "y": 20, "w": 12, "h": 14 },
+        { "key": "spells", "x": 0, "y": 34, "w": 12, "h": 30 }
       ]
     },
     {

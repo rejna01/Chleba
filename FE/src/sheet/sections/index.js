@@ -16,6 +16,7 @@ import { CheckListSection, SpellLevelSection } from "./lists.jsx";
 import { FeaturesSection } from "./features.jsx";
 import { FeatsSection } from "./feats.jsx";
 import { ResourcesSection } from "./resources.jsx";
+import { CompanionsSection } from "./companions.jsx";
 import { SpellSlotsSection, SpellsSection } from "./spells.jsx";
 
 export const SECTION_COMPONENTS = {
@@ -41,6 +42,7 @@ export const SECTION_COMPONENTS = {
   features: FeaturesSection,
   feats: FeatsSection,
   resources: ResourcesSection,
+  companions: CompanionsSection,
 };
 
 if (import.meta.env?.DEV) {

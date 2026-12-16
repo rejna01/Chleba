@@ -126,3 +126,12 @@ test("every look shows the resources once", () => {
     assert.deepEqual(on.map((p) => p.title), [name === "cards" ? "Combat" : "Automatic"], name);
   }
 });
+
+test("every look shows the companions once", () => {
+  for (const [name, layout] of Object.entries(DEFAULT_LAYOUTS)) {
+    const on = layout.pages.flatMap((p) => p.sections.filter((s) => s.key === "companionsAuto").map(({ x, y, w, h }) => [p.title, x, y, w, h]));
+    assert.deepEqual(on, [name === "cards" ? ["Combat", 0, 20, 12, 14] : ["Automatic", 0, 28, 12, 16]], name);
+  }
+  const combat = DEFAULT_LAYOUTS.cards.pages.find((p) => p.title === "Combat");
+  assert.equal(combat.sections.find((s) => s.key === "spells").y, 34);
+});
