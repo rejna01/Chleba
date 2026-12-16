@@ -5,7 +5,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { prepareIndex } = require("../rules/prepare");
-const { fetchRules } = require("../rules/fetch");
+const { fetchRules, savedIn } = require("../rules/fetch");
 
 const ranger = (source, edition, level) => ({
   name: "Ranger",
@@ -31,7 +31,7 @@ const CLASS_FILES = [
     ],
   },
 ];
-const FEATS = { feat: [{ name: "Alert", source: "XPHB" }, { name: "Odd", source: "PSK" }] };
+const FEATS = { feat: [{ name: "Alert", source: "XPHB", entries: ["You wake."] }, { name: "Odd", source: "PSK" }] };
 const BOOKS = {
   book: [
     { id: "PHB", source: "PHB", name: "Handbook (2014)", published: "2014-08-19" },
@@ -102,6 +102,10 @@ test("fetchRules saves the raw files and the index", async () => {
   const ranger = JSON.parse(fs.readFileSync(path.join(dir, "class", "ranger-xphb.json"), "utf8"));
   assert.equal(ranger.name, "Ranger");
   assert.equal(ranger.subclasses[0].name, "Drakewarden");
+  assert.deepEqual(index.feats.map((f) => f.name), ["Alert", "Odd"]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "feats.json"), "utf8")), { "Alert|XPHB": ["You wake."], "Odd|PSK": [] });
+  // the same again from the files already here, without a download
+  assert.deepEqual(await fetchRules({ dir, get: savedIn(dir) }), index);
   fs.rmSync(dir, { recursive: true });
 });
 

@@ -126,3 +126,10 @@ test("a note from another device isn't overwritten", async () => {
   assert.equal((await late.json()).current, '{"a":"1"}');
   assert.equal((await put("_choices", '{"a":"1","b":"2"}', { expected: '{"a":"1"}' })).status, 200);
 });
+
+test("a feat added on another device isn't overwritten", async () => {
+  assert.equal((await put("_feats", "[1]", { expected: "" })).status, 200);
+  const late = await put("_feats", "[2]", { expected: "" });
+  assert.equal(late.status, 409);
+  assert.equal((await late.json()).current, "[1]");
+});

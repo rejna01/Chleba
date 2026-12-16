@@ -5,6 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const { prepareIndex } = require("./prepare");
 const { prepareClasses } = require("./features");
+const { prepareFeats } = require("./feats");
 const { rulesDir } = require("./dir");
 
 const COMMIT = "01b77a4f43acd1de2822250d1046f1a4d83334ec";
@@ -16,6 +17,9 @@ async function download(file) {
   if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
   return res.text();
 }
+
+// instead of a download: the files an earlier one left in `raw`
+const savedIn = (dir) => async (file) => fs.readFileSync(path.join(dir, "raw", file), "utf8");
 
 // written aside and renamed, so a reader never sees half a file
 function replaceFile(target, data) {
@@ -46,6 +50,7 @@ async function fetchRules({ dir = rulesDir(), get = download } = {}) {
 
   const classFiles = classNames.map((n) => data[`class/${n}`]);
   const details = prepareClasses({ classFiles, optionalFeatures: data["optionalfeatures.json"] });
+  const feats = prepareFeats(data["feats.json"].feat || []);
   const index = {
     commit: COMMIT,
     ...prepareIndex({
@@ -54,20 +59,23 @@ async function fetchRules({ dir = rulesDir(), get = download } = {}) {
       books: data["books.json"],
       adventures: data["adventures.json"],
     }),
+    feats: feats.list,
   };
   fs.mkdirSync(path.join(dir, "class"), { recursive: true });
   for (const [file, detail] of details) replaceFile(path.join(dir, "class", file), detail);
+  replaceFile(path.join(dir, "feats.json"), feats.texts);
   replaceFile(path.join(dir, "index.json"), index);
   return index;
 }
 
 if (require.main === module) {
-  fetchRules().then(
+  // --local: prepare again from the last download, after a change of the code
+  fetchRules(process.argv.includes("--local") ? { get: savedIn(rulesDir()) } : {}).then(
     (index) => {
       const size = fs.statSync(path.join(rulesDir(), "index.json")).size;
       const subs = index.classes.reduce((n, c) => n + c.subclasses.length, 0);
       console.log(`${rulesDir()}: index ${Math.round(size / 1024)} kB`);
-      console.log(`${index.classes.length} classes, ${subs} subclasses, ${index.books.length} books`);
+      console.log(`${index.classes.length} classes, ${subs} subclasses, ${index.feats.length} feats, ${index.books.length} books`);
     },
     (err) => {
       console.error("Rules data not updated:", err.message);
@@ -76,4 +84,4 @@ if (require.main === module) {
   );
 }
 
-module.exports = { fetchRules };
+module.exports = { fetchRules, savedIn };

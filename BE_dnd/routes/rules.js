@@ -37,4 +37,19 @@ router.get("/class", async (req, res) => {
   res.set("Cache-Control", "no-cache").json({ ...rest, subclass });
 });
 
+// One feat with its text.
+router.get("/feat", async (req, res) => {
+  const { name, source } = req.query;
+  let texts;
+  try {
+    texts = JSON.parse(await fs.promises.readFile(path.join(rulesDir(), "feats.json"), "utf8"));
+  } catch (err) {
+    if (err.code !== "ENOENT") throw err;
+    return res.status(404).json(NO_DATA);
+  }
+  const id = typeof name === "string" && typeof source === "string" ? `${name}|${source}` : "";
+  if (!Object.hasOwn(texts, id)) return res.status(404).json({ error: "Feat není v datech" });
+  res.set("Cache-Control", "no-cache").json({ name, source, entries: texts[id] });
+});
+
 module.exports = router;

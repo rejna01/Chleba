@@ -83,3 +83,34 @@ test("a class that isn't in the data", async () => {
     assert.deepEqual(await res.json(), { error: "Povolání není v datech" });
   }
 });
+
+const getFeat = (query) => fetch(`${app.url}/api/rules/feat?${new URLSearchParams(query)}`);
+
+test("an index without feats: the feat request says the data isn't there", async () => {
+  const res = await getFeat({ name: "Quick", source: "XPHB" });
+  assert.equal(res.status, 404);
+  assert.deepEqual(await res.json(), { error: "Data pravidel nejsou nahraná" });
+});
+
+test("one feat, from its own book", async () => {
+  const texts = { "Quick|XPHB": ["You run."], "Quick|PHB": ["You ran."] };
+  fs.writeFileSync(path.join(dir, "feats.json"), JSON.stringify(texts));
+  const res = await getFeat({ name: "Quick", source: "XPHB" });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), "no-cache");
+  assert.deepEqual(await res.json(), { name: "Quick", source: "XPHB", entries: ["You run."] });
+  assert.deepEqual((await (await getFeat({ name: "Quick", source: "PHB" })).json()).entries, ["You ran."]);
+});
+
+test("a feat that isn't in the data", async () => {
+  for (const query of [
+    { name: "Slow", source: "XPHB" },
+    { name: "__proto__", source: "" },
+    [["name", "Quick"], ["name", "Slow"], ["source", "XPHB"]],
+    {},
+  ]) {
+    const res = await getFeat(query);
+    assert.equal(res.status, 404, JSON.stringify(query));
+    assert.deepEqual(await res.json(), { error: "Feat není v datech" });
+  }
+});
