@@ -83,3 +83,10 @@ test("toDoc survives broken hidden fields", () => {
   assert.deepEqual(S.inv, []);
   assert.equal(S.cls, "?");
 });
+
+test("the DM sees the sheet's own subclass field when the class text has none", () => {
+  const sub = (f) => toDoc(f).sum.sub;
+  assert.equal(sub({ classAndLevel: "Ranger 7", subclass: " Hollow Warden " }), "Hollow Warden");
+  assert.equal(sub({ classAndLevel: "Ranger 7 (Hunter)", subclass: "Hollow Warden" }), "Hunter");
+  assert.equal(sub({ classAndLevel: "Ranger 7" }), "");
+});

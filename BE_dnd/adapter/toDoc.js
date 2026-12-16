@@ -73,11 +73,12 @@ function spells(f) {
 
 function buildS(f) {
   const { cls, sub, lvl } = parseClassAndLevel(f.classAndLevel, f.level);
+  const subclass = sub || str(f.subclass).trim();
   const conc = json(f._conc, {});
   const S = {
     nm: str(f.characterName),
     cls,
-    sub,
+    sub: subclass,
     lvl: String(lvl),
     spc: str(f.race),
     pb: parseInt(f.proeficiencyBonus, 10) || 2,
