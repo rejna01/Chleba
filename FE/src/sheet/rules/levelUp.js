@@ -7,14 +7,12 @@ import { numberIn } from "../values.js";
 import { tickedBooks } from "./books.js";
 import { classText, currentClasses, pickSaves } from "./classes.js";
 import { addFeat, readFeats } from "./featList.js";
-import { featureLevels, readChoices, withNotes } from "./features.js";
+import { BOON, featureLevels, isIncrease, readChoices, withNotes } from "./features.js";
 import { hpExtras, hpGain } from "./hitPoints.js";
 import { raise, raiseHitDice } from "./raise.js";
 import { resourcesOf } from "./resources.js";
 import { offer, slotTotals } from "./slots.js";
 
-const INCREASE = "Ability Score Improvement";
-const BOON = "Epic Boon";
 const MOST_SCORE = 20;
 
 const str = (v) => String(v ?? "").trim();
@@ -64,7 +62,7 @@ export function nextPicks(picks, { at, newClass, sub, subSource }) {
 // subclass picked in the window; `increase` is the feature the choice belongs to.
 export function choicesAt(detail, pick) {
   if (!known(detail)) return { subclass: false, increase: null, boon: false };
-  const gives = detail.features.find((f) => f.level === pick.level && (f.name === INCREASE || f.name === BOON));
+  const gives = detail.features.find((f) => f.level === pick.level && isIncrease(f));
   return {
     subclass: !pick.sub && Boolean(detail.subclassLevel) && pick.level >= detail.subclassLevel,
     increase: gives ? `${detail.name}:${gives.level}:${gives.name}` : null,

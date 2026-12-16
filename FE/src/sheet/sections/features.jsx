@@ -9,7 +9,7 @@ import { tickedBooks } from "../rules/books.js";
 import { currentClasses } from "../rules/classes.js";
 import { featureLevels, needsSubclass } from "../rules/features.js";
 
-function Feature({ item, note, bookName, editable, onNote }) {
+function Feature({ item, note, chosen, bookName, editable, onNote }) {
   const [open, setOpen] = useState(false);
   const marks = [item.optional && "volitelné", item.book && bookName(item.book)].filter(Boolean).join(" · ");
   return (
@@ -17,7 +17,7 @@ function Feature({ item, note, bookName, editable, onNote }) {
       <summary>
         <span>{item.name}</span>
         {marks && <small>{marks}</small>}
-        {note ? !open && <em>{note}</em> : item.choose && editable && <small className="sheet-feature-pick">vyber</small>}
+        {note ? !open && <em>{note}</em> : item.choose && !chosen && editable && <small className="sheet-feature-pick">vyber</small>}
       </summary>
       {open && (
         <>
@@ -64,6 +64,7 @@ function ClassFeatures({ p, pick, detail, heading, ahead, index }) {
                   key={item.id}
                   item={item}
                   note={p.notes[item.id] || ""}
+                  chosen={item.increase && p.feats.some((f) => f.level === l.level)}
                   bookName={bookName}
                   editable={p.editable}
                   onNote={(text) => p.onNote(item.id, text)}

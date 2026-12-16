@@ -1,6 +1,11 @@
 // Which features of a picked class show, and the player's notes to them (the hidden field
 // `_choices`). Notes are kept by class, level and feature, so they come back when a level does.
 
+// higher scores or a feat, see the Level up window
+const INCREASE = "Ability Score Improvement";
+export const BOON = "Epic Boon";
+export const isIncrease = (f) => f.name === INCREASE || f.name === BOON;
+
 const itemsOf = (cls, features) =>
   features.map((f) => ({
     level: f.level,
@@ -8,7 +13,8 @@ const itemsOf = (cls, features) =>
     name: f.name,
     book: f.extra ? f.source : null,
     optional: Boolean(f.optional),
-    choose: Boolean(f.choose),
+    choose: Boolean(f.choose) || isIncrease(f),
+    ...(isIncrease(f) && { increase: true }),
     entries: f.entries,
   }));
 

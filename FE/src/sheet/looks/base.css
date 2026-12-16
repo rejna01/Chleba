@@ -292,6 +292,14 @@
   align-items: flex-start;
   gap: 4px;
 }
+.sheet-add:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sheet-with-button > .sheet-add {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .sheet-with-button > .sheet-labelled {
   flex: 1;
   min-width: 0;

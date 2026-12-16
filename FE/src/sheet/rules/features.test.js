@@ -68,3 +68,9 @@ test("subclass features have the subclass in their id", () => {
   const ids = featureLevels(twice, pick(3), null).find((l) => l.level === 3).items.map((i) => i.id);
   assert.deepEqual(ids, ["Ranger:3:Gift", "Ranger:3:Gift (Drakewarden)"]);
 });
+
+test("higher scores and an Epic Boon are choices", () => {
+  const detail = { name: "A", features: ["Ability Score Improvement", "Epic Boon", "Other"].map((name) => ({ name, level: 4, entries: [] })), subclass: null };
+  const [{ items }] = featureLevels(detail, { level: 4 }, null);
+  assert.deepEqual(items.map((i) => [i.choose, Boolean(i.increase)]), [[true, true], [true, true], [false, false]]);
+});

@@ -17,8 +17,10 @@ import { DEFAULT_LAYOUTS } from "./layouts/index.js";
 import { lastFieldPage, readingOrder, resolvePage, pagesForFields, unplacedFields } from "./pages.js";
 import { loadValues, mergeLoaded } from "./load.js";
 import { COLUMNS } from "./arrange.js";
+import { saveMany } from "./saveMany.js";
 import { addCounter, correct, editCounter, removeCounter, setUsed } from "./rules/counters.js";
 import { newId } from "./rules/newId.js";
+import { currentClasses } from "./rules/classes.js";
 import { useAutomatic } from "./rules/useAutomatic.js";
 import { useChanges } from "./rules/useChanges.js";
 import { useFeats } from "./rules/useFeats.js";
@@ -28,6 +30,9 @@ import BooksPanel from "./rules/BooksPanel.jsx";
 import ClassPanel from "./rules/ClassPanel.jsx";
 import CounterPanel from "./rules/CounterPanel.jsx";
 import FeatPanel from "./rules/FeatPanel.jsx";
+import LevelUpPanel from "./rules/LevelUpPanel.jsx";
+import { canLevelUp } from "./rules/levelUp.js";
+import { lastLevelUp } from "./rules/levelUps.js";
 import OtherFields from "./OtherFields.jsx";
 import { calculate } from "./calculate.js";
 import { classSaves, withClassSplit } from "./classLevel.js";
@@ -71,9 +76,10 @@ export default function Sheet() {
   const [viewsOpen, setViewsOpen] = useState(false);
   const [classOpen, setClassOpen] = useState(false);
   const [featOpen, setFeatOpen] = useState(false);
+  const [levelUpOpen, setLevelUpOpen] = useState(false);
   const [counter, setCounter] = useState(null); // the resource being changed, {} for a new one
   const [booksOpen, setBooksOpen] = useState(false); // may be open over another window
-  const rules = useRules(classOpen || featOpen || booksOpen);
+  const rules = useRules(classOpen || featOpen || booksOpen || levelUpOpen);
   // layout mode: { view (as stored), look, base, start, pages }; saved only by "Hotovo"
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -201,6 +207,15 @@ export default function Sheet() {
     return stored;
   };
 
+  // several fields at once; after a conflict the sheet shows what the server has
+  const onStoreMany = async (changes) => {
+    const result = await saveMany({ char, changes });
+    const stored = result.ok ? Object.fromEntries(changes.map((c) => [c.nameOfField, c.value])) : result.current;
+    for (const id of Object.keys(stored || {})) if (id in savedHere.current) savedHere.current[id] += 1;
+    if (stored) setValues((prev) => ({ ...prev, ...stored }));
+    return result;
+  };
+
   // DM changes: set locally only (saving would write them back), flash them, mark other pages
   const onFields = useCallback(
     (changed) => {
@@ -313,6 +328,8 @@ export default function Sheet() {
     notes: notes.notes,
     onNote: notes.save,
     onPickClass: draft ? undefined : () => setClassOpen(true),
+    onLevelUp: draft ? undefined : () => setLevelUpOpen(true),
+    levelUpProblem: canLevelUp(values) || lastLevelUp(values) ? "" : currentClasses(values) ? "Level 20 je nejvyšší" : "Nejdřív vyber povolání",
     feats: feats.feats,
     onFeat: feats,
     onAddFeat: draft ? undefined : () => setFeatOpen(true),
@@ -475,6 +492,16 @@ export default function Sheet() {
           onAdd={feats.add}
           onBooks={() => setBooksOpen(true)}
           onClose={() => setFeatOpen(false)}
+        />
+      )}
+      {levelUpOpen && (
+        <LevelUpPanel
+          rules={rules}
+          values={values}
+          feats={feats.feats}
+          onSave={onStoreMany}
+          onBooks={() => setBooksOpen(true)}
+          onClose={() => setLevelUpOpen(false)}
         />
       )}
       {counter && (

@@ -101,3 +101,67 @@
   color: initial;
   background: initial;
 }
+.part {
+  margin: 12px 0 0;
+  padding: 8px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 8px;
+  min-width: 0;
+}
+.part legend {
+  padding: 0 4px;
+  font-weight: 700;
+}
+.part > summary,
+.gained > summary {
+  cursor: pointer;
+}
+.part select {
+  max-width: 100%;
+}
+.part option {
+  color: initial;
+  background: initial;
+}
+.roll {
+  width: 48px;
+}
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 8px;
+  padding: 6px 4px;
+  border-top: 1px solid var(--sheet-line);
+}
+.line > small {
+  width: 100%;
+}
+.line[data-off] .change {
+  color: var(--sheet-muted);
+}
+.change {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.change input {
+  width: 110px;
+  box-sizing: border-box;
+}
+.gained {
+  padding: 4px 0;
+}
+.undo {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sheet-line);
+}

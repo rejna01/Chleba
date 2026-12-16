@@ -33,3 +33,6 @@ export const bookContents = (book) =>
   ]
     .filter(Boolean)
     .join(", ");
+
+// "Player's Handbook (2024)" already says the edition
+export const origin = (book, edition) => (edition && !book.includes(edition) ? `${book} · ${edition}` : book);

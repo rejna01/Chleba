@@ -25,6 +25,13 @@ export function LabelledSection(p) {
                   Vybrat
                 </button>
               </div>
+            ) : id === "level" && p.onLevelUp && p.editable ? (
+              <div className="sheet-with-button">
+                <Labelled p={p} id={id} />
+                <button type="button" className="sheet-add" disabled={Boolean(p.levelUpProblem)} title={p.levelUpProblem || undefined} onClick={p.onLevelUp}>
+                  Level up
+                </button>
+              </div>
             ) : (
               <Labelled p={p} id={id} />
             )}
