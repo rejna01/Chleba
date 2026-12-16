@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { featureLevels, needsSubclass, readChoices, choiceSave } from "./features.js";
+import { featureLevels, needsSubclass, readChoices, withNotes } from "./features.js";
 
 const f = (name, level, more = {}) => ({ name, level, source: "PHB", entries: [name], ...more });
 const detail = {
@@ -47,24 +47,23 @@ test("needsSubclass from the level that gives one", () => {
   assert.equal(needsSubclass({ ...none, subclassLevel: null }, pick(10)), false);
 });
 
-test("notes stay when the level or the subclass changes", () => {
-  let values = {};
-  const save = (id, text) => (values = { ...values, _choices: choiceSave(values, id, text) });
-  save("Ranger:7:Wings", "red");
-  save("Ranger:2:Style", "Archery");
+test("notes stay when the level changes", () => {
+  let raw = "";
+  raw = withNotes(raw, { "Ranger:7:Wings (Drakewarden)": "red" });
+  raw = withNotes(raw, { "Ranger:2:Style": "Archery" });
   assert.ok(!shown(3).includes("Wings"));
-  assert.deepEqual(readChoices(values), { "Ranger:7:Wings": "red", "Ranger:2:Style": "Archery" });
-  save("Ranger:2:Style", "  ");
-  assert.deepEqual(readChoices(values), { "Ranger:7:Wings": "red" });
+  assert.deepEqual(readChoices({ _choices: raw }), { "Ranger:7:Wings (Drakewarden)": "red", "Ranger:2:Style": "Archery" });
+  assert.equal(withNotes(raw, { "Ranger:2:Style": "  " }), '{"Ranger:7:Wings (Drakewarden)":"red"}');
+  assert.equal(withNotes(raw, {}), raw);
 });
 
 test("damaged notes are no notes", () => {
   for (const raw of ["{oops", "[]", "5", "null", "", undefined]) assert.deepEqual(readChoices({ _choices: raw }), {}, raw);
   assert.deepEqual(readChoices({ _choices: '{"a":"x","b":5,"c":{"d":1}}' }), { a: "x" });
-  assert.equal(choiceSave({ _choices: "{oops" }, "a", "x"), '{"a":"x"}');
+  assert.equal(withNotes("{oops", { a: "x" }), '{"a":"x"}');
 });
 
-test("a subclass feature named like a class one has its own note", () => {
+test("subclass features have the subclass in their id", () => {
   const twice = { ...detail, features: [...detail.features, f("Gift", 3)] };
   const ids = featureLevels(twice, pick(3), null).find((l) => l.level === 3).items.map((i) => i.id);
   assert.deepEqual(ids, ["Ranger:3:Gift", "Ranger:3:Gift (Drakewarden)"]);

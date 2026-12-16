@@ -39,6 +39,7 @@ for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json"))) {
     const kb = JSON.stringify(detail).length / 1024;
     if (kb > longest.kb) Object.assign(longest, { kb, where });
     if (subclass && !subclass.features.length) problem(`no features`, where);
+    if (subclass?.features.some((f) => f.level < cls.subclassLevel)) problem(`a feature before the subclass: ${where}`, where);
     for (let level = 1; level <= 20; level++) {
       const items = featureLevels(detail, { level }, null).filter((l) => !l.ahead).flatMap((l) => l.items);
       if (!items.length && level > 1) problem(`nothing at level ${level}`, where);

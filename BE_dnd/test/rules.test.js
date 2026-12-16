@@ -76,6 +76,7 @@ test("a class that isn't in the data", async () => {
     { name: "ranger!", source: "xphb" }, // the same file name, another class
     [["name", "Ranger"], ["name", "Druid"], ["source", "XPHB"]],
     {},
+    { name: "x".repeat(300), source: "XPHB" },
   ]) {
     const res = await getClass(query);
     assert.equal(res.status, 404, JSON.stringify(query));

@@ -100,16 +100,18 @@ function prepareClasses({ classFiles, optionalFeatures }) {
   }
 
   // One line of a subclass. `intro`: the features its text only lists become lines of their own.
-  function subclassLines(text, intro) {
+  // They are never below its level: an old subclass of a 2024 class starts later than it says.
+  function subclassLines(text, intro, from = 0) {
     const ref = subclassRef(text);
-    const found = subclassFeatures.get(subclassKey(ref));
+    ref.level = Math.max(ref.level, from);
+    const found = subclassFeatures.get(subclassKey(subclassRef(text)));
     const entries = found ? withoutLevelNote(entriesOf(found)) : [];
     const isLine = (e) => intro && e?.type === "refSubclassFeature";
     const listed = entries.filter(isLine);
     const own = entries.filter((e) => !isLine(e));
     return [
       ...(own.length || !listed.length ? [feature(ref, found, own)] : []),
-      ...listed.flatMap((e) => subclassLines(e.subclassFeature, false)),
+      ...listed.flatMap((e) => subclassLines(e.subclassFeature, false, ref.level)),
     ];
   }
   const byLevel = (list) => list.sort((a, b) => a.level - b.level); // stable: the book's order stays
@@ -137,13 +139,15 @@ function prepareClasses({ classFiles, optionalFeatures }) {
       edition: EDITIONS[value(c, "edition")] || null,
       subclassLevel: gain ? classRef(gain.classFeature).level : null,
       features: byLevel(
-        refs
-          .filter((f) => !f.gainSubclassFeature)
-          .map((f) => {
-            const ref = classRef(f.classFeature || f);
-            const found = classFeatures.get(classKey(ref));
-            return feature(ref, found, found ? withoutLevelNote(entriesOf(found)) : []);
-          }),
+        refs.flatMap((f) => {
+          const ref = classRef(f.classFeature || f);
+          const found = classFeatures.get(classKey(ref));
+          const entries = found ? withoutLevelNote(entriesOf(found)) : [];
+          if (!f.gainSubclassFeature) return [feature(ref, found, entries)];
+          // only marks where subclass features go, but may hold rules, e.g. for oath spells
+          const rules = entries.findIndex((e) => typeof e !== "string");
+          return rules < 0 ? [] : [feature(ref, found, entries.slice(rules))];
+        }),
       ),
       subclasses: every("subclass").filter((s) => s.className === c.name && s.classSource === c.source).map(subclassDetail),
     });

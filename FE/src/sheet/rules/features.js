@@ -14,12 +14,14 @@ const itemsOf = (cls, features) =>
 
 // `ticked` is the set of books the character uses, or null when the book list isn't known.
 export function featureLevels(detail, pick, ticked) {
-  const own = itemsOf(detail.name, detail.features);
-  const taken = new Set(own.map((i) => i.id)); // "Channel Divinity" of a Paladin and of an oath
-  const fromSubclass = itemsOf(detail.name, detail.subclass?.features || []).map((i) =>
-    taken.has(i.id) ? { ...i, id: `${i.id} (${detail.subclass.name})` } : i,
-  );
-  const items = [...own.filter((i) => !i.book || !ticked || ticked.has(i.book)), ...fromSubclass];
+  const items = [
+    ...itemsOf(detail.name, detail.features).filter((i) => !i.book || !ticked || ticked.has(i.book)),
+    // subclasses share names ("Bonus Proficiencies"), also with their class ("Channel Divinity")
+    ...itemsOf(detail.name, detail.subclass?.features || []).map((i) => ({
+      ...i,
+      id: `${i.id} (${detail.subclass.name})`,
+    })),
+  ];
   const levels = new Map();
   for (const { level, ...item } of items) levels.set(level, [...(levels.get(level) || []), item]);
   return [...levels]
@@ -40,7 +42,9 @@ export function readChoices(values) {
   }
 }
 
-export function choiceSave(values, id, text) {
-  const { [id]: _old, ...others } = readChoices(values);
-  return JSON.stringify(text.trim() ? { ...others, [id]: text } : others);
+// The stored text with these notes ({ id: text }) written into it; an empty one is removed.
+export function withNotes(raw, notes) {
+  if (!Object.keys(notes).length) return raw;
+  const all = { ...readChoices({ _choices: raw }), ...notes };
+  return JSON.stringify(Object.fromEntries(Object.entries(all).filter(([, text]) => text.trim())));
 }

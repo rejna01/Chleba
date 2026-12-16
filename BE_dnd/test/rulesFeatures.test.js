@@ -106,6 +106,22 @@ test("an intro's features become their own lines", () => {
   assert.deepEqual(drake.features[1].entries, ["A gift."]); // "3rd-level … feature" is dropped
 });
 
+test("features of an intro moved to a later level move with it", () => {
+  const file = {
+    ...FILE,
+    subclassFeature: FILE.subclassFeature.map((f) => (f.name === "Drake Warden" ? { ...f, entries: ["A bond.", ref("Early", 1), ref("Wings", 7)] } : f)).concat(sf("Early", 1, ["Soon."])),
+  };
+  assert.deepEqual(names(sub(build(file).get("ranger-phb.json"), "Drake Warden").features), ["3 Drake Warden", "3 Early", "7 Wings", "7 Wings"]);
+});
+
+test("a subclass placeholder with rules of its own stays, without its opening words", () => {
+  const oath = cf("Archetype", 3, ["Choose one.", "It gives features.", { type: "entries", name: "Oath Spells", entries: ["Always ready."] }, "More."]);
+  const file = { ...FILE, classFeature: FILE.classFeature.map((f) => (f.name === "Archetype" ? oath : f)) };
+  const { features } = build(file).get("ranger-phb.json");
+  assert.deepEqual(names(features), ["1 Tracking", "1 Foe", "2 Style", "3 Archetype"]);
+  assert.deepEqual(features[3].entries, oath.entries.slice(2));
+});
+
 test("a listed feature keeps its own parts inside", () => {
   const file = {
     ...FILE,

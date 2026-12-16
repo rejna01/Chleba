@@ -1,5 +1,8 @@
 const express = require("express");
 const router = express.Router();
+
+// Fields holding many things in one text: saved only over the text the change was based on.
+const COMPARED = new Set(["_layout", "_choices"]);
 const path = require("path");
 const db = require("../db/db");
 const { hub } = require("../live/hub");
@@ -77,15 +80,15 @@ router.put("/", (req, res) => {
   if (!isNaN(value) && value !== "") {
     storedValue = Number(value); // uloží jako number
   }
-  // Saved views: `expected` is the stored text this change was based on. If another device
-  // stored something else meanwhile, refuse, so its views aren't lost; the sheet tries again.
-  if (nameOfField === "_layout") {
+  // `expected` is the stored text this change was based on. If another device stored something
+  // else meanwhile, refuse, so its views or notes aren't lost; the sheet tries again.
+  if (COMPARED.has(nameOfField)) {
     const row = db
       .prepare("SELECT value FROM fields WHERE entity_id = ? AND field_name = ?")
       .get(id, nameOfField);
     const current = row?.value ?? "";
     if (current !== (req.body.expected ?? "") && current !== value) {
-      return res.status(409).json({ error: "Vzhledy se mezitím změnily", current });
+      return res.status(409).json({ error: "Mezitím se to změnilo jinde", current });
     }
     if (current === value) return res.json({ success: true });
   }

@@ -86,6 +86,7 @@ export function blockOf(e) {
         ...(e.caption ? { name: plainText(e.caption) } : {}),
         head: (e.colLabels || []).map(plainText),
         rows: (e.rows || []).map((r) => (Array.isArray(r) ? r : r?.row || []).map(cell)),
+        ...(e.footnotes ? { notes: blocks(e.footnotes) } : {}),
       };
     case "inset":
     case "insetReadaloud":

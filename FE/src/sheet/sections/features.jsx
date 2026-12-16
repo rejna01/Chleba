@@ -6,23 +6,36 @@ import { useRules } from "../rules/useRules.js";
 import { useClassDetails } from "../rules/useClassDetails.js";
 import { tickedBooks } from "../rules/books.js";
 import { currentClasses } from "../rules/classes.js";
-import { choiceSave, featureLevels, needsSubclass, readChoices } from "../rules/features.js";
+import { featureLevels, needsSubclass } from "../rules/features.js";
 
-// What the player picked or wants to remember; saved when they leave the field.
+// What the player picked or wants to remember; saved when they leave the field or it goes away.
 function Note({ label, value, editable, onSave }) {
   const [draft, setDraft] = useState(null);
+  const unsaved = useRef(null);
+  const change = (text) => {
+    setDraft(text);
+    unsaved.current = text === null || text === value ? null : () => onSave(text);
+  };
+  useEffect(
+    () => () => {
+      const save = unsaved.current;
+      save?.();
+    },
+    [],
+  );
   if (!editable) return value ? <p className="sheet-feature-note">{value}</p> : null;
+  const text = draft ?? value;
   return (
     <label className="sheet-feature-note">
       <span className="sheet-label">Co sis vybral / poznámka</span>
       <textarea
-        rows={1}
+        rows={text.split("\n").length}
         aria-label={`Poznámka: ${label}`}
-        value={draft ?? value}
-        onChange={(e) => setDraft(e.target.value)}
+        value={text}
+        onChange={(e) => change(e.target.value)}
         onBlur={() => {
-          if (draft !== null && draft !== value) onSave(draft);
-          setDraft(null);
+          unsaved.current?.();
+          change(null);
         }}
       />
     </label>
@@ -63,7 +76,6 @@ function ClassFeatures({ p, pick, detail, heading, ahead, index }) {
         <p className="sheet-feature-info">{pick.name} není v datech pravidel.</p>
       </>
     );
-  const notes = readChoices(p.values);
   const levels = featureLevels(detail, pick, index && tickedBooks(p.values, index));
   const bookName = (code) => index?.books.find((b) => b.code === code)?.name || code;
   return (
@@ -84,10 +96,10 @@ function ClassFeatures({ p, pick, detail, heading, ahead, index }) {
                 <Feature
                   key={item.id}
                   item={item}
-                  note={notes[item.id] || ""}
+                  note={p.notes[item.id] || ""}
                   bookName={bookName}
                   editable={p.editable}
-                  onNote={(text) => p.onSave("_choices", choiceSave(p.values, item.id, text))}
+                  onNote={(text) => p.onNote(item.id, text)}
                 />
               ))}
             </div>

@@ -17,6 +17,7 @@ import { DEFAULT_LAYOUTS } from "./layouts/index.js";
 import { lastFieldPage, readingOrder, resolvePage, pagesForFields, unplacedFields } from "./pages.js";
 import { loadValues, mergeLoaded } from "./load.js";
 import { COLUMNS } from "./arrange.js";
+import { useNotes } from "./rules/useNotes.js";
 import { useRules } from "./rules/useRules.js";
 import BooksPanel from "./rules/BooksPanel.jsx";
 import ClassPanel from "./rules/ClassPanel.jsx";
@@ -68,15 +69,15 @@ export default function Sheet() {
   const [target, setTarget] = useState(null); // where a dragged box would go
   const wide = useSyncExternalStore(onWideChange, isWide);
 
-  const viewsSaved = useRef(0); // how many times the views were saved from here
+  const savedHere = useRef({ _layout: 0, _choices: 0 }); // how many times, see mergeLoaded
   // a failed load shows an error, never an empty (and saveable) sheet
   const load = useCallback(() => {
     let current = true;
-    const savesBefore = viewsSaved.current;
+    const before = { ...savedHere.current };
     loadValues(char).then((r) => {
       if (!current) return;
       setFailed(!r.ok);
-      const savedMeanwhile = viewsSaved.current !== savesBefore;
+      const savedMeanwhile = Object.keys(before).filter((id) => savedHere.current[id] !== before[id]);
       if (r.ok) setValues((shown) => mergeLoaded(shown, r.values, savedMeanwhile));
     });
     return () => {
@@ -85,11 +86,14 @@ export default function Sheet() {
   }, [char]);
   useEffect(load, [load]);
 
-  const onStored = useCallback((raw) => {
-    viewsSaved.current += 1;
-    setValues((prev) => ({ ...prev, _layout: raw }));
-  }, []);
-  const views = useViews(char, values?._layout, onStored);
+  const storedHere = (id, raw) => {
+    savedHere.current[id] += 1;
+    setValues((prev) => ({ ...prev, [id]: raw }));
+  };
+  const onViewsStored = useCallback((raw) => storedHere("_layout", raw), []);
+  const onNotesStored = useCallback((raw) => storedHere("_choices", raw), []);
+  const notes = useNotes(char, values?._choices, onNotesStored);
+  const views = useViews(char, values?._layout, onViewsStored);
   const saved = useMemo(() => {
     const shown = displayView(views.state);
     return { ...shown, pages: cleanPages(shown.pages) };
@@ -262,6 +266,8 @@ export default function Sheet() {
     charId: char,
     matchers: MATCHERS,
     onEntity: setEntity,
+    notes: notes.notes,
+    onNote: notes.save,
     onPickClass: draft ? undefined : () => setClassOpen(true),
   };
 
@@ -271,6 +277,14 @@ export default function Sheet() {
         <div role="alert" className={Styles.alert}>
           {views.error}{" "}
           <button type="button" aria-label="Zavřít" onClick={views.clearError}>
+            ✕
+          </button>
+        </div>
+      )}
+      {notes.error && (
+        <div role="alert" className={Styles.alert}>
+          {notes.error}{" "}
+          <button type="button" aria-label="Zavřít" onClick={notes.clearError}>
             ✕
           </button>
         </div>

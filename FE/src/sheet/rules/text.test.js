@@ -70,6 +70,11 @@ test("tables", () => {
   });
 });
 
+test("a table's footnotes follow it", () => {
+  const b = blockOf({ type: "table", rows: [["A*"]], footnotes: ["* {@i why}"] });
+  assert.deepEqual(b.notes, [{ kind: "text", parts: parseText("* {@i why}") }]);
+});
+
 test("save DC and attack lines", () => {
   assert.equal(
     blockOf({ type: "abilityDc", name: "Spell", attributes: ["wis"] }).parts[0].text,

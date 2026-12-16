@@ -1,6 +1,6 @@
-// A load that overlapped a save of the views may have read them before the save: keep ours.
-export const mergeLoaded = (shown, loaded, viewsSavedMeanwhile) =>
-  shown && viewsSavedMeanwhile ? { ...loaded, _layout: shown._layout } : loaded;
+// A load that overlapped a save of these fields may have read them before the save: keep ours.
+export const mergeLoaded = (shown, loaded, savedMeanwhile) =>
+  shown ? { ...loaded, ...Object.fromEntries(savedMeanwhile.map((id) => [id, shown[id]])) } : loaded;
 
 // Loads a character's values for the new sheet. A failed request is reported as such:
 // an empty sheet must never look like a loaded one (saving from it would overwrite data).

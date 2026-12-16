@@ -28,7 +28,7 @@ router.get("/class", async (req, res) => {
     try {
       found = JSON.parse(await fs.promises.readFile(path.join(dir, classFile(name, source)), "utf8"));
     } catch (err) {
-      if (err.code !== "ENOENT") throw err;
+      if (err.code !== "ENOENT" && err.code !== "ENAMETOOLONG") throw err;
     }
   }
   if (!found || found.name !== name || found.source !== source) return res.status(404).json({ error: "Povolání není v datech" });

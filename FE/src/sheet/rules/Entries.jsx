@@ -45,6 +45,9 @@ function Block({ block: b }) {
             ))}
           </tbody>
         </table>
+        {b.notes?.map((note, i) => (
+          <Block key={i} block={note} />
+        ))}
       </div>
     );
   const title = name(b) && <strong className={Styles.name}>{name(b)}</strong>;

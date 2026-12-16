@@ -23,7 +23,8 @@ test("loadValues reports a network error", async () => {
 test("a load that overlapped a save of the views keeps the saved ones", () => {
   const shown = { hp: "5", _layout: "new" };
   const loaded = { hp: "7", _layout: "old" };
-  assert.deepEqual(mergeLoaded(shown, loaded, true), { hp: "7", _layout: "new" });
-  assert.deepEqual(mergeLoaded(shown, loaded, false), loaded);
-  assert.deepEqual(mergeLoaded(null, loaded, true), loaded);
+  assert.deepEqual(mergeLoaded(shown, loaded, ["_layout"]), { hp: "7", _layout: "new" });
+  assert.deepEqual(mergeLoaded(shown, loaded, []), loaded);
+  assert.deepEqual(mergeLoaded(null, loaded, ["_layout"]), loaded);
+  assert.deepEqual(mergeLoaded({ _choices: "a" }, loaded, ["_choices"]), { ...loaded, _choices: "a" });
 });

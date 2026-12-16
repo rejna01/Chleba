@@ -94,7 +94,7 @@ different things don't overwrite each other.
 |---|---|
 | `_books` | codes of the ticked books, `["XPHB", "FTD", ...]`; missing = the default below |
 | `_classes` | `[{ name, source, sub, subSource, level }]` |
-| `_choices` | `{ "<class>:<level>:<feature>": "text" }`, e.g. a fighting style |
+| `_choices` | `{ "<class>:<level>:<feature>": "text" }`, e.g. a fighting style; a subclass feature ends with " (subclass)". Saved like `_layout`, over the text it was based on |
 | `_feats` | `[{ id, name, source, level, note }]`; no `source` = the player's own feat |
 | `_used` | `{ "<resource id>": number used }` |
 | `_counters` | `[{ id, name, max, rest }]`, the player's own counters |

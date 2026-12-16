@@ -118,3 +118,11 @@ test("_layout: sending what is already stored only checks it", async () => {
   assert.equal((await put("_layout", "A", { expected: "A" })).status, 409);
   assert.deepEqual(rows(), [{ value: "B" }]);
 });
+
+test("a note from another device isn't overwritten", async () => {
+  assert.equal((await put("_choices", '{"a":"1"}', { expected: "" })).status, 200);
+  const late = await put("_choices", '{"b":"2"}', { expected: "" });
+  assert.equal(late.status, 409);
+  assert.equal((await late.json()).current, '{"a":"1"}');
+  assert.equal((await put("_choices", '{"a":"1","b":"2"}', { expected: '{"a":"1"}' })).status, 200);
+});
