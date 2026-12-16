@@ -69,3 +69,10 @@ export const fitChars = (value) => Math.max(2, String(value ?? "").trim().length
 
 // Text to show for a stored name or title; "" for anything that isn't text or a number.
 export const textOf = (v) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
+
+// null when it isn't clear which number is meant: "3 (16)"; a signed one is the modifier: "16 (+3)"
+export const numberIn = (text, max) => {
+  if (String(text ?? "").match(/(?<![+\-−\d])\d+/g)?.length !== 1) return null;
+  const n = Number(/^\s*(\d{1,2})(?!\d)/.exec(text ?? "")?.[1]);
+  return n >= 1 && n <= max ? n : null;
+};

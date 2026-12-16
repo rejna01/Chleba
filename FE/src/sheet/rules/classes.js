@@ -4,6 +4,7 @@
 
 import { splitClass } from "../classLevel.js";
 import { tickedBooks } from "./books.js";
+import { numberIn } from "../values.js";
 
 export const MAX_LEVEL = 20;
 
@@ -52,6 +53,20 @@ export function currentClasses(values) {
     return { ...c, level: w.level ?? c.level };
   });
   return now.every(Boolean) ? now : null;
+}
+
+// The character's level, or their level in one class; null when it can't be told for sure.
+export function characterLevel(values, className) {
+  const picked = currentClasses(values);
+  const classes = picked || readClassText(values.classAndLevel) || [];
+  const only = numberIn(values.level, 20); // the level box, when the class text has no number
+  const levels = classes
+    .filter((c) => !className || c.name.toLowerCase() === className.toLowerCase())
+    .map((c) => c.level ?? (classes.length === 1 ? only : null));
+  if (levels.includes(null)) return null;
+  if (levels.length) return levels.reduce((a, b) => a + b, 0);
+  if (className) return picked ? 0 : null;
+  return only;
 }
 
 export const matches = (name, search) => plain(name).includes(plain(search));

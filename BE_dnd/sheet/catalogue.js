@@ -4,9 +4,10 @@ const CATALOGUE = require("../../shared/sheetCatalogue.json");
 const ids = new Set(CATALOGUE.fields.map((f) => f.id));
 const patterns = CATALOGUE.patterns.map((p) => new RegExp(p.pattern));
 
-// Hidden fields the sheet itself keeps: saved views, ticked books, picked classes, notes to features, feats.
+// Hidden fields the sheet itself keeps: saved views, ticked books, picked classes, notes to features, feats,
+// used amounts, own counters.
 // Other "_" names (the DM's data) stay server-only.
-const SHEET_DATA = new Set(["_layout", "_books", "_classes", "_choices", "_feats"]);
+const SHEET_DATA = new Set(["_layout", "_books", "_classes", "_choices", "_feats", "_used", "_counters"]);
 
 function isAllowedField(name) {
   if (typeof name !== "string") return false;

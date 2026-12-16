@@ -133,3 +133,12 @@ test("a feat added on another device isn't overwritten", async () => {
   assert.equal(late.status, 409);
   assert.equal((await late.json()).current, "[1]");
 });
+
+test("uses and counters changed on another device aren't overwritten", async () => {
+  for (const field of ["_used", "_counters"]) {
+    assert.equal((await put(field, "1", { expected: "" })).status, 200);
+    const late = await put(field, "2", { expected: "" });
+    assert.equal(late.status, 409, field);
+    assert.equal((await late.json()).current, "1");
+  }
+});

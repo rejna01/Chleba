@@ -3,8 +3,9 @@
 
 import { ABILITIES } from "../abilities.js";
 import { tickedBooks } from "./books.js";
-import { currentClasses, matches, readClassText } from "./classes.js";
+import { characterLevel, currentClasses, matches } from "./classes.js";
 import { readChoices } from "./features.js";
+import { numberIn } from "../values.js";
 
 const TEXTS = ["featuresAndTraits", "additionalFeaturesAndTraits", "feats"];
 const LEVEL_UP = "ability score improvement"; // a feat in the 2024 data, but a class feature in texts
@@ -31,27 +32,6 @@ export function needsText(feat) {
   return [...all[0].slice(0, shared), rest].join(", ");
 }
 
-// null when it isn't clear which number is meant: "3 (16)"; a signed one is the modifier: "16 (+3)"
-const numberIn = (text, max) => {
-  if (String(text ?? "").match(/(?<![+\-−\d])\d+/g)?.length !== 1) return null;
-  const n = Number(/^\s*(\d{1,2})(?!\d)/.exec(text ?? "")?.[1]);
-  return n >= 1 && n <= max ? n : null;
-};
-
-// The character's level, or their level in one class; null when it can't be told for sure.
-function levelOf(values, className) {
-  const picked = currentClasses(values);
-  const classes = picked || readClassText(values.classAndLevel) || [];
-  const only = numberIn(values.level, 20); // the level box, when the class text has no number
-  const levels = classes
-    .filter((c) => !className || c.name.toLowerCase() === className.toLowerCase())
-    .map((c) => c.level ?? (classes.length === 1 ? only : null));
-  if (levels.includes(null)) return null;
-  if (levels.length) return levels.reduce((a, b) => a + b, 0);
-  if (className) return picked ? 0 : null;
-  return only;
-}
-
 export const hasSameName = (name, list) => list.some((f) => key(f.name) === key(name));
 
 // an own "Strike of the Giants (Fire Strike)" is that feat too
@@ -63,7 +43,7 @@ const tooLow = (has, needed) => has !== null && has < needed;
 function certainlyUnmet(need, values, list) {
   const scoreTooLow = ([id, score]) => tooLow(numberIn(values[ABILITIES.find((a) => a.id.startsWith(id))?.id], 30), score);
   return (
-    (need.level && tooLow(levelOf(values, need.className), need.level)) ||
+    (need.level && tooLow(characterLevel(values, need.className), need.level)) ||
     need.abilities?.every((option) => Object.entries(option).some(scoreTooLow)) ||
     need.feats?.every((name) => !hasFeat(name, values, list))
   );
