@@ -14,7 +14,7 @@ import { useViews } from "./useViews.js";
 import { useFittingRows, GAP, ROW } from "./useFittingRows.js";
 import { cleanPages, hideSection, listTitle, moveToPage, pagesToStore } from "./editPages.js";
 import { DEFAULT_LAYOUTS } from "./layouts/index.js";
-import { readingOrder, resolvePage, pagesForFields, unplacedFields } from "./pages.js";
+import { lastFieldPage, readingOrder, resolvePage, pagesForFields, unplacedFields } from "./pages.js";
 import { loadValues, mergeLoaded } from "./load.js";
 import { COLUMNS } from "./arrange.js";
 import { useRules } from "./rules/useRules.js";
@@ -247,10 +247,8 @@ export default function Sheet() {
         )}
       </div>
     );
-  const sheetPages = view.pages.filter((p) => p.type === "sheet");
-  const isLastSheetPage = page && sheetPages.length && sheetPages[sheetPages.length - 1].id === page.id;
   const rowCount = page?.type === "sheet" ? Math.max(1, ...page.sections.map((s) => s.y + s.h)) : 1;
-  const others = isLastSheetPage ? unplacedFields(values, view.pages) : [];
+  const others = page && lastFieldPage(view.pages)?.id === page.id ? unplacedFields(values, view.pages) : [];
 
   const saveField = (id, value) => {
     const isClass = id === "classAndLevel" || id === "level";

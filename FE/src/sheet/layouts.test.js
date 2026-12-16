@@ -105,3 +105,10 @@ test("every look's header has class and level as two fields", () => {
     assert.equal(props.labels.classAndLevel, "Class", key);
   }
 });
+
+test("every look shows the features by level once", () => {
+  for (const [name, layout] of Object.entries(DEFAULT_LAYOUTS)) {
+    const on = layout.pages.filter((p) => p.sections.some((s) => s.key === "classFeaturesAuto")).map((p) => p.title);
+    assert.deepEqual(on, [name === "cards" ? "Features" : "Automatic"], name);
+  }
+});

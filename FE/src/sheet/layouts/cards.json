@@ -44,18 +44,19 @@
       "type": "sheet",
       "columns": 12,
       "sections": [
-        { "key": "classFeatures", "x": 0, "y": 0, "w": 6, "h": 14 },
-        { "key": "features2014", "x": 6, "y": 0, "w": 6, "h": 14 },
-        { "key": "speciesTraits", "x": 0, "y": 14, "w": 4, "h": 10 },
-        { "key": "feats", "x": 4, "y": 14, "w": 4, "h": 10 },
-        { "key": "additionalFeatures2014", "x": 8, "y": 14, "w": 4, "h": 10 },
-        { "key": "training", "x": 0, "y": 24, "w": 4, "h": 10 },
-        { "key": "proficiencies2014", "x": 4, "y": 24, "w": 4, "h": 10 },
-        { "key": "languages", "x": 8, "y": 24, "w": 4, "h": 10 },
-        { "key": "personalityTraits2014", "x": 0, "y": 34, "w": 3, "h": 6 },
-        { "key": "ideals2014", "x": 3, "y": 34, "w": 3, "h": 6 },
-        { "key": "bonds2014", "x": 6, "y": 34, "w": 3, "h": 6 },
-        { "key": "flaws2014", "x": 9, "y": 34, "w": 3, "h": 6 }
+        { "key": "classFeaturesAuto", "x": 0, "y": 0, "w": 12, "h": 14 },
+        { "key": "classFeatures", "x": 0, "y": 14, "w": 6, "h": 14 },
+        { "key": "features2014", "x": 6, "y": 14, "w": 6, "h": 14 },
+        { "key": "speciesTraits", "x": 0, "y": 28, "w": 4, "h": 10 },
+        { "key": "feats", "x": 4, "y": 28, "w": 4, "h": 10 },
+        { "key": "additionalFeatures2014", "x": 8, "y": 28, "w": 4, "h": 10 },
+        { "key": "training", "x": 0, "y": 38, "w": 4, "h": 10 },
+        { "key": "proficiencies2014", "x": 4, "y": 38, "w": 4, "h": 10 },
+        { "key": "languages", "x": 8, "y": 38, "w": 4, "h": 10 },
+        { "key": "personalityTraits2014", "x": 0, "y": 48, "w": 3, "h": 6 },
+        { "key": "ideals2014", "x": 3, "y": 48, "w": 3, "h": 6 },
+        { "key": "bonds2014", "x": 6, "y": 48, "w": 3, "h": 6 },
+        { "key": "flaws2014", "x": 9, "y": 48, "w": 3, "h": 6 }
       ]
     },
     {

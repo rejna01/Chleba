@@ -420,3 +420,72 @@
     width: 100%;
   }
 }
+
+/* ---- Features by Level ---- */
+.sheet-features {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sheet-feature-class {
+  margin: 6px 0 2px;
+  font-size: 14px;
+}
+.sheet-feature-info {
+  margin: 4px 0;
+  color: var(--sheet-muted);
+}
+.sheet-feature-level {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  border-top: 1px solid var(--sheet-line);
+  padding: 2px 0;
+}
+.sheet-feature-level > .sheet-label {
+  padding-top: 5px;
+}
+.sheet-feature-level[data-ahead] {
+  opacity: 0.6;
+}
+.sheet-feature > summary {
+  cursor: pointer;
+  padding: 2px 0;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sheet-feature[open] > summary {
+  font-weight: 700;
+  white-space: normal;
+}
+.sheet-feature > summary > small,
+.sheet-feature > summary > em {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--sheet-muted);
+}
+.sheet-feature > summary > .sheet-feature-pick {
+  color: var(--sheet-accent);
+}
+.sheet-feature-note {
+  display: block;
+  margin: 4px 0 8px;
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+.sheet-feature-note > textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  field-sizing: content;
+  min-height: 28px;
+  padding: 4px 6px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}

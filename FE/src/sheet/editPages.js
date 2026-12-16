@@ -63,7 +63,7 @@ export function hiddenSections(pages) {
     .hidden.map((key) => ({
       key,
       title: listTitle(key),
-      covered: SECTIONS[key].fields.every((id) => placed.some((def) => sectionHolds(def, id))),
+      covered: SECTIONS[key].fields.length > 0 && SECTIONS[key].fields.every((id) => placed.some((def) => sectionHolds(def, id))),
     }))
     .sort((a, b) => a.title.localeCompare(b.title));
 }

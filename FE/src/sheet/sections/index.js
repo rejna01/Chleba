@@ -13,6 +13,7 @@ import {
 import { HitPointsSection, HitDiceSection, DeathSavesSection, WeaponsSection, TrainingSection } from "./combat.jsx";
 import { AbilitySection, AbilityCompactSection } from "./ability.jsx";
 import { CheckListSection, SpellLevelSection } from "./lists.jsx";
+import { FeaturesSection } from "./features.jsx";
 import { SpellSlotsSection, SpellsSection } from "./spells.jsx";
 
 export const SECTION_COMPONENTS = {
@@ -35,6 +36,7 @@ export const SECTION_COMPONENTS = {
   checkList: CheckListSection,
   allies: AlliesSection,
   spellLevel: SpellLevelSection,
+  features: FeaturesSection,
 };
 
 if (import.meta.env?.DEV) {

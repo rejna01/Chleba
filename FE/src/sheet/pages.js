@@ -40,6 +40,12 @@ export function pagesForFields(pages, fieldIds, sections = SECTIONS) {
   return out;
 }
 
+// The page that also lists "Other fields": the last one with boxes for fields.
+export function lastFieldPage(pages, sections = SECTIONS) {
+  const sheets = pages.filter((p) => p.type === "sheet");
+  return sheets.findLast((p) => p.sections.some((s) => sections[s.key]?.fields.length)) || sheets.at(-1);
+}
+
 // Filled fields that no section on these pages shows (e.g. 2014-only fields in a 2024 layout),
 // so the sheet can still list them instead of hiding data.
 export function unplacedFields(values, pages, sections = SECTIONS) {

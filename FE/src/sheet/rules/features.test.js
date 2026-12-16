@@ -63,3 +63,9 @@ test("damaged notes are no notes", () => {
   assert.deepEqual(readChoices({ _choices: '{"a":"x","b":5,"c":{"d":1}}' }), { a: "x" });
   assert.equal(choiceSave({ _choices: "{oops" }, "a", "x"), '{"a":"x"}');
 });
+
+test("a subclass feature named like a class one has its own note", () => {
+  const twice = { ...detail, features: [...detail.features, f("Gift", 3)] };
+  const ids = featureLevels(twice, pick(3), null).find((l) => l.level === 3).items.map((i) => i.id);
+  assert.deepEqual(ids, ["Ranger:3:Gift", "Ranger:3:Gift (Drakewarden)"]);
+});

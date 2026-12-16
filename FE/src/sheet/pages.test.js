@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { validatePages, readingOrder, resolvePage, pagesForFields } from "./pages.js";
+import { validatePages, readingOrder, resolvePage, pagesForFields, lastFieldPage } from "./pages.js";
 import { DEFAULT_LAYOUTS } from "./layouts/index.js";
 
 test("validatePages drops unknown and duplicate sections, keeps other page types, lists hidden", () => {
@@ -50,4 +50,12 @@ test("unplacedFields lists filled fields no placed section shows", () => {
   const pages = [{ id: "p", type: "sheet", sections: [{ key: "feats" }] }];
   const values = { feats: "Alert", treasure: "gold", ideals: "", _layout: "{}", _inventory: "[]", nope: "x", weaponName9: "Axe" };
   assert.deepEqual(unplacedFields(values, pages), ["treasure", "weaponName9"]);
+});
+
+test("other fields go to the last page with ordinary boxes", () => {
+  const page = (id, key) => ({ id, type: "sheet", sections: key ? [{ key }] : [] });
+  const pages = [page("a", "header"), page("b", "feats"), page("auto", "classFeaturesAuto"), { id: "x", type: "notes" }];
+  assert.equal(lastFieldPage(pages).id, "b");
+  assert.equal(lastFieldPage([page("only", "classFeaturesAuto")]).id, "only");
+  assert.equal(lastFieldPage([{ id: "x", type: "notes" }]), undefined);
 });

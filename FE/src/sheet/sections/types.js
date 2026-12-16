@@ -19,4 +19,5 @@ export const SECTION_TYPES = [
   "checkList",
   "allies",
   "spellLevel",
+  "features",
 ];

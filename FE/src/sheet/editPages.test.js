@@ -19,7 +19,8 @@ import { unplacedFields } from "./pages.js";
 import { SECTION_KEYS } from "./sections/registry.js";
 import { DEFAULT_LAYOUTS } from "./layouts/index.js";
 
-const phb = () => cleanPages(DEFAULT_LAYOUTS.phb2014.pages);
+// the three printed pages, without "Automatic"
+const phb = () => cleanPages(DEFAULT_LAYOUTS.phb2014.pages.slice(0, 3));
 const keys = (pages) => pages.flatMap((p) => (p.sections || []).map((s) => s.key)).sort();
 const find = (pages, key) => pages.flatMap((p) => p.sections || []).find((s) => s.key === key);
 const bottom = (page) => Math.max(0, ...page.sections.map((s) => s.y + s.h));
@@ -158,4 +159,11 @@ test("a box moved to another page goes into a free place there", () => {
   };
   const moved = moveToPage(pages, "coins", "b");
   assert.deepEqual(place(moved, "coins"), { x: 4, y: 0 });
+});
+
+test("a box without fields is offered like any other missing one", () => {
+  const arranged = [{ id: "main", title: "Main", type: "sheet", columns: 12, sections: [{ key: "header", x: 0, y: 0, w: 12, h: 4 }] }];
+  assert.equal(hiddenSections(arranged).find((h) => h.key === "classFeaturesAuto").covered, false);
+  assert.deepEqual(cleanPages(arranged), arranged); // an arranged view stays as it is
+  assert.equal(hiddenSections(showSection(arranged, "main", "classFeaturesAuto")).some((h) => h.key === "classFeaturesAuto"), false);
 });

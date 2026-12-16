@@ -1,26 +1,25 @@
 // Which features of a picked class show, and the player's notes to them (the hidden field
 // `_choices`). Notes are kept by class, level and feature, so they come back when a level does.
 
-function itemsOf(cls, features, ticked) {
-  return features
-    .filter((f) => !f.extra || !ticked || ticked.has(f.source))
-    .map((f) => ({
-      level: f.level,
-      id: `${cls}:${f.level}:${f.name}`,
-      name: f.name,
-      book: f.extra ? f.source : null,
-      optional: Boolean(f.optional),
-      choose: Boolean(f.choose),
-      entries: f.entries,
-    }));
-}
+const itemsOf = (cls, features) =>
+  features.map((f) => ({
+    level: f.level,
+    id: `${cls}:${f.level}:${f.name}`,
+    name: f.name,
+    book: f.extra ? f.source : null,
+    optional: Boolean(f.optional),
+    choose: Boolean(f.choose),
+    entries: f.entries,
+  }));
 
 // `ticked` is the set of books the character uses, or null when the book list isn't known.
 export function featureLevels(detail, pick, ticked) {
-  const items = [
-    ...itemsOf(detail.name, detail.features, ticked),
-    ...itemsOf(detail.name, detail.subclass?.features || [], null),
-  ];
+  const own = itemsOf(detail.name, detail.features);
+  const taken = new Set(own.map((i) => i.id)); // "Channel Divinity" of a Paladin and of an oath
+  const fromSubclass = itemsOf(detail.name, detail.subclass?.features || []).map((i) =>
+    taken.has(i.id) ? { ...i, id: `${i.id} (${detail.subclass.name})` } : i,
+  );
+  const items = [...own.filter((i) => !i.book || !ticked || ticked.has(i.book)), ...fromSubclass];
   const levels = new Map();
   for (const { level, ...item } of items) levels.set(level, [...(levels.get(level) || []), item]);
   return [...levels]
