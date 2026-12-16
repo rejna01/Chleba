@@ -146,7 +146,7 @@ for (const line of creatures) {
     problem(`no statblock: ${where}`, where);
     continue;
   }
-  const { sections, lines, ac, hp, ...head } = c;
+  const { sections, lines, ac, hp, skillsMore, ...head } = c;
   if (/undefined|NaN|\[object|<\$/.test(JSON.stringify(c))) problem(`broken text: ${where}`, where);
   if (/\{@/.test(JSON.stringify(head))) problem(`a tag outside texts: ${where}`, where);
   if (!(ac.special || /^\d/.test(ac.text)) || !(hp.special || hp.average > 0) || !Object.keys(c.speed).length) problem(`no AC, HP or speed: ${where}`, where);
@@ -169,6 +169,7 @@ for (const c of statblocks.values()) {
   const where = `${c.name} ${c.source}`;
   for (const level of [1, 10, 20]) {
     const s = statblockFor({ ...c, growth: growth[`${c.name}|${c.source}`] }, { values: character(c.by || "Fighter", level) });
+    if (/\{@/.test(JSON.stringify([s.ac, s.hp, s.speed]))) problem(`a tag in AC, HP or speed: ${where}`, where);
     if (/NaN|undefined/.test(JSON.stringify(s))) problem(`numbers of ${where}`, where);
     if ((c.by || c.spell) && level === 10) {
       if (s.ac.unknown) toType.push(`${where}: AC ${s.ac.text}`);

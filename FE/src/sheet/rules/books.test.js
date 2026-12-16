@@ -13,6 +13,12 @@ const index = {
   classes: [],
 };
 
+const WITH = { books: [{ code: "MM", name: "Manual", creatures: 5 }] };
+
+test("a choice made from rules data without creatures isn't marked as one with them", () => {
+  assert.equal(booksValue(new Set(["PHB"]), index), '["PHB"]');
+});
+
 test("the default leaves out World of Warcraft, Plane Shift and books without a name", () => {
   assert.deepEqual(defaultBooks(index), ["XPHB", "PHB"]);
   assert.deepEqual([...tickedBooks({}, index)], ["XPHB", "PHB"]);
@@ -31,8 +37,8 @@ test("a damaged choice is the default", () => {
 
 test("toggling keeps the others, also a book the data no longer has", () => {
   const ticked = tickedBooks({ _books: '["OLD","PHB"]' }, index);
-  assert.equal(booksValue(toggleBook(ticked, "WoW")), '["*","OLD","PHB","WoW"]');
-  assert.equal(booksValue(toggleBook(ticked, "PHB")), '["*","OLD"]');
+  assert.equal(booksValue(toggleBook(ticked, "WoW"), WITH), '["*","OLD","PHB","WoW"]');
+  assert.equal(booksValue(toggleBook(ticked, "PHB"), WITH), '["*","OLD"]');
   assert.deepEqual([...ticked], ["OLD", "PHB"]);
 });
 
@@ -44,7 +50,7 @@ test("an older choice gets the usual books with creatures only, a newer one deci
   const ticked = (raw) => [...tickedBooks({ _books: raw }, { books })];
   assert.deepEqual(ticked('["PHB"]'), ["PHB", "MM"]);
   assert.deepEqual(ticked('["*","PHB"]'), ["PHB"]);
-  assert.deepEqual(ticked(booksValue(toggleBook(new Set(ticked('["PHB"]')), "MM"))), ["PHB"]);
+  assert.deepEqual(ticked(booksValue(toggleBook(new Set(ticked('["PHB"]')), "MM"), { books })), ["PHB"]);
 });
 
 test("bookContents uses Czech plurals and leaves out nothing-of-that", () => {

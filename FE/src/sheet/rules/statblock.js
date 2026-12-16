@@ -1,9 +1,11 @@
 // A companion's statblock with the character's numbers in it, ready to draw.
 
+import { parseText } from "./text.js";
 import { characterNumbers, fillText, formula, signed } from "./formulas.js";
 
 const SIZES = { T: "Tiny", S: "Small", M: "Medium", L: "Large", H: "Huge", G: "Gargantuan" };
 const ABILITIES = ["str", "dex", "con", "int", "wis", "cha"];
+const plain = (text) => (typeof text === "string" ? parseText(text).map((p) => p.text).join("") : text);
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const title = (s) => s.split(" ").map((w) => (w === "of" ? w : capital(w))).join(" ");
 
@@ -29,9 +31,9 @@ function grown(growth, numbers) {
 const withDamage = (entries, extra) =>
   entries.map((e, i) => (i === entries.length - 1 && typeof e === "string" ? e.replace(/ damage(\.?)$/, ` damage plus ${extra}$1`) : e));
 
-function speedText(speed, notes = {}) {
+function speedText(speed, notes = {}, more = []) {
   const kinds = Object.entries(speed).map(([kind, feet]) => `${kind === "walk" ? "" : `${kind} `}${feet} ft.${notes[kind] ? ` ${notes[kind]}` : ""}`);
-  return kinds.join(", ");
+  return [...kinds, ...more].join(", ");
 }
 
 const scoresOf = (scores) =>
@@ -74,10 +76,10 @@ export function statblockFor(creature, { values, companion = {}, details = [] })
   };
 
   const acByRules = creature.ac.special === undefined ? null : formula(creature.ac.special, numbers);
-  const ac = { text: acByRules === null ? creature.ac.special ?? creature.ac.text : String(acByRules) };
+  const ac = { text: plain(acByRules === null ? creature.ac.special ?? creature.ac.text : String(acByRules)) };
   if (creature.ac.special !== undefined && acByRules === null) ac.unknown = true;
   const max = creature.hp.special === undefined ? creature.hp.average : formula(creature.hp.special, numbers);
-  const hp = { max, text: max === null ? creature.hp.special || "" : creature.hp.formula || "" };
+  const hp = { max, text: plain(max === null ? creature.hp.special || "" : creature.hp.formula || "") };
   if (max === null) hp.unknown = true;
 
   const picked = growth?.choice?.options.includes(companion.choice) ? companion.choice : null;
@@ -104,11 +106,11 @@ export function statblockFor(creature, { values, companion = {}, details = [] })
     ...(creature.by || creature.spell ? { pb: numbers.pb && signed(numbers.pb) } : {}),
     ac: typed.ac ? { text: String(typed.ac), byRules: ac.text } : ac,
     hp: typed.hp ? { max: typed.hp, text: "", byRules: hp.max ?? hp.text } : hp,
-    speed: speedText(speed, creature.speedNotes),
+    speed: plain(speedText(speed, creature.speedNotes, creature.speedMore)),
     scores: scoresOf(creature.scores),
     details: [
       { name: "Saves", text: listed(creature.saves, (k) => k.toUpperCase()) },
-      { name: "Skills", text: listed(creature.skills, title) },
+      { name: "Skills", text: [listed(creature.skills, title), ...(creature.skillsMore || [])].filter(Boolean).join(", ") },
       ...lines,
       { name: "Passive Perception", text: passive === null ? "" : String(passive) },
     ].filter((l) => l.text),

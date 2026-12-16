@@ -83,6 +83,15 @@ test("a creature that depends on nothing", () => {
   assert.deepEqual([s.choice, s.spellLevel], [null, null]);
 });
 
+test("no tags are left in AC, HP and speed, also beside the player's own numbers", () => {
+  const knight = { ...WOLF, ac: { text: "18 ({@item plate armor|phb})" }, hp: { special: "127 ({@dice 17d8 + 51}) reduced" }, speedMore: ["40 ft. (bear form only)"], skillsMore: ["one of Arcana +7"] };
+  const s = statblockFor(knight, { values: {} });
+  assert.deepEqual([s.ac.text, s.hp.text, s.speed], ["18 (plate armor)", "127 (17d8 + 51) reduced", "0 ft., swim 60 ft., 40 ft. (bear form only)"]);
+  assert.equal(s.details[0].text, "Sleight of Hand +3, one of Arcana +7");
+  const typed = statblockFor(knight, { values: {}, companion: { typed: { ac: 5, hp: 6 } } });
+  assert.deepEqual([typed.ac.byRules, typed.hp.byRules], ["18 (plate armor)", "127 (17d8 + 51) reduced"]);
+});
+
 test("the player's own numbers win, the calculated ones are still there", () => {
   const s = at(10, 4, { typed: { ac: 19, hp: 45 } });
   assert.deepEqual([s.ac, s.hp], [{ text: "19", byRules: "18" }, { max: 45, text: "", byRules: 55 }]);

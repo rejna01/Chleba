@@ -116,7 +116,7 @@ function Companion({ c, p }) {
   const edit = (part) => save(editCompanion(c.id, part));
   // while it is loading, nobody has to write anything
   const asks = p.editable && (c.own || creature || state === "unknown" || state === "missing");
-  const type = (key) => (n) => edit(c.own ? { own: { ...c.own, [key]: String(n) } } : { typed: { [key]: n } });
+  const type = (key) => (n) => edit(c.own ? { own: { [key]: String(n) } } : { typed: { [key]: n } });
 
   const box = useRef(null);
   // layout mode measures boxes again after a "load" inside them

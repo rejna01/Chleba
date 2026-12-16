@@ -179,6 +179,11 @@ test("type, alignment, speed and challenge", () => {
   assert.equal(block({ alignment: [{ alignment: ["N", "G"] }, { alignment: ["N", "E"] }] }).alignment, "neutral good or neutral evil");
   const fast = block({ speed: { walk: 30, fly: { number: 40, condition: "(hover)" }, canHover: true } });
   assert.deepEqual([fast.speed, fast.speedNotes], [{ walk: 30, fly: 40 }, { fly: "(hover)" }]);
+  const bear = block({ speed: { walk: 30, alternate: { walk: [{ number: 40, condition: "(bear form only)" }], climb: [{ number: 20, condition: "as a bear" }] } } });
+  assert.deepEqual([bear.speed, bear.speedMore], [{ walk: 30 }, ["40 ft. (bear form only)", "climb 20 ft. as a bear"]]);
+  assert.deepEqual(block({ speed: { walk: 20, choose: { from: ["climb", "fly"], amount: 20, note: "(DM's choice)" } } }).speedMore, ["climb or fly 20 ft. (DM's choice)"]);
+  const skilled = block({ skill: { arcana: "3", special: "Good at mud.", other: [{ oneOf: { arcana: "+7", "animal handling": "+7" } }] } });
+  assert.deepEqual([skilled.skills, skilled.skillsMore], [{ arcana: "+3" }, ["one of Arcana +7, Animal Handling +7", "Good at mud."]]);
   assert.equal(block({ cr: { cr: "5", lair: "6" } }).cr, "5");
   assert.equal("cr" in block({ cr: undefined }), false);
   assert.equal("cr" in block({ cr: "Unknown" }), false);

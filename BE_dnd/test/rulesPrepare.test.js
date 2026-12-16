@@ -119,6 +119,8 @@ test("fetchRules saves the raw files and the index", async () => {
   assert.equal(creature("creatures-x-y.json")["Big Cat"].hp.average, 2);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "creatures.json"), "utf8")).creatures.map((c) => c.name), ["Big Cat", "Cat"]);
   // a download from before the creatures: the rest is prepared, the creatures stay
+  fs.rmSync(path.join(dir, "raw", "bestiary", "bestiary-x-y.json")); // an interrupted one
+  assert.deepEqual(await fetchRules({ dir, get: savedIn(dir), local: true }), index);
   fs.rmSync(path.join(dir, "raw", "bestiary"), { recursive: true });
   assert.deepEqual(await fetchRules({ dir, get: savedIn(dir), local: true }), index);
   assert.equal(creature("creatures-empty.json").Cat.name, "Cat");

@@ -41,15 +41,8 @@ async function loadAll(files, load) {
   return data;
 }
 
-// null when an earlier download had none: everything else can still be prepared again
-async function loadCreatures(load, optional) {
-  let names;
-  try {
-    names = Object.values(await load("bestiary/index.json"));
-  } catch (err) {
-    if (optional && err.code === "ENOENT") return null;
-    throw err;
-  }
+async function loadCreatures(load) {
+  const names = Object.values(await load("bestiary/index.json"));
   if (!names.every((n) => fileName.test(n))) throw new Error("bestiary/index.json: unexpected file name");
   const data = await loadAll(["bestiary/template.json", ...names.map((n) => `bestiary/${n}`)], load);
   const { "bestiary/template.json": templates, ...books } = data;
@@ -80,7 +73,11 @@ async function fetchRules({ dir = rulesDir(), get = download, local = false } = 
   if (!classNames.every((n) => fileName.test(n))) throw new Error("class/index.json: unexpected file name");
   const files = [...classNames.map((n) => `class/${n}`), "optionalfeatures.json", "feats.json", "books.json", "adventures.json"];
   const data = await loadAll(files, load);
-  const creatures = await loadCreatures(load, local);
+  // an earlier download without (all) creatures: the rest can still be prepared again
+  const creatures = await loadCreatures(load).catch((err) => {
+    if (local && err.code === "ENOENT") return null;
+    throw err;
+  });
 
   const classFiles = classNames.map((n) => data[`class/${n}`]);
   const details = prepareClasses({ classFiles, optionalFeatures: data["optionalfeatures.json"] });

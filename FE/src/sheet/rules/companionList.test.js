@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addCompanion, damage, editCompanion, heal, hpNow, readCompanions, removeCompanion, setHp, setTempHp } from "./companionList.js";
+import { addCompanion, changedParts, damage, editCompanion, heal, hpNow, readCompanions, removeCompanion, setHp, setTempHp } from "./companionList.js";
 
 const raw = (more = {}) => JSON.stringify([{ id: "a", name: "Drake", source: "FTD", ...more }]);
 const first = (text) => JSON.parse(text)[0];
@@ -54,6 +54,29 @@ test("editing keeps the rest, also what this version doesn't know", () => {
   assert.deepEqual(["typed" in emptied, "choice" in emptied], [false, false]);
   assert.equal(first(setTempHp("a", 7)(before)).tempHp, 7);
   assert.equal("tempHp" in first(setTempHp("a", 0)(raw({ tempHp: 4 }))), false);
+});
+
+test("an edit keeps what another device changed meanwhile in the same companion", () => {
+  const own = raw({ source: undefined, own: { ac: "13", hp: "20", scores: { str: "14" } } });
+  const other = editCompanion("a", { own: { text: "Long text", scores: { dex: "9" } } })(own);
+  const mine = first(editCompanion("a", { own: { hp: "30", ac: "" } })(other));
+  assert.deepEqual(mine.own, { hp: "30", text: "Long text", scores: { str: "14", dex: "9" } });
+  assert.deepEqual(first(editCompanion("a", { own: { hp: "", text: "", scores: { str: "", dex: "" } } })(JSON.stringify([mine]))).own, { scores: {} });
+});
+
+test("changedParts", () => {
+  assert.deepEqual(changedParts({ ac: "13", hp: "20", text: "a" }, { ac: "13", hp: "21", speed: "30" }), { hp: "21", text: "", speed: "30" });
+});
+
+test("one hit counts once, even when it is sent again after a lost answer", () => {
+  const hit = damage("a", 5, 55);
+  assert.equal(first(hit(hit(raw({ hp: 30 })))).hp, 25);
+  assert.equal(first(damage("a", 5, 55)(hit(raw({ hp: 30 })))).hp, 20);
+  const aid = heal("a", 5, 55);
+  let text = aid(raw({ hp: 10 }));
+  for (let i = 0; i < 20; i++) text = damage("a", 1, 55)(text);
+  assert.ok(first(text).done.length <= 10);
+  assert.equal("done" in readCompanions(text)[0], false);
 });
 
 test("what can't be read counts as none and stays until a change", () => {

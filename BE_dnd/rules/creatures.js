@@ -56,7 +56,11 @@ function armorClass(list = []) {
 
 function speeds(speed) {
   const numbers = typeof speed === "number" ? { walk: speed } : speed || {};
-  const out = { speed: {}, speedNotes: {} };
+  const { alternate = {}, choose } = numbers;
+  const out = { speed: {}, speedNotes: {}, speedMore: [] };
+  for (const [kind, list] of Object.entries(alternate))
+    for (const { number, condition } of list) out.speedMore.push(`${kind === "walk" ? "" : `${kind} `}${number} ft. ${condition || ""}`.trim());
+  if (choose) out.speedMore.push(`${choose.from.join(" or ")} ${choose.amount} ft. ${choose.note || ""}`.trim());
   for (const [kind, v] of Object.entries(numbers)) {
     const n = v === true && kind !== "canHover" ? numbers.walk : v?.number ?? v; // true: as fast as it walks
     if (typeof n === "number") out.speed[kind] = n;
@@ -73,6 +77,18 @@ function damageLine(list, kind, name) {
     return [plain, ...others].filter(Boolean).join("; ");
   };
   return { name, text: words(list) };
+}
+
+const capitals = (s) => s.replace(/(^| )(?!of )\w/g, (c) => c.toUpperCase());
+
+// { skills: { stealth: "+4" }, skillsMore: what isn't one skill with one number }
+function skills({ other = [], special, ...all } = {}) {
+  const more = other.map(({ oneOf }) => `one of ${Object.entries(oneOf).map(([k, n]) => `${capitals(k)} ${n}`).join(", ")}`);
+  if (special) more.push(special);
+  return {
+    skills: Object.fromEntries(Object.entries(all).map(([k, n]) => [k, /^\d/.test(n) ? `+${n}` : String(n)])),
+    ...(more.length && { skillsMore: more }),
+  };
 }
 
 const PER = { daily: "day", rest: "Short or Long Rest", restLong: "Long Rest" };
@@ -121,7 +137,7 @@ const summoned = (c) => ({
 });
 
 function statblock(c) {
-  const { speed, speedNotes } = speeds(c.speed);
+  const { speed, speedNotes, speedMore } = speeds(c.speed);
   const cr = challenge(c.cr);
   const list = (name, items) => (items?.length ? [{ name, text: items.join(", ") }] : []);
   return {
@@ -135,9 +151,10 @@ function statblock(c) {
     hp: c.hp?.special !== undefined ? { special: String(c.hp.special) } : { average: c.hp?.average ?? null, formula: c.hp?.formula ?? "" },
     speed,
     ...(Object.keys(speedNotes).length && { speedNotes }),
+    ...(speedMore.length && { speedMore }),
     scores: Object.fromEntries(SCORES.filter((a) => typeof c[a] === "number").map((a) => [a, c[a]])),
     saves: c.save || {},
-    skills: Object.fromEntries(Object.entries(c.skill || {}).filter(([, n]) => typeof n === "string" && /^[+-]/.test(n))),
+    ...skills(c.skill || {}),
     ...(c.passive != null && { passive: c.passive }),
     lines: [
       ...list("Senses", c.senses),

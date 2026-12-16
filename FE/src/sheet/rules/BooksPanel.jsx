@@ -13,7 +13,7 @@ function Books({ index, values, editable, onSave }) {
   const shown = index.books.filter((b) => matches(b.name, search) || matches(b.code, search));
   const main = shown.filter((b) => !creaturesOnly(b));
   const others = shown.filter(creaturesOnly);
-  const save = (next) => onSave("_books", booksValue(next));
+  const save = (next) => onSave("_books", booksValue(next, index));
   const all = (books) =>
     editable && (
       <>

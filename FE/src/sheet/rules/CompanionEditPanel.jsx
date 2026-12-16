@@ -2,6 +2,7 @@ import { useState } from "react";
 import Panels from "../ViewsPanel.module.css";
 import Styles from "./Rules.module.css";
 import Panel from "../ui/Panel.jsx";
+import { changedParts } from "./companionList.js";
 import OwnCompanion from "./OwnCompanion.jsx";
 
 const valid = (text) => text.trim() === "" || (/^\d{1,4}$/.test(text.trim()) && Number(text) >= 1);
@@ -10,6 +11,7 @@ const value = (text) => (text.trim() === "" ? null : Number(text));
 function Fields({ companion, ac, hp, onSave, onDirty }) {
   const [label, setLabel] = useState(companion.label || "");
   const [typed, setTyped] = useState({ ac: String(companion.typed?.ac ?? ""), hp: String(companion.typed?.hp ?? "") });
+  const [before] = useState({ label: companion.label || "", typed: { ac: value(typed.ac), hp: value(typed.hp) } });
   const byRules = { ac: ac.byRules ?? ac.text, hp: hp.byRules ?? hp.max ?? hp.text };
   const ready = valid(typed.ac) && valid(typed.hp);
   const number = (key, title) => (
@@ -31,7 +33,7 @@ function Fields({ companion, ac, hp, onSave, onDirty }) {
       className={Styles.counter}
       onSubmit={(e) => {
         e.preventDefault();
-        if (ready) onSave({ label: label.trim(), typed: { ac: value(typed.ac), hp: value(typed.hp) } });
+        if (ready) onSave({ ...changedParts({ label: before.label }, { label: label.trim() }), typed: changedParts(before.typed, { ac: value(typed.ac), hp: value(typed.hp) }) });
       }}
     >
       <label>

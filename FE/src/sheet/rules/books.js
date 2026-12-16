@@ -32,7 +32,8 @@ export function toggleBook(ticked, code) {
   return next;
 }
 
-export const booksValue = (ticked) => JSON.stringify([...new Set([...ticked, WITH_CREATURES])].sort());
+export const booksValue = (ticked, index) =>
+  JSON.stringify([...new Set([...ticked, ...(index.books.some(creaturesOnly) ? [WITH_CREATURES] : [])])].sort());
 
 const counted = (n, one, few, many) => n && `${n} ${n === 1 ? one : n < 5 ? few : many}`;
 

@@ -21,7 +21,7 @@ async function load(address) {
   }
 }
 
-// `address` null: nothing to load
+// `address` null: nothing to load, so it isn't in the data
 function useLoaded(address) {
   const [answer, setAnswer] = useState(null); // { address, result }, so a late one never lands elsewhere
   const [attempt, setAttempt] = useState(0);
@@ -34,7 +34,7 @@ function useLoaded(address) {
     };
   }, [address, attempt]);
 
-  const result = loaded.get(address) || (answer?.address === address ? answer.result : "loading");
+  const result = !address ? "unknown" : loaded.get(address) || (answer?.address === address ? answer.result : "loading");
   const retry = () => {
     setAnswer(null);
     setAttempt((n) => n + 1);

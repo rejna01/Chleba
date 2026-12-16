@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Panels from "../ViewsPanel.module.css";
 import Styles from "./Rules.module.css";
+import { changedParts } from "./companionList.js";
 
 const ABILITIES = ["str", "dex", "con", "int", "wis", "cha"];
 const FIELDS = { ac: "AC", hp: "HP", speed: "Speed" };
@@ -10,9 +11,12 @@ const trimmed = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, 
 // A creature typed by hand: a new one, or a change of one. `onDirty`: something has been written.
 export default function OwnCompanion({ companion, action, onSave, onCancel, onDirty }) {
   const [name, setName] = useState(companion?.name || "");
-  const { scores: before = {}, ...rest } = companion?.own || {};
-  const [own, setOwn] = useState(rest);
-  const [scores, setScores] = useState(before);
+  const [before] = useState(() => {
+    const { scores = {}, ...own } = companion?.own || {};
+    return { name: companion?.name || "", own, scores };
+  });
+  const [own, setOwn] = useState(before.own);
+  const [scores, setScores] = useState(before.scores);
   const change = (set) => (value) => {
     onDirty?.(true);
     set(value);
@@ -23,7 +27,11 @@ export default function OwnCompanion({ companion, action, onSave, onCancel, onDi
       className={Styles.choice}
       onSubmit={(e) => {
         e.preventDefault();
-        if (name.trim()) onSave({ name: name.trim(), own: { ...trimmed(own), scores: trimmed(scores) } });
+        if (!name.trim()) return;
+        onSave({
+          ...changedParts({ name: before.name }, { name: name.trim() }),
+          own: { ...changedParts(before.own, trimmed(own)), scores: changedParts(before.scores, trimmed(scores)) },
+        });
       }}
     >
       <label>
