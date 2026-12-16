@@ -9,7 +9,7 @@ const TEXTS = ["featuresAndTraits", "additionalFeaturesAndTraits", "feats"];
 const LEVEL_UP = "ability score improvement"; // a feat in the 2024 data, but a class feature in texts
 
 // "Fey Touched" and "Fey-Touched" are the same feat in two editions
-const key = (name) => name.toLowerCase().replace(/[\s-]+/g, " ").trim();
+const key = (name) => name.toLowerCase().replace(/’/g, "'").replace(/[\s-]+/g, " ").trim();
 const textOf = (values) => TEXTS.map((id) => values[id] || "").join("\n").replace(/’/g, "'");
 
 export function featOptions(index, ticked, search, category) {
@@ -29,7 +29,9 @@ export function needsText(feat) {
   return [...all[0].slice(0, shared), rest].join(", ");
 }
 
+// null when it isn't clear which number is meant: "3 (16)"; a signed one is the modifier: "16 (+3)"
 const numberIn = (text, max) => {
+  if (String(text ?? "").match(/(?<![+\-−\d])\d+/g)?.length !== 1) return null;
   const n = Number(/^\s*(\d{1,2})(?!\d)/.exec(text ?? "")?.[1]);
   return n >= 1 && n <= max ? n : null;
 };
@@ -50,7 +52,9 @@ function levelOf(values, className) {
 
 export const hasSameName = (name, list) => list.some((f) => key(f.name) === key(name));
 
-const hasFeat = (name, values, list) => hasSameName(name, list) || key(textOf(values)).includes(key(name));
+// an own "Strike of the Giants (Fire Strike)" is that feat too
+const hasFeat = (name, values, list) =>
+  list.some((f) => `${key(f.name)} (`.startsWith(`${key(name)} (`)) || key(textOf(values)).includes(key(name));
 
 const tooLow = (has, needed) => has !== null && has < needed;
 
@@ -86,6 +90,6 @@ export function foundFeats(index, values, list) {
   const score = (f) => (ticked.has(f.source) ? 20000 : 0) + (f.edition === "2024" ? 10000 : 0) + (year.get(f.source) || 0);
   const have = new Set(list.map((f) => key(f.name)));
   return [...written]
-    .filter((name) => name !== LEVEL_UP && !have.has(name))
+    .filter((name) => known.has(name) && name !== LEVEL_UP && !have.has(name))
     .map((name) => [...known.get(name)].sort((a, b) => score(b) - score(a))[0]);
 }

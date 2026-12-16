@@ -15,7 +15,7 @@ function Level({ feat, onSave }) {
   return (
     <label className="sheet-feat-level">
       <span className="sheet-label">Level</span>
-      <input type="number" min="1" max={MAX_LEVEL} aria-label={`Level: ${feat.name}`} {...field} />
+      <input inputMode="numeric" aria-label={`Level: ${feat.name}`} {...field} />
     </label>
   );
 }

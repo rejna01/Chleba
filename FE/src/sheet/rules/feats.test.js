@@ -70,7 +70,7 @@ test("unmet ability scores: one alternative is enough", () => {
 
 test("what can't be read never warns", () => {
   const need = needs({ text: "T", level: 4, abilities: [{ str: 13 }] });
-  for (const values of [{}, { strength: "" }, { strength: "x", classAndLevel: "?" }, { strength: "+2", level: "lots" }, { strength: "120" }])
+  for (const values of [{}, { strength: "" }, { strength: "x", classAndLevel: "?" }, { strength: "+2", level: "lots" }, { strength: "120" }, { strength: "3 (16)" }, { strength: "8 → 16" }])
     assert.equal(unmet(need, values, []), null, JSON.stringify(values));
   assert.equal(unmet({ name: "X" }, {}, []), null);
   assert.equal(unmet(needs({ text: "Spellcasting" }), {}, []), null);
@@ -81,6 +81,10 @@ test("a needed feat counts from the list and from the player's texts", () => {
   assert.equal(unmet(need, {}, []), "Fey Touched");
   assert.equal(unmet(need, {}, [{ id: "1", name: "Fey-Touched" }]), null);
   assert.equal(unmet(need, { featuresAndTraits: "mám fey-touched" }, []), null);
+  assert.equal(unmet(need, {}, [{ id: "1", name: "Fey Touched (Misty Step)" }]), null);
+  assert.equal(unmet(need, {}, [{ id: "1", name: "Fey Touchedness" }]), "Fey Touched");
+  const agent = needs({ text: "A", feats: ["lords' alliance agent"] });
+  assert.equal(unmet(agent, {}, [{ id: "1", name: "Lords’ Alliance Agent" }]), null);
 });
 
 const found = (text, list = [], books = null) =>
@@ -95,5 +99,7 @@ test("names in the player's texts", () => {
   assert.deepEqual(found("Crossbow expert", [], ["PHB"]), ["Crossbow Expert|PHB"]);
   assert.deepEqual(found("Fey-Touched a Lucky", [{ id: "1", name: "Fey Touched" }], ["XPHB"]), ["Lucky|XPHB"]);
   for (const id of ["additionalFeaturesAndTraits", "feats"]) assert.equal(foundFeats(index, { [id]: "Lucky" }, []).length, 1, id);
+  assert.deepEqual(found("Expert ekſpert", [], ["PHB"]), ["Expert|PHB"]);
+  assert.deepEqual(foundFeats({ ...index, feats: [feat("Master", "PHB")] }, { feats: "Maſter" }, []), []); // an old s
   assert.deepEqual(foundFeats({ books: [], classes: [] }, { feats: "Lucky" }, []), []);
 });
