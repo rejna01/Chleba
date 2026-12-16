@@ -4,6 +4,7 @@
 import { ABILITIES } from "../abilities.js";
 import { tickedBooks } from "./books.js";
 import { currentClasses, matches, readClassText } from "./classes.js";
+import { readChoices } from "./features.js";
 
 const TEXTS = ["featuresAndTraits", "additionalFeaturesAndTraits", "feats"];
 const LEVEL_UP = "ability score improvement"; // a feat in the 2024 data, but a class feature in texts
@@ -11,6 +12,7 @@ const LEVEL_UP = "ability score improvement"; // a feat in the 2024 data, but a 
 // "Fey Touched" and "Fey-Touched" are the same feat in two editions
 const key = (name) => name.toLowerCase().replace(/’/g, "'").replace(/[\s-]+/g, " ").trim();
 const textOf = (values) => TEXTS.map((id) => values[id] || "").join("\n").replace(/’/g, "'");
+const allTextOf = (values) => [textOf(values), ...Object.values(readChoices(values))].join("\n");
 
 export function featOptions(index, ticked, search, category) {
   const matching = (index.feats || []).filter((f) => (!category || f.category === category) && matches(f.name, search));
@@ -54,7 +56,7 @@ export const hasSameName = (name, list) => list.some((f) => key(f.name) === key(
 
 // an own "Strike of the Giants (Fire Strike)" is that feat too
 const hasFeat = (name, values, list) =>
-  list.some((f) => `${key(f.name)} (`.startsWith(`${key(name)} (`)) || key(textOf(values)).includes(key(name));
+  list.some((f) => `${key(f.name)} (`.startsWith(`${key(name)} (`)) || key(allTextOf(values)).includes(key(name));
 
 const tooLow = (has, needed) => has !== null && has < needed;
 
@@ -71,25 +73,55 @@ function certainlyUnmet(need, values, list) {
 export const unmet = (feat, values, list) =>
   feat.needs?.length && feat.needs.every((n) => certainlyUnmet(n, values, list)) ? needsText(feat) : null;
 
-// Feats the player wrote about and doesn't have in the list. Only with a capital letter:
-// "healer" in a sentence isn't a feat.
-export function foundFeats(index, values, list) {
-  const text = textOf(values);
-  const known = new Map(); // name -> its feats
+const featsByName = (index) => {
+  const known = new Map();
   for (const f of index.feats || []) known.set(key(f.name), [...(known.get(key(f.name)) || []), f]);
+  known.delete(LEVEL_UP);
+  return known;
+};
+
+// Names of feats in a text. Only with a capital letter: "healer" in a sentence isn't a feat.
+// `anyCase`: one that starts a line counts as it is, for notes that hold just the choice.
+function namesIn(text, known, anyCase = false) {
   if (!known.size || !text.trim()) return [];
   const pattern = [...known.keys()]
     .sort((a, b) => b.length - a.length) // a whole name, not a shorter one inside it
     .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replaceAll(" ", "[\\s-]+"))
     .join("|");
   const all = text.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])(?:${pattern})(?![\\p{L}\\p{N}]|'\\p{L})`, "giu"));
-  const written = new Set([...all].map(([m]) => m).filter((m) => m[0] !== m[0].toLowerCase()).map(key));
+  const startsLine = (at) => !text.slice(text.lastIndexOf("\n", at - 1) + 1, at).trim();
+  const names = [...all].filter((m) => m[0][0] !== m[0][0].toLowerCase() || (anyCase && startsLine(m.index))).map(([m]) => key(m));
+  return [...new Set(names)].filter((name) => known.has(name));
+}
 
+// The most likely one of the feats with this name: from a ticked book, then 2024, then the newest.
+function pickFeat(feats, values, index) {
   const ticked = tickedBooks(values, index);
   const year = new Map(index.books.map((b) => [b.code, b.year || 0]));
   const score = (f) => (ticked.has(f.source) ? 20000 : 0) + (f.edition === "2024" ? 10000 : 0) + (year.get(f.source) || 0);
-  const have = new Set(list.map((f) => key(f.name)));
-  return [...written]
-    .filter((name) => known.has(name) && name !== LEVEL_UP && !have.has(name))
-    .map((name) => [...known.get(name)].sort((a, b) => score(b) - score(a))[0]);
+  return [...feats].sort((a, b) => score(b) - score(a))[0];
+}
+
+// Feats the player wrote as their choice into the notes to class features they have now
+// ("Ranger:2:Fighting Style": "Archery"), with the level they got them at.
+export function foundInNotes(index, values, list) {
+  const known = featsByName(index);
+  const classes = currentClasses(values) || [];
+  const found = new Map();
+  for (const [id, note] of Object.entries(readChoices(values))) {
+    const [, name, level] = /^([^:]+):(\d+):/.exec(id) || [];
+    if (!classes.some((c) => c.name === name && c.level >= Number(level))) continue;
+    for (const feat of namesIn(note.replace(/’/g, "'"), known, true))
+      if (!found.has(feat) && !hasSameName(feat, list))
+        found.set(feat, { ...pickFeat(known.get(feat), values, index), ...(classes.length === 1 ? { level: Number(level) } : {}) });
+  }
+  return [...found.values()];
+}
+
+// Feats the player wrote about anywhere and doesn't have in the list.
+export function foundFeats(index, values, list) {
+  const known = featsByName(index);
+  const chosen = foundInNotes(index, values, list);
+  const written = namesIn(textOf(values), known).filter((name) => !hasSameName(name, [...list, ...chosen]));
+  return [...chosen, ...written.map((name) => pickFeat(known.get(name), values, index))];
 }

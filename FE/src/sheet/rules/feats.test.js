@@ -1,7 +1,7 @@
 // Invented data; only well-known names.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { featOptions, foundFeats, needsText, unmet } from "./feats.js";
+import { featOptions, foundFeats, foundInNotes, needsText, unmet } from "./feats.js";
 
 const feat = (name, source, category, more) => ({ name, source, edition: category ? "2024" : "2014", category: category || null, ...more });
 const index = {
@@ -102,4 +102,38 @@ test("names in the player's texts", () => {
   assert.deepEqual(found("Expert ekſpert", [], ["PHB"]), ["Expert|PHB"]);
   assert.deepEqual(foundFeats({ ...index, feats: [feat("Master", "PHB")] }, { feats: "Maſter" }, []), []); // an old s
   assert.deepEqual(foundFeats({ books: [], classes: [] }, { feats: "Lucky" }, []), []);
+});
+
+const ranger = { name: "Ranger", source: "XPHB", sub: null, subSource: null, level: 4 };
+const withNotes = (notes, classes = [ranger]) => ({
+  classAndLevel: classes.map((c) => `${c.name} ${c.level}`).join(" / "),
+  _classes: JSON.stringify(classes),
+  _choices: JSON.stringify(notes),
+  _books: '["XPHB"]',
+});
+const chosen = (values, list = []) => foundInNotes(index, values, list).map((f) => [f.name, f.source, f.level]);
+
+test("a feat written as the choice of a class feature, with its level", () => {
+  assert.deepEqual(chosen(withNotes({ "Ranger:2:Fighting Style": "healer", "Ranger:4:Ability Score Improvement": "+1 WIS\nLucky" })), [
+    ["Healer", "XPHB", 2],
+    ["Lucky", "XPHB", 4],
+  ]);
+  assert.deepEqual(chosen(withNotes({ "Ranger:2:Fighting Style": "jsem healer" })), []); // only a word in a sentence
+  assert.deepEqual(chosen(withNotes({ "Ranger:2:Fighting Style": "Healer" }), [{ id: "1", name: "Healer" }]), []);
+});
+
+test("only choices the character has now count", () => {
+  const notes = { "Druid:1:Primal Order": "Lucky", "Ranger:8:Ability Score Improvement": "Healer", odd: "Lucky" };
+  assert.deepEqual(chosen(withNotes(notes)), []);
+  assert.deepEqual(foundInNotes(index, { _choices: "{broken", classAndLevel: "Ranger 4" }, []), []);
+  assert.deepEqual(foundInNotes({ books: [], classes: [] }, withNotes({ "Ranger:2:Fighting Style": "Lucky" }), []), []);
+  // a level in one of two classes isn't the character's level
+  const druid = { ...ranger, name: "Druid", level: 1 };
+  assert.deepEqual(chosen(withNotes({ "Druid:1:Primal Order": "Lucky" }, [ranger, druid])), [["Lucky", "XPHB", undefined]]);
+});
+
+test("choices are offered with the names from the texts, once", () => {
+  const values = { ...withNotes({ "Ranger:4:Ability Score Improvement": "Lucky" }), feats: "Lucky, Healer" };
+  assert.deepEqual(foundFeats(index, values, []).map((f) => [f.name, f.level]), [["Lucky", 4], ["Healer", undefined]]);
+  assert.equal(unmet(needs({ text: "Lucky", feats: ["lucky"] }), withNotes({ "Ranger:4:X": "Lucky" }), []), null);
 });

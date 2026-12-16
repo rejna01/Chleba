@@ -28,7 +28,7 @@ function Option({ feat, values, feats, bookName, onAdd }) {
       </details>
       {has && <small>už máš</small>}
       {(!has || feat.repeatable) && (
-        <button type="button" aria-label={`Přidat ${feat.name}`} onClick={() => onAdd({ name: feat.name, source: feat.source })}>
+        <button type="button" aria-label={`Přidat ${feat.name}`} onClick={() => onAdd({ name: feat.name, source: feat.source, ...(feat.level ? { level: feat.level } : {}) })}>
           Přidat
         </button>
       )}

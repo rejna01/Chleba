@@ -3,7 +3,7 @@ import Frame from "../ui/Frame.jsx";
 import Note from "../ui/Note.jsx";
 import { useDraft } from "../ui/useDraft.js";
 import FeatText from "../rules/FeatText.jsx";
-import { foundFeats, needsText } from "../rules/feats.js";
+import { foundFeats, foundInNotes, needsText } from "../rules/feats.js";
 import { MAX_LEVEL } from "../rules/classes.js";
 import { useRules } from "../rules/useRules.js";
 
@@ -82,7 +82,9 @@ function Feat({ feat, index, editable, onFeat }) {
 // The character's feats: the ones picked from the rules data and the player's own.
 export function FeatsSection(p) {
   const { index } = useRules(true);
-  const found = index && p.editable && !p.feats.length ? foundFeats(index, p.values, p.feats) : [];
+  // with feats in the list only clear choices are offered: a wrong name would stay here forever
+  const search = p.feats.length ? foundInNotes : foundFeats;
+  const found = index && p.editable ? search(index, p.values, p.feats) : [];
   const box = useRef(null);
   // layout mode measures boxes again after a "load" inside them
   useEffect(() => {
