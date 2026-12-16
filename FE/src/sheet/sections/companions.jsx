@@ -32,7 +32,7 @@ function NumberField({ value, label, least = 0, onSave }) {
 function ArmorClass({ ac, name, type }) {
   return (
     <span>
-      <b>AC</b> {type && <NumberField value={null} label={`AC: ${name}`} least={1} onSave={type} />} {ac.text}
+      <b>AC</b> {type && <NumberField value={null} label={`AC: ${name}`} least={1} onSave={type} />} {ac.text || (!type && "?")}
       {ac.byRules && <small> podle pravidel {ac.byRules}</small>}
     </span>
   );

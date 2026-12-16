@@ -22,6 +22,9 @@ function mentioned(picks, details) {
   return (c) => Boolean(c.by) && found.has(`${c.name}|${c.source}|${c.by}`.toLowerCase());
 }
 
+// the spells that bring it
+const spellsOf = (c) => [c.spell, c.familiar && "Find Familiar"].filter(Boolean);
+
 export const creatureTypes = (list) => [...new Set(list.flatMap((c) => c.type.split(" or ")))].filter(Boolean).sort();
 export const challenges = (list) => [...new Set(list.map((c) => c.cr).filter(Boolean))].sort((a, b) => challenge(a) - challenge(b));
 
@@ -32,7 +35,7 @@ export function creatureOptions({ list, index, ticked, search = "", type = "", c
   const brought = mentioned(picks, details);
   const wanted = search.trim();
   const fits = (c) =>
-    (!wanted || matches(c.name, wanted) || (c.spell && matches(c.spell, wanted))) &&
+    (!wanted || matches(c.name, wanted) || spellsOf(c).some((spell) => matches(spell, wanted))) &&
     (!type || c.type.split(" or ").includes(type)) &&
     (!cr || (c.cr !== undefined && challenge(c.cr) <= challenge(cr)));
   const found = list.filter(fits);

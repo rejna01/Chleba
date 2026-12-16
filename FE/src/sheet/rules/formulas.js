@@ -5,8 +5,9 @@ import { ABILITIES } from "../abilities.js";
 import { numberIn } from "../values.js";
 import { characterLevel } from "./classes.js";
 
+// "+4" or "14 (8 + prof + wis)"
 const written = (text) => {
-  const found = /^\s*\+?\s*(\d{1,2})\s*$/.exec(text ?? "");
+  const found = /^\s*\+?\s*(\d{1,2})\s*(?:\(.*)?$/.exec(text ?? "");
   return found ? Number(found[1]) : null;
 };
 

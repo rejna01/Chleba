@@ -37,6 +37,8 @@ test("then the familiars and the rest, the newer book first", () => {
 test("search by name, by the spell, by type and challenge", () => {
   assert.deepEqual(names(find({ search: " owl " }).others), ["Owlbear XMM", "Owlbear MM", "Night Owl MM"]);
   assert.deepEqual(names(find({ search: "summon fri" }).others), ["Spirit XPHB"]);
+  const familiar = find({ search: "find familiar" });
+  assert.deepEqual([names(familiar.familiars), names(familiar.others)], [["Owl XMM", "Owl MM"], []]);
   assert.deepEqual(names(find({ type: "fiend" }).others), ["Spirit XPHB"]);
   assert.deepEqual(names(find({ cr: "2", type: "beast" }).others), ["Night Owl MM"]);
   assert.deepEqual(find({ search: "wolf" }), { own: [], familiars: [], others: [], more: 0, hidden: 1 });

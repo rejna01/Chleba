@@ -13,6 +13,8 @@ test("the character's numbers", () => {
   assert.deepEqual([numbers.classLevel("ranger"), numbers.classLevel("bard")], [10, null]);
   assert.deepEqual([numbers.modifier("wisdom"), numbers.modifier("charisma"), numbers.modifier("strength"), numbers.modifier("luck")], [4, -2, null, null]);
   assert.equal(characterNumbers({ classAndLevel: "Homebrewer 9" }).pb, 4); // no proficiency written
+  const noted = characterNumbers({ spellSaveDC: "14 (8+prof+wis)", spellAttackBonus: "1d20+6", proeficiencyBonus: "+3/4" });
+  assert.deepEqual([noted.spellDc, noted.spellAttack, noted.pb], [14, null, null]);
   assert.deepEqual([nothing.level, nothing.pb, nothing.spellAttack, nothing.spellDc], [null, null, null, null]);
 });
 
