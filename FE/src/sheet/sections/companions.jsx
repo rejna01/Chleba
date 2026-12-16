@@ -109,7 +109,7 @@ function Companion({ c, p }) {
   // its abilities from the class are the only thing the class is loaded for
   const growing = creature?.growth?.class;
   const picks = useMemo(() => (growing ? (currentClasses(p.rawValues) || []).filter((x) => x.name === growing) : []), [growing, p.rawValues]);
-  const { details } = useClassDetails(picks);
+  const { details, state: known } = useClassDetails(picks);
   const s = creature || c.own ? statblockFor(creature, { values: p.rawValues, companion: c, details }) : withoutData(c);
   const { save } = p.onCompanion;
   const name = c.label || c.name;
@@ -122,7 +122,7 @@ function Companion({ c, p }) {
   // layout mode measures boxes again after a "load" inside them
   useEffect(() => {
     box.current?.dispatchEvent(new Event("load"));
-  }, [c, state, details]);
+  }, [c, state, known]);
 
   const level = s.spellLevel;
   const choice = (s.choice || level) && (
