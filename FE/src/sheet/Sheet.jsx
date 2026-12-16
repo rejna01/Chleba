@@ -63,6 +63,10 @@ const correctionOf = ({ max, rest, rules }) => ({ ...(max !== rules.max && { max
 
 const samePages = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+const countSaved = (counts, id) => {
+  counts.current[id] = (counts.current[id] || 0) + 1;
+};
+
 // The new character sheet: the character's view (look + pages of sections) drawn as HTML.
 export default function Sheet() {
   const { char } = useParams();
@@ -87,7 +91,7 @@ export default function Sheet() {
   const [target, setTarget] = useState(null); // where a dragged box would go
   const wide = useSyncExternalStore(onWideChange, isWide);
 
-  const savedHere = useRef({ _layout: 0, _choices: 0, _feats: 0, _used: 0, _counters: 0 }); // how many times, see mergeLoaded
+  const savedHere = useRef({}); // how many times, see mergeLoaded
   // a failed load shows an error, never an empty (and saveable) sheet
   const load = useCallback(() => {
     let current = true;
@@ -95,7 +99,7 @@ export default function Sheet() {
     loadValues(char).then((r) => {
       if (!current) return;
       setFailed(!r.ok);
-      const savedMeanwhile = Object.keys(before).filter((id) => savedHere.current[id] !== before[id]);
+      const savedMeanwhile = Object.keys(savedHere.current).filter((id) => savedHere.current[id] !== before[id]);
       if (r.ok) setValues((shown) => mergeLoaded(shown, r.values, savedMeanwhile));
     });
     return () => {
@@ -105,7 +109,7 @@ export default function Sheet() {
   useEffect(load, [load]);
 
   const storedHere = (id, raw) => {
-    savedHere.current[id] += 1;
+    countSaved(savedHere, id);
     setValues((prev) => ({ ...prev, [id]: raw }));
   };
   const onViewsStored = useCallback((raw) => storedHere("_layout", raw), []);
@@ -211,7 +215,7 @@ export default function Sheet() {
   const onStoreMany = async (changes) => {
     const result = await saveMany({ char, changes });
     const stored = result.ok ? Object.fromEntries(changes.map((c) => [c.nameOfField, c.value])) : result.current;
-    for (const id of Object.keys(stored || {})) if (id in savedHere.current) savedHere.current[id] += 1;
+    for (const id of Object.keys(stored || {})) countSaved(savedHere, id);
     if (stored) setValues((prev) => ({ ...prev, ...stored }));
     return result;
   };

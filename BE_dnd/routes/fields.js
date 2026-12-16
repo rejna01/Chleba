@@ -136,15 +136,18 @@ router.put("/many", (req, res) => {
   const read = db.prepare("SELECT value FROM fields WHERE entity_id = ? AND field_name = ?");
   const write = db.prepare("INSERT OR REPLACE INTO fields (entity_id, field_name, value) VALUES (?, ?, ?)");
   const current = db.transaction(() => {
-    const differs = {};
+    const differs = {}; // all of them, so the caller never mixes new and old values
+    let conflict = false;
     for (const { nameOfField, value, expected } of changes) {
       const stored = String(read.get(id, nameOfField)?.value ?? "");
-      if (stored !== expected && stored !== value) differs[nameOfField] = stored;
+      if (stored !== expected) differs[nameOfField] = stored;
+      if (stored !== expected && stored !== value) conflict = true;
     }
-    if (!Object.keys(differs).length) for (const c of changes) write.run(id, c.nameOfField, c.value);
-    return differs;
+    if (conflict) return differs;
+    for (const c of changes) write.run(id, c.nameOfField, c.value);
+    return null;
   })();
-  if (Object.keys(current).length) {
+  if (current) {
     return res.status(409).json({ error: "Mezitím se to změnilo jinde", current });
   }
   hub.broadcast({

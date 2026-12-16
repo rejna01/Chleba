@@ -52,7 +52,7 @@ function Increase({ boon, choice, choose, values, leveled, feats, index, onBooks
       </div>
       {choice.increase === "scores" && (
         <div className={Panels.actions}>
-          <button type="button" aria-pressed={!choice.two} onClick={() => choose({ two: false })}>
+          <button type="button" aria-pressed={!choice.two} onClick={() => choose({ two: false, second: "" })}>
             +2
           </button>
           <button type="button" aria-pressed={choice.two} onClick={() => choose({ two: true })}>
@@ -109,7 +109,7 @@ function Line({ line, onTick, onEdit }) {
       </label>
       <span className={Styles.change}>
         {before || "prázdné"} →{" "}
-        {editable ? <input aria-label={`Nové: ${label}`} value={after} onChange={(e) => onEdit(field, e.target.value)} /> : <b>{after}</b>}
+        {editable ? <input aria-label={`Nové: ${label}`} value={after} onChange={(e) => onEdit(field, e.target.value)} /> : <b>{after || "prázdné"}</b>}
       </span>
       {note && <small>{note}</small>}
     </li>
@@ -117,7 +117,7 @@ function Line({ line, onTick, onEdit }) {
 }
 
 // What goes up and everything that changes with it. Nothing is stored before "Level up".
-function Up({ index, values, feats, onSave, onBooks, onClose, setTouched }) {
+function Up({ index, values, feats, notice, onSave, onBooks, onClose, setTouched }) {
   const picks = currentClasses(values);
   const [at, setAt] = useState(picks.length > 1 ? null : 0);
   const [newClass, setNewClass] = useState(null);
@@ -126,6 +126,8 @@ function Up({ index, values, feats, onSave, onBooks, onClose, setTouched }) {
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState("");
+  // one for all tries: a repeated save whose answer got lost is the same one
+  const [opened] = useState(() => new Date().toISOString());
 
   const added = newClass !== null;
   const ready = at !== null && (at < picks.length || added);
@@ -140,7 +142,8 @@ function Up({ index, values, feats, onSave, onBooks, onClose, setTouched }) {
 
   const choose = (part) => {
     setChoice((c) => ({ ...c, ...part }));
-    setOwn({}); // the numbers are other ones now
+    // the numbers are other ones now, what not to change stays
+    setOwn((o) => Object.fromEntries(Object.entries(o).map(([field, { before, ticked }]) => [field, { before, ticked }])));
     setProblem("");
     setTouched(true);
   };
@@ -149,6 +152,7 @@ function Up({ index, values, feats, onSave, onBooks, onClose, setTouched }) {
     setNewClass(null);
     setSearch("");
     choose(NOTHING);
+    setOwn({});
   };
   // a change counts only for the value it was made on: the DM may change HP meanwhile
   const ownOf = (field) => (own[field]?.before === String(values[field] ?? "") ? own[field] : {});
@@ -206,7 +210,7 @@ function Up({ index, values, feats, onSave, onBooks, onClose, setTouched }) {
   const taken = offered.increase && choice.increase === "feat" ? feat : null;
   const missing =
     (!rollOk && `Napiš hod od 1 do ${die || 20}.`) ||
-    (scores && (!first || (two && !second)) && "Vyber ability, nebo dej Později.") ||
+    (scores && (!first || (two && (!second || first === second))) && "Vyber ability, nebo dej Později.") ||
     (offered.increase && choice.increase === "feat" && !feat && "Vyber feat, nebo dej Později.") ||
     (taken?.gain && !raises && "Vyber, kterou ability feat zvyšuje.");
 
@@ -241,7 +245,7 @@ function Up({ index, values, feats, onSave, onBooks, onClose, setTouched }) {
   const save = async () => {
     setSaving(true);
     setProblem("");
-    const result = await onSave(levelUpChanges(values, lines, { at: new Date().toISOString(), title: plan.title, feat: taken?.id }));
+    const result = await onSave(levelUpChanges(values, lines, { at: opened, title: plan.title, feat: taken?.id }));
     if (result.ok) return onClose();
     setSaving(false);
     if (!result.current) return setProblem("Uložit se nepodařilo. Zkus to znovu.");
@@ -322,9 +326,9 @@ function Up({ index, values, feats, onSave, onBooks, onClose, setTouched }) {
           ))}
         </>
       )}
-      {problem && (
+      {(notice || problem) && (
         <p role="alert" className={Panels.error}>
-          {problem}
+          {notice || problem}
         </p>
       )}
       <div className={Panels.confirm}>
@@ -338,7 +342,7 @@ function Up({ index, values, feats, onSave, onBooks, onClose, setTouched }) {
 }
 
 // Takes the last level up back, after showing what returns and what stays.
-function Undo({ values, onSave }) {
+function Undo({ values, onSave, onDone }) {
   const [asking, setAsking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState("");
@@ -348,6 +352,7 @@ function Undo({ values, onSave }) {
   const undo = async () => {
     setSaving(true);
     const result = await onSave(plan.changes);
+    if (result.ok) onDone(plan.changes);
     setSaving(false);
     setAsking(Boolean(result.current));
     setProblem(result.ok ? "" : result.current ? "Mezitím se něco změnilo. Zkontroluj to a potvrď znovu." : "Vrátit se nepodařilo. Zkus to znovu.");
@@ -409,17 +414,23 @@ function Undo({ values, onSave }) {
 export default function LevelUpPanel({ rules, values, onClose, ...p }) {
   const [touched, setTouched] = useState(false);
   const { classAndLevel } = values;
+  const [known, setKnown] = useState(classAndLevel); // changed by someone else: say so before the next level
+  const notice = classAndLevel === known ? "" : `Level se mezitím změnil jinde, teď je to ${classAndLevel || "prázdné"}. Zkontroluj, jestli chceš ještě další.`;
   return (
     <Panel title="Level up" onClose={onClose} keepOpen={touched}>
       {!canLevelUp(values) ? (
         <p className={Panels.note}>{currentClasses(values) ? "Level 20 je nejvyšší." : "Nejdřív vyber povolání."}</p>
       ) : rules.index ? (
         // another class text (an undo, the DM): the choices were made for the old one
-        <Up key={classAndLevel} index={rules.index} values={values} onClose={onClose} setTouched={setTouched} {...p} />
+        <Up key={classAndLevel} index={rules.index} values={values} notice={notice} onClose={onClose} setTouched={setTouched} {...p} />
       ) : (
         <RulesState rules={rules} />
       )}
-      <Undo values={values} onSave={p.onSave} />
+      <Undo
+        values={values}
+        onSave={p.onSave}
+        onDone={(changes) => setKnown(changes.find((c) => c.nameOfField === "classAndLevel")?.value ?? classAndLevel)}
+      />
     </Panel>
   );
 }

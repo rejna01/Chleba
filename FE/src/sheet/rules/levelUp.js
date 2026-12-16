@@ -30,6 +30,7 @@ const like = (text, n) => (text.startsWith("+") && n >= 0 ? `+${n}` : String(n))
 
 export const LABELS = {
   classAndLevel: "Class",
+  level: "Level (samostatně)",
   subclass: "Subclass",
   currentHitPointsMaximum: "HP maximum",
   currentHitPoints: "Current HP",
@@ -111,7 +112,7 @@ export function levelUpPlan({ values, index, picks, details, next, nextDetails, 
 
   // class
   for (const [field, value] of Object.entries(pickSaves(values, next)))
-    set(field, value, { locked: true, ...(field === "classAndLevel" || field === "subclass" ? {} : { hidden: true }) });
+    set(field, value, { locked: true, ...(field.startsWith("_") && { hidden: true }) });
 
   // ability scores and the feat
   const raised = [];

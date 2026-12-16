@@ -184,3 +184,9 @@ test("what there is to choose", () => {
   assert.deepEqual(at(19, { sub: "Scout" }), { subclass: false, increase: "Ranger:19:Epic Boon", boon: true });
   assert.deepEqual(choicesAt("unknown", pick("Ranger", 4)), { subclass: false, increase: null, boon: false });
 });
+
+test("a level written on its own is shown before it goes away", () => {
+  const { lines } = plan([pick("Paladin", 5), pick("Warlock", 1)], { level: "6" });
+  const l = lines.find((x) => x.field === "level");
+  assert.deepEqual([l.before, l.after, Boolean(l.hidden), l.locked], ["6", "", false, true]);
+});

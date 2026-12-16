@@ -231,3 +231,12 @@ test("_levelUps is saved only over the text it was based on", async () => {
   assert.equal((await put("_levelUps", "[1]", { expected: "" })).status, 200);
   assert.equal((await put("_levelUps", "[2]")).status, 409);
 });
+
+test("many: a refusal also names what another device already stored the same", async () => {
+  await start();
+  await putMany([change("classAndLevel", "", "Ranger 5"), change("currentHitPointsMaximum", "74", "86")]);
+  const res = await putMany([change("classAndLevel", "", "Ranger 5"), change("currentHitPointsMaximum", "74", "81")]);
+  assert.equal(res.status, 409);
+  assert.deepEqual((await res.json()).current, { classAndLevel: "Ranger 5", currentHitPointsMaximum: "86" });
+  db.prepare("DELETE FROM fields WHERE entity_id='t1' AND field_name='classAndLevel'").run();
+});
