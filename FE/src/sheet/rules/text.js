@@ -3,7 +3,7 @@
 import { ABILITIES } from "../abilities.js";
 
 // Where a tag keeps the words to show, if it has any; otherwise they are its first part.
-const DISPLAY = { dice: 1, damage: 1, deity: 3, subclass: 4, quickref: 4, classFeature: 5, subclassFeature: 7, filter: 0 };
+const DISPLAY = { dice: 1, damage: 1, deity: 3, subclass: 4, quickref: 4, classFeature: 5, subclassFeature: 7, filter: 0, book: 0 };
 const STYLES = { b: "b", bold: "b", i: "i", italic: "i" };
 
 function tagParts(tag, body) {

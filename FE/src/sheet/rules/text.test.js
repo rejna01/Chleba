@@ -28,6 +28,7 @@ test("what a tag shows", () => {
     ["{@filter Wizard spells|spells|class=Wizard}", "Wizard spells"],
     ["{@5etools feat|feats.html}", "feat"],
     ["{@neverseen Thing|X}", "Thing"],
+    ["{@book chapter 7|XPHB|7}", "chapter 7"],
   ])
     assert.equal(shown(`a ${tag} b`), `a ${expected} b`, tag);
 });

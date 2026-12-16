@@ -99,18 +99,17 @@ function prepareClasses({ classFiles, optionalFeatures }) {
     };
   }
 
-  // a subclass's feature and the ones its text only lists, each as its own line
-  function subclassLines(text, seen) {
+  // One line of a subclass. `intro`: the features its text only lists become lines of their own.
+  function subclassLines(text, intro) {
     const ref = subclassRef(text);
     const found = subclassFeatures.get(subclassKey(ref));
-    if (found && seen.has(found)) return [];
-    if (found) seen.add(found);
     const entries = found ? withoutLevelNote(entriesOf(found)) : [];
-    const listed = entries.filter((e) => e?.type === "refSubclassFeature");
-    const own = entries.filter((e) => e?.type !== "refSubclassFeature");
+    const isLine = (e) => intro && e?.type === "refSubclassFeature";
+    const listed = entries.filter(isLine);
+    const own = entries.filter((e) => !isLine(e));
     return [
       ...(own.length || !listed.length ? [feature(ref, found, own)] : []),
-      ...listed.flatMap((e) => subclassLines(e.subclassFeature, seen)),
+      ...listed.flatMap((e) => subclassLines(e.subclassFeature, false)),
     ];
   }
   const byLevel = (list) => list.sort((a, b) => a.level - b.level); // stable: the book's order stays
@@ -121,8 +120,7 @@ function prepareClasses({ classFiles, optionalFeatures }) {
       from = subclasses.get(subKey(from._copy));
       refs = from?.subclassFeatures;
     }
-    const seen = new Set();
-    const features = byLevel((refs || []).flatMap((r) => subclassLines(r, seen)));
+    const features = byLevel((refs || []).flatMap((r) => subclassLines(r, true)));
     return { name: s.name, short: s.shortName || s.name, source: s.source, features };
   }
 

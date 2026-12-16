@@ -106,6 +106,16 @@ test("an intro's features become their own lines", () => {
   assert.deepEqual(drake.features[1].entries, ["A gift."]); // "3rd-level … feature" is dropped
 });
 
+test("a listed feature keeps its own parts inside", () => {
+  const file = {
+    ...FILE,
+    subclassFeature: FILE.subclassFeature.map((f) => (f.name === "Gift" ? { ...f, entries: ["Pick.", ref("Wings", 7)] } : f)),
+  };
+  const drake = sub(build(file).get("ranger-phb.json"), "Drake Warden").features;
+  assert.deepEqual(names(drake), ["3 Drake Warden", "3 Gift", "3 Companion", "7 Wings"]);
+  assert.deepEqual(drake[1].entries, ["Pick.", { type: "entries", name: "Wings", entries: ["It flies."] }]);
+});
+
 test("a reference deeper in the text is put in place", () => {
   const companion = sub(ranger(), "Drake Warden").features[2];
   assert.deepEqual(companion.entries[1].items[0], { type: "entries", name: "Wings", entries: ["It flies."] });
