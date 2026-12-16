@@ -1,10 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Styles from "./TextField.module.css";
 import { SPELL_MATCHERS } from "./spellMatcher";
 import { ITEM_MATCHERS } from "./itemMatcher";
 import { FEAT_MATCHERS } from "./featMatcher";
 import { BACKGROUND_MATCHERS } from "./backgroundMatcher";
 import { RACE_MATCHERS } from "./raceMatcher";
+import { matchEntities } from "../../sheet/matchEntities.js";
+
+const ALL_MATCHERS = [
+  ...SPELL_MATCHERS,
+  ...ITEM_MATCHERS,
+  ...FEAT_MATCHERS,
+  ...BACKGROUND_MATCHERS,
+  ...RACE_MATCHERS,
+]; //- Dodělat itemy později
 
 const LINE_HEIGHT = 1.2;
 const MIN_FONT_SIZE = 6;
@@ -34,37 +43,7 @@ function parseTextWithSpells(text, matchers, setTooltip, setTooltipEntity) {
     document.addEventListener("click", handleClickOutside);
     return () => document.removeEventListener("click", handleClickOutside);
   }, []);
-  let parts = [{ text, entity: null }];
-
-  matchers.forEach(({ regex, ...entity }) => {
-    const newParts = [];
-
-    parts.forEach((part) => {
-      if (part.entity) {
-        newParts.push(part);
-        return;
-      }
-
-      let lastIndex = 0;
-      let match;
-      while ((match = regex.exec(part.text)) !== null) {
-        if (match.index > lastIndex) {
-          newParts.push({
-            text: part.text.slice(lastIndex, match.index),
-            entity: null,
-          });
-        }
-        newParts.push({ text: match[0], entity });
-        lastIndex = match.index + match[0].length;
-      }
-
-      if (lastIndex < part.text.length) {
-        newParts.push({ text: part.text.slice(lastIndex), entity: null });
-      }
-    });
-
-    parts = newParts;
-  });
+  const parts = useMemo(() => matchEntities(text, matchers), [text, matchers]);
   return parts.map((part, i) =>
     part.entity ? (
       <span
@@ -122,14 +101,6 @@ export default function TextField({
   const editableRef = useRef(null);
   const tooltipRef = useRef(null);
   const lastValue = useRef(field.value ?? "");
-
-  const allMatchers = [
-    ...SPELL_MATCHERS,
-    ...ITEM_MATCHERS,
-    ...FEAT_MATCHERS,
-    ...BACKGROUND_MATCHERS,
-    ...RACE_MATCHERS,
-  ]; //- Dodělat itemy později
 
   const adjustFontSize = (el) => {
     if (!el || !oneLiner) return;
@@ -249,7 +220,7 @@ export default function TextField({
           ) : (
             <AddTooltip
               text={field.value ?? ""}
-              matchers={allMatchers}
+              matchers={ALL_MATCHERS}
               setTooltip={setTooltip}
               setTooltipEntity={setTooltipEntity}
             />

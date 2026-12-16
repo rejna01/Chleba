@@ -50,7 +50,7 @@ function Feature({ item, note, bookName, editable, onNote }) {
       <summary>
         <span>{item.name}</span>
         {marks && <small>{marks}</small>}
-        {note ? <em>{note}</em> : item.choose && editable && <small className="sheet-feature-pick">vyber</small>}
+        {note ? !open && <em>{note}</em> : item.choose && editable && <small className="sheet-feature-pick">vyber</small>}
       </summary>
       {open && (
         <>

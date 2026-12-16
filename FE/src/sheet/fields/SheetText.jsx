@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import LiveStyles from "../../dnd/live/DmToasts.module.css";
 import { fieldType } from "../catalogue.js";
 import { matchEntities } from "../matchEntities.js";
@@ -55,7 +55,31 @@ export default function SheetText({
     flash ? LiveStyles.flash : ""
   } ${className}`;
 
-  const showParts = !editing && matchers?.length && onEntity && draft;
+  const showParts = Boolean(!editing && matchers?.length && onEntity && draft);
+  // kept between renders: hovering a name redraws the whole sheet, and texts can be long
+  const parts = useMemo(
+    () =>
+      showParts &&
+      matchEntities(draft, matchers).map((p, i) =>
+        p.entity ? (
+          <span
+            key={i}
+            className="sheet-entity"
+            onMouseEnter={() => onEntity(p.entity)}
+            onMouseLeave={() => onEntity(null)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              onEntity(p.entity);
+            }}
+          >
+            {p.text}
+          </span>
+        ) : (
+          <span key={i}>{p.text}</span>
+        ),
+      ),
+    [showParts, draft, matchers, onEntity],
+  );
   if (showParts) {
     return (
       <div
@@ -64,24 +88,7 @@ export default function SheetText({
         onClick={() => editable && setEditing(true)}
         onFocus={() => editable && setEditing(true)}
       >
-        {matchEntities(draft, matchers).map((p, i) =>
-          p.entity ? (
-            <span
-              key={i}
-              className="sheet-entity"
-              onMouseEnter={() => onEntity(p.entity)}
-              onMouseLeave={() => onEntity(null)}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                onEntity(p.entity);
-              }}
-            >
-              {p.text}
-            </span>
-          ) : (
-            <span key={i}>{p.text}</span>
-          ),
-        )}
+        {parts}
       </div>
     );
   }
