@@ -38,13 +38,16 @@ import FeatPanel from "./rules/FeatPanel.jsx";
 import LevelUpPanel from "./rules/LevelUpPanel.jsx";
 import { canLevelUp } from "./rules/levelUp.js";
 import { lastLevelUp } from "./rules/levelUps.js";
+import { TABS } from "./cheat/cheatList.js";
+import CheatSheet from "./cheat/CheatSheet.jsx";
+import { remember, remembered } from "./cheat/remembered.js";
 import OtherFields from "./OtherFields.jsx";
 import ConcentrationAlert from "./state/ConcentrationAlert.jsx";
 import HpPanel from "./state/HpPanel.jsx";
 import ConditionText from "./state/RuleText.jsx";
 import StateBar from "./state/StateBar.jsx";
 import StatePanel from "./state/StatePanel.jsx";
-import { concentrationSpells } from "./state/spells.js";
+import { concentrationSpells, spellsOnSheet } from "./state/spells.js";
 import { useSheetState } from "./state/useSheetState.js";
 import { calculate } from "./calculate.js";
 import { classSaves, withClassSplit } from "./classLevel.js";
@@ -96,6 +99,8 @@ export default function Sheet() {
   const [companionOpen, setCompanionOpen] = useState(false);
   const [companion, setCompanion] = useState(null); // the companion being changed: { companion, ac, hp }
   const [counter, setCounter] = useState(null); // the resource being changed, {} for a new one
+  const [cheatTab, setCheatTab] = useState(null); // the open tab of the cheat sheet
+  const [turnUsed, setTurnUsed] = useState({ action: false, bonus: false, reaction: false });
   const [hpOpen, setHpOpen] = useState(false);
   const [stateOpen, setStateOpen] = useState(false);
   const [condition, setCondition] = useState(null); // whose rules text is shown
@@ -135,6 +140,7 @@ export default function Sheet() {
   const onUsedStored = useCallback((raw) => storedHere("_used", raw), []);
   const onCountersStored = useCallback((raw) => storedHere("_counters", raw), []);
   const onCompanionsStored = useCallback((raw) => storedHere("_companions", raw), []);
+  const onCheatStored = useCallback((raw) => storedHere("_cheatSheet", raw), []);
   const onStateStored = useCallback((stored) => {
     for (const id of Object.keys(stored)) countSaved(savedHere, id);
     setValues((prev) => ({ ...prev, ...stored }));
@@ -142,7 +148,7 @@ export default function Sheet() {
   const running = useRef(new Set()); // saves of single fields on their way
   const settled = useCallback(() => Promise.allSettled([...running.current]), []);
   const state = useSheetState({ char, values, settled, onStored: onStateStored, onUnsure: load });
-  const heldSpells = useMemo(() => concentrationSpells(values || {}, SPELL_MATCHERS), [values]);
+  const spells = useMemo(() => spellsOnSheet(values || {}, SPELL_MATCHERS), [values]);
   const notes = useNotes(char, values?._choices, onNotesStored);
   const feats = useFeats(char, values?._feats, onFeatsStored);
   const companions = useCompanions(char, values?._companions, onCompanionsStored);
@@ -159,6 +165,13 @@ export default function Sheet() {
     raw: values?._counters,
     onStored: onCountersStored,
     failed: "Počítadlo se nepodařilo uložit. Zkusím to znovu s další změnou.",
+  });
+  const cheat = useChanges({
+    char,
+    field: "_cheatSheet",
+    raw: values?._cheatSheet,
+    onStored: onCheatStored,
+    failed: "Tahák se nepodařilo uložit. Zkusím to znovu s další změnou.",
   });
   const now = useMemo(() => ({ ...values, _used: used.text, _counters: counters.text }), [values, used.text, counters.text]);
   const automatic = useAutomatic(now, feats.feats);
@@ -355,8 +368,12 @@ export default function Sheet() {
     const isClass = id === "classAndLevel" || id === "level";
     Object.entries(isClass ? classSaves(values, id, value) : { [id]: value }).forEach(([k, v]) => onSave(k, v));
   };
+  const openCheat = (tab) => {
+    remember("tab", tab);
+    setCheatTab(tab);
+  };
   const onState = editable && !draft ? state.change : undefined;
-  const stateProps = { values, old2014: automatic.old2014, spells: heldSpells, onState, onText: draft ? undefined : setCondition };
+  const stateProps = { values, old2014: automatic.old2014, spells: concentrationSpells(spells), onState, onText: draft ? undefined : setCondition };
   const sectionProps = {
     state: stateProps,
     onHp: onState && (() => setHpOpen(true)),
@@ -390,7 +407,7 @@ export default function Sheet() {
   };
 
   const stateWindow = hpOpen || stateOpen; // its own messages show in it, the sheet is behind it
-  const alerts = [views, notes, feats, companions, used, counters, ...(stateWindow ? [] : [state])].filter((a) => a.error);
+  const alerts = [views, notes, feats, companions, used, counters, ...(cheatTab ? [] : [cheat]), ...(stateWindow ? [] : [state])].filter((a) => a.error);
   const stateError = state.error && (
     <p role="alert" className={PanelStyles.error}>
       {state.error}
@@ -437,7 +454,7 @@ export default function Sheet() {
       ) : (
         <PageBar pages={view.pages} current={page?.id} marked={marked} onOpen={openPage} />
       )}
-      {!draft && <StateBar values={values} onOpen={() => setStateOpen(true)} />}
+      {!draft && <StateBar values={values} onOpen={() => openCheat("conditions")} />}
       {!stateWindow && reminder}
       {page && page.type === "sheet" ? (
         // a new look means new fonts and padding: remount, so long texts measure their height again
@@ -522,6 +539,7 @@ export default function Sheet() {
           ...(draft
             ? []
             : [
+                { label: "Tahák", icon: "⚔️", onClick: () => openCheat(Object.hasOwn(TABS, remembered("tab") ?? "") ? remembered("tab") : "turn") },
                 { label: "Povolání", icon: "🛡️", onClick: () => setClassOpen(true) },
                 { label: "Knihy", icon: "📚", onClick: () => setBooksOpen(true) },
                 { label: "Vzhledy", icon: "🎨", onClick: () => setViewsOpen(true) },
@@ -600,6 +618,24 @@ export default function Sheet() {
           onReset={() => counters.save(correct(counter.id, {}))}
           onRemove={() => counters.save(removeCounter(counter.id))}
           onClose={() => setCounter(null)}
+        />
+      )}
+      {cheatTab && !draft && (
+        <CheatSheet
+          tab={cheatTab}
+          onTab={openCheat}
+          values={values}
+          automatic={automatic}
+          turn={automatic.turn}
+          feats={feats.feats}
+          spells={spells}
+          cheat={cheat}
+          editable={editable}
+          used={turnUsed}
+          onUsed={setTurnUsed}
+          onEdit={onState && (() => setStateOpen(true))}
+          onPickClass={() => setClassOpen(true)}
+          onClose={() => setCheatTab(null)}
         />
       )}
       {hpOpen && (

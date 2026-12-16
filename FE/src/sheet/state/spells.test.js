@@ -18,7 +18,7 @@ test("spells of the sheet's rows, each once, with their marks", () => {
     spellsOnSheet(values, MATCHERS).map(({ name, level, prepared, ticked, spell: s }) => [name, level, prepared, ticked, Boolean(s)]),
     [["Spark", 0, false, false, true], ["Glow", 0, false, false, true], ["Hold Lamp", 1, true, false, true], ["Homemade", 1, false, true, false]],
   );
-  assert.deepEqual(concentrationSpells(values, MATCHERS), ["Glow", "Hold Lamp", "Homemade"]);
+  assert.deepEqual(concentrationSpells(spellsOnSheet(values, MATCHERS)), ["Glow", "Hold Lamp", "Homemade"]);
   assert.deepEqual(spellsOnSheet({}, MATCHERS), []);
 });
 

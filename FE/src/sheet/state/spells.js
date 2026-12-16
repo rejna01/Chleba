@@ -30,7 +30,8 @@ export function spellsOnSheet(values, matchers) {
   return [...found.values()];
 }
 
-export const concentrationSpells = (values, matchers) =>
-  spellsOnSheet(values, matchers)
+// `spells` from spellsOnSheet
+export const concentrationSpells = (spells) =>
+  spells
     .filter((s) => s.ticked || s.spell?.duration?.some((d) => d.concentration))
     .map((s) => s.name);

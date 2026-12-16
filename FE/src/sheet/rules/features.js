@@ -16,6 +16,7 @@ const itemsOf = (cls, features) =>
     choose: Boolean(f.choose) || isIncrease(f),
     ...(isIncrease(f) && { increase: true }),
     entries: f.entries,
+    ...(f.kinds && { kinds: f.kinds }),
   }));
 
 // `ticked` is the set of books the character uses, or null when the book list isn't known.
@@ -26,6 +27,7 @@ export function featureLevels(detail, pick, ticked) {
     ...itemsOf(detail.name, detail.subclass?.features || []).map((i) => ({
       ...i,
       id: `${i.id} (${detail.subclass.name})`,
+      ofSubclass: true,
     })),
   ];
   const levels = new Map();

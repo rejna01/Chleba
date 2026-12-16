@@ -20,5 +20,5 @@ export function useAutomatic(values, feats) {
     index.retry();
   };
   const rules = { state: classes.state === "ready" && needed ? index.state : classes.state, retry };
-  return { slots, old2014: isOld2014(classes.details), resources: { list, picked: picks.length > 0, needed, rules } };
+  return { slots, old2014: isOld2014(classes.details), turn: { picks, details: classes.details, index: index.index }, resources: { list, picked: picks.length > 0, needed, rules } };
 }
