@@ -3,6 +3,7 @@
 
 const { EDITIONS, classValues } = require("./prepare");
 const { tablesOf, countedFeatures, featureUses } = require("./uses");
+const { kindsOf } = require("./kinds");
 
 const lower = (parts) => parts.map((p) => String(p ?? "").toLowerCase()).join("|");
 const part = (ref, i, otherwise) => ref.split("|")[i] || otherwise;
@@ -131,7 +132,8 @@ function prepareClasses({ classFiles, optionalFeatures }) {
   const withUses = (features, owner, edition, counted) =>
     features.map((f) => {
       const uses = f.optional ? [] : featureUses(owner, edition, f.name, f.entries, counted);
-      return uses.length ? { ...f, uses } : f;
+      const kinds = f.optional ? [] : kindsOf(f.name, f.entries);
+      return { ...f, ...(uses.length && { uses }), ...(kinds.length && { kinds }) };
     });
 
   function subclassDetail(s, classEdition, counted) {

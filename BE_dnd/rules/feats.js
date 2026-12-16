@@ -1,6 +1,7 @@
 // Turns the 5etools feats into one line each for the index and one file with their texts.
 
 const { featUses } = require("./uses");
+const { kindsOf } = require("./kinds");
 
 const CATEGORIES = { G: "General", O: "Origin", EB: "Epic Boon", D: "Dragonmark", DG: "Dark Gift", FS: "Fighting Style" };
 const ABILITIES = { str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" };
@@ -89,7 +90,7 @@ function entries(feat) {
 
 function prepareFeats(feats) {
   const list = feats
-    .map((f) => ({ ...f, uses: featUses(f) }))
+    .map((f) => ({ ...f, uses: featUses(f), kinds: kindsOf(f.name, f.entries) }))
     .map((f) => ({
       name: f.name,
       source: f.source,
@@ -99,6 +100,7 @@ function prepareFeats(feats) {
       ...(f.prerequisite?.length ? { needs: f.prerequisite.map(need) } : {}),
       ...(gainOf(f) ? { gain: gainOf(f) } : {}),
       ...(f.uses.length ? { uses: f.uses } : {}),
+      ...(f.kinds.length ? { kinds: f.kinds } : {}),
     }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.source.localeCompare(b.source));
   return { list, texts: Object.fromEntries(feats.map((f) => [`${f.name}|${f.source}`, entries(f)])) };

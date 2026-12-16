@@ -5,7 +5,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { prepareIndex } = require("../rules/prepare");
-const { fetchRules, savedIn } = require("../rules/fetch");
+const { fetchRules, savedIn, missingFrom } = require("../rules/fetch");
 
 const ranger = (source, edition, level) => ({
   name: "Ranger",
@@ -99,6 +99,8 @@ const FILES = {
   "bestiary/index.json": { EMPTY: "bestiary-empty.json", "X-y": "bestiary-x-y.json" },
   "bestiary/template.json": { monsterTemplate: [] },
   "bestiary/bestiary-empty.json": { monster: [{ name: "Cat", source: "EMPTY", type: "beast", hp: { average: 2 } }] },
+  "conditionsdiseases.json": { condition: [{ name: "Dizzy", source: "XPHB", entries: ["You spin."] }] },
+  "actions.json": { action: [{ name: "Hop", source: "XPHB", time: [{ number: 1, unit: "action" }], entries: ["You hop."] }] },
   "bestiary/bestiary-x-y.json": { monster: [{ name: "Big Cat", source: "X-y", _copy: { name: "Cat", source: "EMPTY" } }] },
 };
 
@@ -118,6 +120,16 @@ test("fetchRules saves the raw files and the index", async () => {
   const creature = (file) => JSON.parse(fs.readFileSync(path.join(dir, "creature", file), "utf8"));
   assert.equal(creature("creatures-x-y.json")["Big Cat"].hp.average, 2);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "creatures.json"), "utf8")).creatures.map((c) => c.name), ["Big Cat", "Cat"]);
+  const conditions = () => JSON.parse(fs.readFileSync(path.join(dir, "conditions.json"), "utf8"));
+  assert.deepEqual([conditions().conditions[0].name, conditions().actions[0].kind], ["Dizzy", "action"]);
+  // a download from before the conditions
+  fs.rmSync(path.join(dir, "raw", "actions.json"));
+  assert.deepEqual(await fetchRules({ dir, get: savedIn(dir), local: true }), index);
+  // only what is missing
+  const asked = [];
+  await fetchRules({ dir, get: missingFrom(dir, async (p) => (asked.push(p), JSON.stringify(FILES[p]))) });
+  assert.deepEqual(asked, ["actions.json"]);
+  assert.equal(conditions().actions[0].name, "Hop");
   // a download from before the creatures: the rest is prepared, the creatures stay
   fs.rmSync(path.join(dir, "raw", "bestiary", "bestiary-x-y.json")); // an interrupted one
   assert.deepEqual(await fetchRules({ dir, get: savedIn(dir), local: true }), index);
@@ -127,7 +139,7 @@ test("fetchRules saves the raw files and the index", async () => {
   fs.rmSync(dir, { recursive: true });
 });
 
-for (const broken of ["class/class-b.json", "optionalfeatures.json", "bestiary/index.json", "bestiary/bestiary-x-y.json"]) test(`a failed ${broken} leaves the old index`, async () => {
+for (const broken of ["class/class-b.json", "optionalfeatures.json", "conditionsdiseases.json", "bestiary/index.json", "bestiary/bestiary-x-y.json"]) test(`a failed ${broken} leaves the old index`, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rules-"));
   fs.writeFileSync(path.join(dir, "index.json"), '{"old":true}');
   const get = async (p) => {

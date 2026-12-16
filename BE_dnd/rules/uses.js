@@ -172,4 +172,4 @@ const featUses = (feat) => {
   return listOf(RESOURCES.feats[key], feat.name);
 };
 
-module.exports = { tablesOf, countedFeatures, usesOf, handWritten, featureUses, featUses, RESOURCES };
+module.exports = { plain, partsOf, tablesOf, countedFeatures, usesOf, handWritten, featureUses, featUses, RESOURCES };

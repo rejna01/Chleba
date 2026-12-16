@@ -141,3 +141,11 @@ test("creatures: no data, the list, one statblock, unknown ones", async () => {
     assert.deepEqual(await res.json(), { error: "Příšera není v datech" });
   }
 });
+
+test("conditions and actions", async () => {
+  const ask = () => fetch(app.url + "/api/rules/conditions");
+  assert.equal((await ask()).status, 404);
+  const data = { conditions: [{ name: "Dizzy", source: "X", entries: [] }], actions: [] };
+  fs.writeFileSync(path.join(dir, "conditions.json"), JSON.stringify(data));
+  assert.deepEqual(await (await ask()).json(), data);
+});

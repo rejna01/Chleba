@@ -195,6 +195,25 @@ for (const [key, g] of Object.entries(growth)) {
   }
   if (g.choice && !c?.lines.some((l) => l.name === g.choice.for && l.special)) problem(`growth.json: nothing to choose for`, key);
 }
+// conditions and actions of both editions; which features the cheat sheet lists
+const state = JSON.parse(fs.readFileSync(path.join(rulesDir(), "conditions.json"), "utf8"));
+const CONDITIONS = "Blinded Charmed Deafened Exhaustion Frightened Grappled Incapacitated Invisible Paralyzed Petrified Poisoned Prone Restrained Stunned Unconscious";
+for (const source of ["XPHB", "PHB"]) {
+  for (const name of CONDITIONS.split(" "))
+    if (!state.conditions.some((c) => c.name === name && c.source === source)) problem(`no condition ${name} ${source}`, "conditions.json");
+  for (const name of ["Attack", "Dash", "Disengage", "Dodge", "Help", "Hide", "Ready", "Opportunity Attack"])
+    if (!state.actions.some((a) => a.name === name && a.source === source)) problem(`no action ${name} ${source}`, "conditions.json");
+}
+for (const x of [...state.conditions, ...state.actions]) {
+  checkRaw(x.entries, x.name);
+  checkShown(x.entries.map(blockOf), x.name);
+}
+const kindCount = { action: 0, bonus: 0, reaction: 0 };
+for (const file of fs.readdirSync(dir)) {
+  const { subclasses: subs, ...cls } = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
+  for (const f of [cls, ...subs].flatMap((p) => p.features)) for (const k of f.kinds || []) kindCount[k.kind] += 1;
+}
+console.log(`kinds of features: ${JSON.stringify(kindCount)}`);
 console.log(`${toType.length} wordings of class and spell companions stay as written:`);
 toType.forEach((t) => console.log(`  ${t.slice(0, 200)}`));
 console.log(`${resources} resources, ${levelUps} level ups`);

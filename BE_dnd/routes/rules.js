@@ -56,6 +56,11 @@ router.get("/feat", async (req, res) => {
   res.set("Cache-Control", "no-cache").json({ name, source, entries: texts[id] });
 });
 
+// Rules texts of conditions and of the actions everyone has.
+router.get("/conditions", (req, res, next) => {
+  sendPrepared("conditions.json", res, next);
+});
+
 router.get("/creatures", (req, res, next) => {
   sendPrepared("creatures.json", res, next);
 });

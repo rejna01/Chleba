@@ -7,6 +7,7 @@ const { prepareIndex } = require("./prepare");
 const { prepareClasses, classFile } = require("./features");
 const { prepareFeats } = require("./feats");
 const { prepareCreatures } = require("./creatures");
+const { prepareConditions, prepareActions } = require("./conditions");
 const { rulesDir } = require("./dir");
 
 const COMMIT = "01b77a4f43acd1de2822250d1046f1a4d83334ec";
@@ -21,6 +22,10 @@ async function download(file) {
 
 // instead of a download: the files an earlier one left in `raw`
 const savedIn = (dir) => async (file) => fs.readFileSync(path.join(dir, "raw", file), "utf8");
+
+// only the files an earlier download didn't have yet
+const missingFrom = (dir, get = download) => async (file) =>
+  fs.existsSync(path.join(dir, "raw", file)) ? savedIn(dir)(file) : get(file);
 
 // written aside and renamed, so a reader never sees half a file
 function replaceFile(target, data) {
@@ -73,11 +78,14 @@ async function fetchRules({ dir = rulesDir(), get = download, local = false } = 
   if (!classNames.every((n) => fileName.test(n))) throw new Error("class/index.json: unexpected file name");
   const files = [...classNames.map((n) => `class/${n}`), "optionalfeatures.json", "feats.json", "books.json", "adventures.json"];
   const data = await loadAll(files, load);
-  // an earlier download without (all) creatures: the rest can still be prepared again
-  const creatures = await loadCreatures(load).catch((err) => {
-    if (local && err.code === "ENOENT") return null;
-    throw err;
-  });
+  // an earlier download without them: the rest can still be prepared again
+  const ifThere = (loading) =>
+    loading.catch((err) => {
+      if (local && err.code === "ENOENT") return null;
+      throw err;
+    });
+  const creatures = await ifThere(loadCreatures(load));
+  const state = await ifThere(loadAll(["conditionsdiseases.json", "actions.json"], load));
 
   const classFiles = classNames.map((n) => data[`class/${n}`]);
   const details = prepareClasses({ classFiles, optionalFeatures: data["optionalfeatures.json"] });
@@ -102,13 +110,24 @@ async function fetchRules({ dir = rulesDir(), get = download, local = false } = 
     replaceFile(path.join(dir, "creatures.json"), { creatures: creatures.list });
     creatures.failed.forEach((c) => console.warn(`left out: ${c.name} ${c.source}: ${c.why}`));
   }
+  if (state)
+    replaceFile(path.join(dir, "conditions.json"), {
+      conditions: prepareConditions(state["conditionsdiseases.json"]),
+      actions: prepareActions(state["actions.json"]),
+    });
   replaceFile(path.join(dir, "index.json"), index);
   return index;
 }
 
 if (require.main === module) {
   // --local: prepare again from the last download, after a change of the code
-  fetchRules(process.argv.includes("--local") ? { get: savedIn(rulesDir()), local: true } : {}).then(
+  // --missing: download only the files that aren't here yet, then prepare everything
+  const options = process.argv.includes("--local")
+    ? { get: savedIn(rulesDir()), local: true }
+    : process.argv.includes("--missing")
+      ? { get: missingFrom(rulesDir(), (file) => (console.log(`downloading ${file}`), download(file))) }
+      : {};
+  fetchRules(options).then(
     (index) => {
       const size = fs.statSync(path.join(rulesDir(), "index.json")).size;
       const subs = index.classes.reduce((n, c) => n + c.subclasses.length, 0);
@@ -124,4 +143,4 @@ if (require.main === module) {
   );
 }
 
-module.exports = { fetchRules, savedIn };
+module.exports = { fetchRules, savedIn, missingFrom };
