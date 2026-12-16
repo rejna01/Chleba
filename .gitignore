@@ -7,3 +7,6 @@ makedb.js
 node_modules/
 # the new sheet has real index.js modules (the rule above is for loose scripts)
 !FE/src/sheet/**/index.js
+
+# downloaded rules data (BE_dnd/rules/fetch.js): text from the books, never committed
+BE_dnd/data/rules/

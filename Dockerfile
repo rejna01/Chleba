@@ -19,6 +19,7 @@ COPY --from=sheet /app/FE/dist FE/dist
 ENV NODE_ENV=production \
     PORT=3000 \
     DB_FILE=/data/database.db \
+    RULES_DIR=/data/rules \
     FRONTEND_DIR=/app/FE/dist
 EXPOSE 3000
 CMD ["node", "BE_dnd/server.js"]

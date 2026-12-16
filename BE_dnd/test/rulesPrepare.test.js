@@ -1,0 +1,114 @@
+// Invented data in the dataset's format; no text from the books.
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { prepareIndex } = require("../rules/prepare");
+const { fetchRules } = require("../rules/fetch");
+
+const ranger = (source, edition, level) => ({
+  name: "Ranger",
+  source,
+  edition,
+  classFeatures: [
+    `Tracking|Ranger|${source}|1`,
+    { classFeature: `Ranger Subclass|Ranger|${source}|${level}`, gainSubclassFeature: true },
+    { classFeature: `Subclass Feature|Ranger|${source}|7`, gainSubclassFeature: true },
+  ],
+});
+const drake = { name: "Drakewarden", shortName: "Drakewarden", source: "FTD", className: "Ranger", classSource: "PHB" };
+const CLASS_FILES = [
+  {
+    class: [ranger("PHB", "classic", 3), ranger("XPHB", "one", 4)],
+    subclass: [drake, { ...drake, classSource: "XPHB", _copy: drake }],
+  },
+  {
+    class: [
+      { name: "Demon Hunter", source: "WoW", _copy: { name: "Ranger", source: "XPHB" } },
+      { name: "Helper", source: "PHB", isSidekick: true, classFeatures: [] },
+      { name: "Plain", source: "UAx", classFeatures: ["Nothing|Plain|UAx|1"] },
+    ],
+  },
+];
+const FEATS = { feat: [{ name: "Alert", source: "XPHB" }, { name: "Odd", source: "PSK" }] };
+const BOOKS = {
+  book: [
+    { id: "PHB", source: "PHB", name: "Handbook (2014)", published: "2014-08-19" },
+    { id: "XPHB", source: "XPHB", name: "Handbook (2024)", published: "2024-09-17" },
+    { id: "FTD", source: "FTD", name: "Dragons", published: "2021-10-26" },
+    { id: "WoW", source: "WoW", name: "World of Warcraft", published: "2026-11-17" },
+    { id: "EMPTY", source: "EMPTY", name: "Nothing here", published: "2020-01-01" },
+  ],
+};
+const ADVENTURES = { adventure: [{ id: "PSK", source: "PSK", name: "Plane Shift: Kaladesh", published: "2017-02-16" }] };
+const build = () =>
+  prepareIndex({ classFiles: CLASS_FILES, feats: FEATS, books: BOOKS, adventures: ADVENTURES });
+const cls = (index, name, source) => index.classes.find((c) => c.name === name && c.source === source);
+
+test("subclasses are joined to the class of their own edition", () => {
+  const index = build();
+  const expected = [{ name: "Drakewarden", short: "Drakewarden", source: "FTD" }];
+  assert.deepEqual(cls(index, "Ranger", "XPHB").subclasses, expected);
+  assert.deepEqual(cls(index, "Ranger", "PHB").subclasses, expected);
+});
+
+test("edition, also for a class copied from another", () => {
+  const index = build();
+  assert.equal(cls(index, "Ranger", "XPHB").edition, "2024");
+  assert.equal(cls(index, "Ranger", "PHB").edition, "2014");
+  assert.equal(cls(index, "Demon Hunter", "WoW").edition, "2024");
+});
+
+test("subclassLevel is the level of the first feature that gives a subclass", () => {
+  const index = build();
+  assert.equal(cls(index, "Ranger", "PHB").subclassLevel, 3);
+  assert.equal(cls(index, "Ranger", "XPHB").subclassLevel, 4);
+  assert.equal(cls(index, "Demon Hunter", "WoW").subclassLevel, 4);
+  assert.equal(cls(index, "Plain", "UAx").subclassLevel, null);
+});
+
+test("books: only those with something, newest first, unnamed last", () => {
+  assert.deepEqual(build().books, [
+    { code: "WoW", name: "World of Warcraft", year: 2026, classes: 1, subclasses: 0, feats: 0 },
+    { code: "XPHB", name: "Handbook (2024)", year: 2024, classes: 1, subclasses: 0, feats: 1 },
+    { code: "FTD", name: "Dragons", year: 2021, classes: 0, subclasses: 1, feats: 0 },
+    { code: "PSK", name: "Plane Shift: Kaladesh", year: 2017, classes: 0, subclasses: 0, feats: 1 },
+    { code: "PHB", name: "Handbook (2014)", year: 2014, classes: 1, subclasses: 0, feats: 0 },
+    { code: "UAx", name: null, year: null, classes: 1, subclasses: 0, feats: 0 },
+  ]);
+});
+
+test("sidekick classes are left out", () => {
+  assert.equal(cls(build(), "Helper", "PHB"), undefined);
+});
+
+const FILES = {
+  "class/index.json": { a: "class-a.json", b: "class-b.json" },
+  "class/class-a.json": CLASS_FILES[0],
+  "class/class-b.json": CLASS_FILES[1],
+  "feats.json": FEATS,
+  "books.json": BOOKS,
+  "adventures.json": ADVENTURES,
+};
+
+test("fetchRules saves the raw files and the index", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rules-"));
+  const index = await fetchRules({ dir, get: async (p) => JSON.stringify(FILES[p]) });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "index.json"), "utf8")), index);
+  assert.match(index.commit, /^[0-9a-f]{40}$/);
+  assert.ok(fs.existsSync(path.join(dir, "raw", "class", "class-a.json")));
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("a failed download leaves the old index", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rules-"));
+  fs.writeFileSync(path.join(dir, "index.json"), '{"old":true}');
+  const get = async (p) => {
+    if (p === "class/class-b.json") throw new Error("offline");
+    return JSON.stringify(FILES[p]);
+  };
+  await assert.rejects(fetchRules({ dir, get }), /offline/);
+  assert.equal(fs.readFileSync(path.join(dir, "index.json"), "utf8"), '{"old":true}');
+  fs.rmSync(dir, { recursive: true });
+});
