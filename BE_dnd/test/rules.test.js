@@ -38,3 +38,47 @@ test("serves the index, and new data without a restart", async () => {
   write({ books: [{ code: "PHB" }], classes: [] });
   assert.deepEqual(await (await get()).json(), { books: [{ code: "PHB" }], classes: [] });
 });
+
+const RANGER = {
+  name: "Ranger", source: "XPHB", edition: "2024", subclassLevel: 3, features: [{ name: "Tracking", level: 1 }],
+  subclasses: [
+    { name: "Drakewarden", short: "Drakewarden", source: "FTD", features: [{ name: "Drake", level: 3 }] },
+    { name: "Hunter", short: "Hunter", source: "XPHB", features: [{ name: "Prey", level: 3 }] },
+  ],
+};
+const getClass = (query) => fetch(`${app.url}/api/rules/class?${new URLSearchParams(query)}`);
+const drakewarden = { name: "Ranger", source: "XPHB", sub: "Drakewarden", subSource: "FTD" };
+
+test("an index without class files: the class request says the data isn't there", async () => {
+  write({ books: [], classes: [] });
+  const res = await getClass(drakewarden);
+  assert.equal(res.status, 404);
+  assert.deepEqual(await res.json(), { error: "Data pravidel nejsou nahraná" });
+  assert.equal((await get()).status, 200);
+});
+
+test("one class with its one subclass", async () => {
+  fs.mkdirSync(path.join(dir, "class"));
+  fs.writeFileSync(path.join(dir, "class", "ranger-xphb.json"), JSON.stringify(RANGER));
+  const res = await getClass(drakewarden);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), "no-cache");
+  const { subclasses, ...rest } = RANGER;
+  assert.deepEqual(await res.json(), { ...rest, subclass: subclasses[0] });
+  assert.equal((await (await getClass({ name: "Ranger", source: "XPHB" })).json()).subclass, null);
+  assert.equal((await (await getClass({ ...drakewarden, sub: "Nobody" })).json()).subclass, null);
+});
+
+test("a class that isn't in the data", async () => {
+  for (const query of [
+    { name: "Blood Hunter", source: "X" },
+    { name: "../../x", source: "" },
+    { name: "ranger!", source: "xphb" }, // the same file name, another class
+    [["name", "Ranger"], ["name", "Druid"], ["source", "XPHB"]],
+    {},
+  ]) {
+    const res = await getClass(query);
+    assert.equal(res.status, 404, JSON.stringify(query));
+    assert.deepEqual(await res.json(), { error: "Povolání není v datech" });
+  }
+});
