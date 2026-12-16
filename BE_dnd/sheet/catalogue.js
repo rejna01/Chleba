@@ -5,9 +5,9 @@ const ids = new Set(CATALOGUE.fields.map((f) => f.id));
 const patterns = CATALOGUE.patterns.map((p) => new RegExp(p.pattern));
 
 // Hidden fields the sheet itself keeps: saved views, ticked books, picked classes, notes to features, feats,
-// used amounts, own counters.
+// used amounts, own counters, the last level ups.
 // Other "_" names (the DM's data) stay server-only.
-const SHEET_DATA = new Set(["_layout", "_books", "_classes", "_choices", "_feats", "_used", "_counters"]);
+const SHEET_DATA = new Set(["_layout", "_books", "_classes", "_choices", "_feats", "_used", "_counters", "_levelUps"]);
 
 function isAllowedField(name) {
   if (typeof name !== "string") return false;

@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 // Fields holding many things in one text: saved only over the text the change was based on.
-const COMPARED = new Set(["_layout", "_choices", "_feats", "_used", "_counters"]);
+const COMPARED = new Set(["_layout", "_choices", "_feats", "_used", "_counters", "_levelUps"]);
 const path = require("path");
 const db = require("../db/db");
 const { hub } = require("../live/hub");
@@ -115,6 +115,43 @@ router.put("/", (req, res) => {
       fields: { [nameOfField]: value == null ? "" : String(value) },
     });
   }
+  res.json({ success: true });
+});
+
+const MOST_CHANGES = 100;
+const isChange = (c) =>
+  c && isAllowedField(c.nameOfField) && typeof c.value === "string" && typeof c.expected === "string";
+
+/**
+ * PUT /fields/many
+ * Body: { id, changes: [{ nameOfField, value, expected }] }. Stores all of them or none: each only
+ * over the text it was based on (`expected`).
+ */
+router.put("/many", (req, res) => {
+  const { id, changes } = req.body;
+  const valid = id && Array.isArray(changes) && changes.length > 0 && changes.length <= MOST_CHANGES && changes.every(isChange);
+  if (!valid || new Set(changes.map((c) => c.nameOfField)).size !== changes.length) {
+    return res.status(400).json({ error: "Neplatné změny" });
+  }
+  const read = db.prepare("SELECT value FROM fields WHERE entity_id = ? AND field_name = ?");
+  const write = db.prepare("INSERT OR REPLACE INTO fields (entity_id, field_name, value) VALUES (?, ?, ?)");
+  const current = db.transaction(() => {
+    const differs = {};
+    for (const { nameOfField, value, expected } of changes) {
+      const stored = String(read.get(id, nameOfField)?.value ?? "");
+      if (stored !== expected && stored !== value) differs[nameOfField] = stored;
+    }
+    if (!Object.keys(differs).length) for (const c of changes) write.run(id, c.nameOfField, c.value);
+    return differs;
+  })();
+  if (Object.keys(current).length) {
+    return res.status(409).json({ error: "Mezitím se to změnilo jinde", current });
+  }
+  hub.broadcast({
+    p: "chars/" + id,
+    source: "player",
+    fields: Object.fromEntries(changes.map((c) => [c.nameOfField, c.value])),
+  });
   res.json({ success: true });
 });
 

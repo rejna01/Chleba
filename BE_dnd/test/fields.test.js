@@ -152,3 +152,82 @@ test("a calculated value is stored only into an empty field", async () => {
   assert.equal((await late.json()).current, "4");
   assert.equal((await put("spellLevel2Total", "3", { ifEmpty: true })).status, 200); // never stored
 });
+
+const putMany = (changes, id = "t1") =>
+  fetch(app.url + "/api/fields/many", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id, changes }),
+  });
+const change = (nameOfField, expected, value) => ({ nameOfField, expected, value });
+const stored = (name) => db.prepare("SELECT value FROM fields WHERE entity_id='t1' AND field_name=?").get(name)?.value;
+const start = async () => {
+  db.prepare("DELETE FROM fields WHERE entity_id='t1'").run();
+  await put("currentHitPointsMaximum", "74");
+  await put("currentHitPoints", "57");
+};
+
+test("many: stores all, one never stored counts as empty", async () => {
+  await start();
+  const res = await putMany([change("currentHitPointsMaximum", "74", "81"), change("hitDice", "", "11/11")]);
+  assert.equal(res.status, 200);
+  assert.deepEqual([stored("currentHitPointsMaximum"), stored("hitDice")].map(String), ["81", "11/11"]);
+});
+
+test("many: one changed meanwhile refuses all, and says which", async () => {
+  await start();
+  const res = await putMany([change("currentHitPointsMaximum", "74", "81"), change("currentHitPoints", "60", "67")]);
+  assert.equal(res.status, 409);
+  assert.deepEqual((await res.json()).current, { currentHitPoints: "57" });
+  assert.equal(String(stored("currentHitPointsMaximum")), "74");
+});
+
+test("many: the same request again is fine", async () => {
+  await start();
+  const changes = [change("currentHitPointsMaximum", "74", "81"), change("_levelUps", "", "[1]")];
+  assert.equal((await putMany(changes)).status, 200);
+  assert.equal((await putMany(changes)).status, 200);
+});
+
+test("many: a number stored by the old sheet equals its text", async () => {
+  await start();
+  db.prepare("UPDATE fields SET value = 74 WHERE entity_id='t1' AND field_name='currentHitPointsMaximum'").run();
+  assert.equal((await putMany([change("currentHitPointsMaximum", "74", "81")])).status, 200);
+});
+
+test("many: a wrong request stores nothing", async () => {
+  await start();
+  const good = change("currentHitPointsMaximum", "74", "81");
+  for (const bad of [
+    [good, change("_inventory", "", "x")],
+    [good, change("_dm", "", "x")],
+    [good, change("nonsense", "", "x")],
+    [good, { nameOfField: "hitDice", value: "1" }],
+    [good, change("hitDice", "", 5)],
+    [good, good],
+    [good, null],
+    [],
+    "x",
+    Array.from({ length: 101 }, (_, i) => change(`weaponName${i + 1}`, "", "x")),
+  ])
+    assert.equal((await putMany(bad)).status, 400);
+  assert.equal((await putMany([good], "")).status, 400);
+  assert.equal(String(stored("currentHitPointsMaximum")), "74");
+});
+
+test("many: one message with everything, none when refused", async (t) => {
+  await start();
+  const sent = [];
+  t.mock.method(hub, "broadcast", (e) => sent.push(e));
+  await putMany([change("currentHitPointsMaximum", "74", "81"), change("currentHitPoints", "57", "64")]);
+  await putMany([change("currentHitPointsMaximum", "74", "90")]);
+  assert.deepEqual(sent, [
+    { p: "chars/t1", source: "player", fields: { currentHitPointsMaximum: "81", currentHitPoints: "64" } },
+  ]);
+});
+
+test("_levelUps is saved only over the text it was based on", async () => {
+  await start();
+  assert.equal((await put("_levelUps", "[1]", { expected: "" })).status, 200);
+  assert.equal((await put("_levelUps", "[2]")).status, 409);
+});
