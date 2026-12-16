@@ -9,6 +9,7 @@ import {
   classOptions,
   subclassOptions,
   startLevel,
+  saveAll,
 } from "./classes.js";
 
 const sub = (name, source, short = name) => ({ name, short, source });
@@ -24,6 +25,7 @@ const index = {
     { code: "UAx", name: null, year: null },
   ],
   classes: [
+    cls("Hunter", "WoW", "2024", [sub("Hunter", "WoW"), sub("Survival", "WoW")]),
     cls("Druid", "WoW", "2024", [sub("Circle of the Stars", "WoW", "Stars")]),
     cls("Druid", "XPHB", "2024", [sub("Circle of Stars", "TCE", "Stars"), sub("Circle of the Stars", "XPHB", "Stars")]),
     cls("Fighter", "XPHB", "2024"),
@@ -159,5 +161,47 @@ test("a newly picked class starts at the level written for it", () => {
   assert.equal(startLevel({ classAndLevel: "Beast Master 8" }, "Ranger", []), 8); // one text, first pick
   assert.equal(startLevel({ classAndLevel: "Ranger", level: "6" }, "Ranger", []), 6);
   assert.equal(startLevel({ classAndLevel: "Ranger 10" }, "Rogue", [RANGER]), 1);
-  for (const text of ["", "Ranger 25", "Druid, 9 LEVEL UP"]) assert.equal(startLevel({ classAndLevel: text }, "Druid", []), 1, text);
+  for (const text of ["", "Ranger 25", "level 9, HP 40 now"]) assert.equal(startLevel({ classAndLevel: text }, "Druid", []), 1, text);
+});
+
+test("the first pick takes the one level in a messy text", () => {
+  for (const [text, level] of [["Druid, 9 LEVEL UP", 9], ["Fighter 5 (Battle Master)", 5], ["Wizard 5 lvl", 5]])
+    assert.equal(startLevel({ classAndLevel: text }, "Druid", []), level, text);
+  assert.equal(startLevel({ classAndLevel: "Druid, 9 LEVEL UP" }, "Rogue", [RANGER]), 1);
+});
+
+test("a subclass from the previous pick doesn't stay behind, a typed one does", () => {
+  const v = { ...picked("Ranger 10"), subclass: "Drakewarden" };
+  assert.equal(pickSaves(v, [bare("Wizard", 10)]).subclass, "");
+  assert.equal(pickSaves(v, [{ ...RANGER, sub: null, subSource: null }]).subclass, "");
+  assert.equal(pickSaves({ ...v, classAndLevel: "Druid 10" }, [bare("Druid", 10)]).subclass, "");
+  assert.ok(!("subclass" in pickSaves({ ...v, subclass: "My own" }, [bare("Wizard", 10)])));
+});
+
+test("classes separated by , & or +, in any order", () => {
+  for (const text of ["Paladin 1, Warlock 2", "Paladin 1 & Warlock 2", "Paladin 1 + Warlock 2"])
+    assert.deepEqual(readClassText(text), [{ name: "Paladin", level: 1 }, { name: "Warlock", level: 2 }], text);
+  const two = [bare("Paladin", 1), bare("Warlock", 2)];
+  assert.deepEqual(currentClasses(picked("Warlock 3 / Paladin 1", two)), [bare("Warlock", 3), two[0]]);
+});
+
+test("homebrew isn't taken for a class from an unticked book", () => {
+  assert.equal(suggestClass({ classAndLevel: "Blood Hunter 4" }, index), null);
+  assert.equal(suggestClass({ classAndLevel: "Hunter 4" }, index).source, "WoW");
+  assert.equal(suggestClass({ classAndLevel: "Survival Hunter 4" }, index).sub, "Survival");
+});
+
+test("a damaged subclass in the pick is ignored like any damaged pick", () => {
+  assert.equal(currentClasses(picked("Ranger 10", [{ ...RANGER, sub: { a: 1 } }])), null);
+  assert.equal(currentClasses(picked("Ranger 10", [{ ...RANGER, subSource: 5 }])), null);
+});
+
+test("saveAll stops at the first failure, the subclass goes before the text it came from", async () => {
+  const saves = pickSaves({ classAndLevel: "Fighter (Battle Master) 5" }, [{ ...bare("Fighter", 5), sub: "Battle Master", subSource: "XPHB" }]);
+  const sent = [];
+  const store = (fails) => async (id) => (sent.push(id), id !== fails);
+  assert.equal(await saveAll(saves, store("classAndLevel")), false);
+  assert.deepEqual(sent.splice(0), ["subclass", "classAndLevel"]);
+  assert.equal(await saveAll(saves, store()), true);
+  assert.deepEqual(sent, ["subclass", "classAndLevel", "_classes"]);
 });

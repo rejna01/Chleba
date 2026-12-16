@@ -130,17 +130,28 @@ export default function Sheet() {
     pageRef.current = page?.id;
   }, [page?.id]);
 
-  const onSave = useCallback(
-    (id, value) => {
-      setValues((prev) => ({ ...prev, [id]: value }));
+  const send = useCallback(
+    (id, value) =>
       fetch(`/api/fields`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: char, nameOfField: id, value }),
-      }).catch(console.error);
-    },
+      }),
     [char],
   );
+  const onSave = useCallback(
+    (id, value) => {
+      setValues((prev) => ({ ...prev, [id]: value }));
+      send(id, value).catch(console.error);
+    },
+    [send],
+  );
+  // shown only once the server has it; resolves to whether it was stored
+  const onStore = async (id, value) => {
+    const stored = await send(id, value).then((res) => res.ok, () => false);
+    if (stored) setValues((prev) => ({ ...prev, [id]: value }));
+    return stored;
+  };
 
   // DM changes: set locally only (saving would write them back), flash them, mark other pages
   const onFields = useCallback(
@@ -390,7 +401,7 @@ export default function Sheet() {
           rules={rules}
           values={values}
           editable={editable}
-          onSave={onSave}
+          onStore={onStore}
           onBooks={() => setBooksOpen(true)}
           onClose={() => setClassOpen(false)}
         />

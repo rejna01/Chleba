@@ -9,6 +9,7 @@ import {
   classOptions,
   currentClasses,
   pickSaves,
+  saveAll,
   startLevel,
   subclassOptions,
   suggestClass,
@@ -70,9 +71,11 @@ function Choice({ label, note, options, hidden, bookName, search, onSearch, onPi
   );
 }
 
-function Classes({ index, values, editable, onSave, onBooks, onClose, edited, setEdited }) {
+function Classes({ index, values, editable, onStore, onBooks, onClose, edited, setEdited }) {
   const [choosing, setChoosing] = useState(null); // { at, what: "class" | "subclass" }
   const [search, setSearch] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const ticked = tickedBooks(values, index);
   const current = currentClasses(values);
   const suggestion = editable ? suggestClass(values, index) : null;
@@ -205,12 +208,17 @@ function Classes({ index, values, editable, onSave, onBooks, onClose, edited, se
         </button>
       </div>
 
+      {failed && (
+        <p role="alert" className={Panels.error}>
+          Uložit se nepodařilo. Zkus to znovu.
+        </p>
+      )}
       {editable && !levelsOk && (
         <p role="alert" className={Panels.error}>
           Level musí být od 1 a dohromady nejvýš {MAX_LEVEL}.
         </p>
       )}
-      {changes.length > 0 && (
+      {editable && changes.length > 0 && (
         <div className={Styles.changes}>
           <b>Změní se v deníku:</b>
           {changes.map(([id, v]) => (
@@ -225,13 +233,18 @@ function Classes({ index, values, editable, onSave, onBooks, onClose, edited, se
           <button
             type="button"
             className={Panels.main}
-            disabled={!Object.keys(saves).length}
-            onClick={() => {
-              Object.entries(saves).forEach(([id, v]) => onSave(id, v));
-              onClose();
+            disabled={saving || !Object.keys(saves).length}
+            onClick={async () => {
+              setEdited(list); // what is being saved stays shown, also if saving stops halfway
+              setSaving(true);
+              setFailed(false);
+              const ok = await saveAll(saves, onStore);
+              setSaving(false);
+              if (ok) onClose();
+              else setFailed(true);
             }}
           >
-            Uložit
+            {saving ? "Ukládám…" : "Uložit"}
           </button>
         </div>
       )}

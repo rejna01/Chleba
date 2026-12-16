@@ -90,3 +90,12 @@ test("the DM sees the sheet's own subclass field when the class text has none", 
   assert.equal(sub({ classAndLevel: "Ranger 7 (Hunter)", subclass: "Hollow Warden" }), "Hunter");
   assert.equal(sub({ classAndLevel: "Ranger 7" }), "");
 });
+
+test("a subclass picked for another class isn't shown to the DM", () => {
+  const sub = (classAndLevel, subclass) =>
+    toDoc({ classAndLevel, subclass, _classes: '[{"name":"Ranger","sub":"Drakewarden"}]' }).sum.sub;
+  assert.equal(sub("Ranger & 11", "Drakewarden"), "Drakewarden");
+  assert.equal(sub("Druid 10", "Drakewarden"), "");
+  assert.equal(sub("Druid 10", "Typed"), "Typed");
+  assert.equal(toDoc({ classAndLevel: "Druid 1", subclass: "Moon", _classes: "[null, 5]" }).sum.sub, "Moon");
+});

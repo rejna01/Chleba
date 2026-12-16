@@ -71,9 +71,21 @@ function spells(f) {
   return out;
 }
 
+// The sheet's subclass field, unless it was picked for other classes than the text now says
+// (the old sheet changes only the text).
+function sheetSubclass(f, cls) {
+  const subclass = str(f.subclass).trim();
+  const stored = json(f._classes, []);
+  const picked = Array.isArray(stored) ? stored.filter((c) => c && c.name) : [];
+  const letters = (names) => names.toLowerCase().replace(/[^\p{L}]/gu, "");
+  const sameClasses = letters(picked.map((c) => c.name).join("")) === letters(cls);
+  const fromPick = subclass === picked.map((c) => c.sub).filter(Boolean).join(" / ");
+  return fromPick && picked.length && !sameClasses ? "" : subclass;
+}
+
 function buildS(f) {
   const { cls, sub, lvl } = parseClassAndLevel(f.classAndLevel, f.level);
-  const subclass = sub || str(f.subclass).trim();
+  const subclass = sub || sheetSubclass(f, cls);
   const conc = json(f._conc, {});
   const S = {
     nm: str(f.characterName),
