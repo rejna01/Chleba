@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { newId } from "../rules/newId.js";
 import { changeMany } from "./changeMany.js";
-import { lossBetween, reminderAfter, shownReminders } from "./reminders.js";
+import { lossBetween, reminderAfter, shownReminders, stillTrue } from "./reminders.js";
 
 const FAILED = "Změnu se nepodařilo uložit, nic se nezměnilo.";
 const UNSURE = "Server neodpověděl, změna se možná uložila. Než ji zopakuješ, zkontroluj hodnoty.";
@@ -21,7 +21,8 @@ export function useSheetState({ char, values, settled, onStored, onUnsure }) {
 
   const remind = useCallback((before, after, damage) => {
     const reminder = reminderAfter(before, after, damage);
-    if (reminder) setReminders((list) => [...list, { id: newId(), ...reminder }]);
+    const added = reminder ? [{ id: newId(), ...reminder }] : [];
+    setReminders((list) => stillTrue([...stillTrue(list, before), ...added], after));
   }, []);
 
   // `change` as in hp.js and conditions.js, `damage` the amount the player took by it
@@ -46,7 +47,7 @@ export function useSheetState({ char, values, settled, onStored, onUnsure }) {
         const stored = { ...r.stored, ...Object.fromEntries(later) };
         newest.current = { ...newest.current, ...stored };
         if (Object.keys(stored).length) onStored(stored);
-        remind(r.from, { ...r.from, ...r.stored }, damage);
+        remind(r.from, { ...r.from, ...r.stored }, Object.keys(r.stored).length ? damage : 0);
         return r;
       };
       const done = queue.current.then(run);

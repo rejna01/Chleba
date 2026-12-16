@@ -68,7 +68,9 @@ function fromDoc(newS, sentSum, fields, newIid = randomId) {
   const snap = (sentSum && sentSum._dm) || pickDm(cur);
   // The DM Screen normalises hp/thp before resending them (blank hp = max,
   // text = 0, thp 0 = blank), so compare those in its form, not raw.
-  const normHp = (v) => String(v === "" || v == null ? cur.hpm : +v || 0);
+  // The maximum is the one it had then, the player may have changed it since.
+  const hpm = (sentSum && sentSum.hpm) ?? cur.hpm;
+  const normHp = (v) => String(v === "" || v == null ? hpm : +v || 0);
   const normThp = (v) => (+v ? String(+v) : "");
   const touched = (k) =>
     k === "hp"

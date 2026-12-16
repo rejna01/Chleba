@@ -28,10 +28,17 @@ export function reminderAfter(before, after, damage) {
   return damage > 0 ? { spell, damage } : null;
 }
 
-// The ones still worth showing: of the spell held now, and the end only while its reason lasts.
-export function shownReminders(list, values) {
+// Without what is over: another spell or none is held, the reason of the end is gone or said again.
+export function stillTrue(list, values) {
   const { on, spell } = readConcentration(values);
   const now = on ? list.filter((r) => r.spell === spell) : [];
   const ends = endingReason(values) && now.findLast((r) => r.ends);
-  return ends ? [ends] : now.filter((r) => !r.ends);
+  return now.filter((r) => !r.ends || r === ends);
+}
+
+// an end makes the rolls pointless
+export function shownReminders(list, values) {
+  const now = stillTrue(list, values);
+  const ends = now.find((r) => r.ends);
+  return ends ? [ends] : now;
 }

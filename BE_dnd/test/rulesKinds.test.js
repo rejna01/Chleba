@@ -32,6 +32,10 @@ test("which kind of action a text is", () => {
     ["A creature you can see falls, and you can use your reaction to catch it.", ["reaction"]],
     ["When you use your action to cast a cantrip, you glow.", []],
     ["As an action, a creature can put it out.", []],
+    ["You can also sacrifice one of your attacks to command the lamp to take the Magic action.", []],
+    ["You can take a bonus action to command it to take an action in its block.", ["bonus"]],
+    ["Asking your lamp's light for help requires you to use your action.", ["action"]],
+    ["You can glow as a bonus action, rather than as an action.", ["bonus"]],
     ["You glow as a bonus action. You can end it as a bonus action.", ["bonus"]],
   ])
     assert.deepEqual(kinds(text), expected, text);

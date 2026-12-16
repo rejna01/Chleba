@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { endingReason, lossBetween, reminderAfter, shownReminders } from "./reminders.js";
+import { endingReason, lossBetween, reminderAfter, shownReminders, stillTrue } from "./reminders.js";
 
 const V = { currentHitPoints: "39", currentHitPointsMaximum: "48", temporaryHitPoints: "10", _conc: '{"on":true,"spell":"Glow"}' };
 const hp = (currentHitPoints, temporaryHitPoints = "10") => ({ ...V, currentHitPoints, temporaryHitPoints });
@@ -36,4 +36,12 @@ test("what is still worth showing", () => {
   assert.deepEqual(shownReminders([hit, ends], hp("5")), [hit]); // not true any more
   assert.deepEqual(shownReminders([hit, ends], { ...V, _conc: '{"on":true,"spell":"Spark"}' }), []);
   assert.deepEqual(shownReminders([hit], { ...V, _conc: "" }), []);
+});
+
+test("what is over doesn't come back", () => {
+  const hit = { id: 1, spell: "Glow", damage: 4 };
+  const ends = { id: 2, spell: "Glow", ends: "0 HP" };
+  assert.deepEqual(stillTrue([hit], { ...V, _conc: '{"on":false,"spell":"Glow"}' }), []); // and Glow cast again starts clean
+  assert.deepEqual(stillTrue([hit, ends], hp("5")), [hit]);
+  assert.deepEqual(stillTrue([hit, ends, { ...ends, id: 3 }], hp("0")), [hit, { ...ends, id: 3 }]);
 });

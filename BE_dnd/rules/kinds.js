@@ -15,6 +15,8 @@ const KINDS = {
 };
 // "When you use your action to …" is about another action, "can't take a reaction" about none
 const NOT_OWN = /\b(?:when|whenever|if|after|once|before|can't|cannot|can’t|unable to)\b[^,;.]*$/i;
+// "command it to take an action" is the companion's, "rather than as an action" none
+const NOT_THIS = /\b(?:(?:it|them|(?:the|your) [\w' ]{1,40})(?<!\byou) to|rather than|instead of) $/i;
 // "the target can only take an action or a bonus action"
 const OTHERS = /\b(?:it|they|targets?|creatures?|ally|allies) (?:can|must|may|uses?|takes?)\b(?!.*\byou\b)/i;
 
@@ -24,7 +26,7 @@ const says = (text, kind) =>
       const found = re.exec(sentence);
       if (!found) return false;
       const before = sentence.slice(0, found.index);
-      return /^as /i.test(found[0]) || !NOT_OWN.test(before) && !OTHERS.test(before);
+      return !NOT_THIS.test(before) && (/^as /i.test(found[0]) || !NOT_OWN.test(before) && !OTHERS.test(before));
     }),
   );
 

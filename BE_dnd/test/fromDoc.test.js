@@ -246,3 +246,9 @@ test("a DM write of HP keeps conditions the player changed since; notices name o
   assert.deepEqual(JSON.parse(r.changes._conditions), [{ n: "Prone" }, { n: "Stunned" }]);
   assert.deepEqual(r.notices.map((n) => n.text), ["DM: you are Stunned"]);
 });
+
+test("a blank HP stays blank when the player changed the maximum meanwhile", () => {
+  const { F, doc, S0 } = setup({ currentHitPoints: "" });
+  const sent = { ...S0, hp: dmScreenHp(S0), cd: [...S0.cd, { n: "Prone" }] };
+  assert.deepEqual(Object.keys(fromDoc(sent, doc.sum, { ...F, _hpMaxMod: "5" }, fixedId).changes), ["_conditions"]);
+});

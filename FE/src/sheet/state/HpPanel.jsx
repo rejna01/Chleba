@@ -41,7 +41,7 @@ export default function HpPanel({ values, saving, onState, error, reminder, onCl
     busy.current = false;
     if (!r.ok) return false;
     const after = { ...r.from, ...r.stored };
-    setSaid(hpChange(r.from, after) || nothing);
+    setSaid(hpChange(r.from, after) || (readHp(after).hp === null ? "HP se mezitím změnily na něco, co neumím přečíst. Nic se nezapočítalo." : nothing));
     return true;
   };
   const use = (make, nothing, options) => async () => {
