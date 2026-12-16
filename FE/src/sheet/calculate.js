@@ -7,13 +7,12 @@ const int = (v, fallback) => {
   return Number.isNaN(n) ? fallback : n;
 };
 
-// Returns { fieldId: newValue } for derived fields whose value would change.
-export function calculate(values) {
+// Every derived field as a number: { fieldId: n }.
+export function derived(values) {
   const v = values || {};
   const out = {};
   const set = (id, n) => {
-    const s = String(n);
-    if ((v[id] ?? "") !== s) out[id] = s;
+    out[id] = n;
   };
   const prof = int(v.proeficiencyBonus, 0);
   const withProf = (mod, mark) => mod + Math.round((parseFloat(v[mark]) || 0) * prof);
@@ -25,4 +24,10 @@ export function calculate(values) {
     for (const skill of a.skills) set(skill, withProf(mod, profId(skill)));
   }
   return out;
+}
+
+// Returns { fieldId: newValue } for derived fields whose value would change.
+export function calculate(values) {
+  const all = Object.entries(derived(values)).map(([id, n]) => [id, String(n)]);
+  return Object.fromEntries(all.filter(([id, s]) => (values?.[id] ?? "") !== s));
 }

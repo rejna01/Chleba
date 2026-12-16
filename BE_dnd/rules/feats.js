@@ -70,6 +70,16 @@ function increase({ choose, max = 20, hidden, ...fixed }) {
   return `Increase your ${listed} score ${end(amount)}`;
 }
 
+// The ability score a feat raises: one of `from`.
+function gainOf(feat) {
+  const gain = (feat.ability || []).find((a) => !a.hidden);
+  if (!gain) return null;
+  const { choose, max = 20, ...fixed } = gain;
+  if (choose) return { from: choose.from, amount: choose.amount ?? 1, max };
+  const [[id, amount]] = Object.entries(fixed);
+  return { from: [id], amount, max };
+}
+
 // The books print the increase as a part of the text; the dataset has it only as data.
 function entries(feat) {
   const gains = (feat.ability || []).map(increase).filter(Boolean);
@@ -87,6 +97,7 @@ function prepareFeats(feats) {
       category: category(f.category),
       ...(f.repeatable || AGAIN.test(JSON.stringify(f.entries)) ? { repeatable: true } : {}),
       ...(f.prerequisite?.length ? { needs: f.prerequisite.map(need) } : {}),
+      ...(gainOf(f) ? { gain: gainOf(f) } : {}),
       ...(f.uses.length ? { uses: f.uses } : {}),
     }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.source.localeCompare(b.source));

@@ -192,3 +192,12 @@ test("two classes with the same file name are an error", () => {
   const file = { ...FILE, class: [...FILE.class, { ...FILE.class[0], name: "ranger" }] };
   assert.throws(() => build(file), /ranger-phb\.json/);
 });
+
+test("the hit die, also of a copied class", () => {
+  const files = structuredClone(FILE);
+  files.class[0].hd = { number: 1, faces: 10 };
+  const classes = prepareClasses({ classFiles: [files], optionalFeatures: {} });
+  assert.equal(classes.get("ranger-phb.json").hd, 10);
+  assert.equal(classes.get("hunter-wow.json").hd, 10);
+  assert.equal(prepareClasses({ classFiles: [FILE], optionalFeatures: {} }).get("ranger-phb.json").hd, null);
+});

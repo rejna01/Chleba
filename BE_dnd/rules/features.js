@@ -158,6 +158,7 @@ function prepareClasses({ classFiles, optionalFeatures }) {
       name: c.name,
       source: c.source,
       edition,
+      hd: value(c, "hd")?.faces ?? null,
       ...tables,
       subclassLevel: gain ? classRef(gain.classFeature).level : null,
       features: withUses(byLevel(

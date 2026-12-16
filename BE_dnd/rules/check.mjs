@@ -5,6 +5,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { featureLevels } from "../../FE/src/sheet/rules/features.js";
 import { needsText } from "../../FE/src/sheet/rules/feats.js";
+import { choicesAt, levelUpPlan, nextPicks } from "../../FE/src/sheet/rules/levelUp.js";
 import { resourcesOf } from "../../FE/src/sheet/rules/resources.js";
 import { slotTotals } from "../../FE/src/sheet/rules/slots.js";
 import { blockOf } from "../../FE/src/sheet/rules/text.js";
@@ -39,12 +40,34 @@ function checkResources(list, where) {
     if (!(Number.isInteger(r.max) || r.max === Infinity) || r.max < 1 || !r.name || !r.rest) problem(`resource ${r.id}: ${JSON.stringify(r)}`, where);
 }
 
+// every line of every level up can be shown and stored
+let levelUps = 0;
+function checkLevelUp(detail, pick, where) {
+  const picks = [{ sub: null, subSource: null, ...pick }];
+  const { slots } = slotTotals(picks, [detail]);
+  const values = {
+    ...SCORES, classAndLevel: `${pick.name} ${pick.level}`, _classes: JSON.stringify(picks), proeficiencyBonus: `+${2 + Math.floor((pick.level - 1) / 4)}`,
+    currentHitPointsMaximum: "50", currentHitPoints: "40", hitDice: `${pick.level}/${pick.level}`,
+    ...Object.fromEntries(Object.entries(slots).filter(([, n]) => n).map(([l, n]) => [`spellLevel${l}${l === "7" || l === "9" ? "total" : "Total"}`, String(n)])),
+  };
+  const next = nextPicks(picks, { at: 0 });
+  const plan = levelUpPlan({ values, index: null, picks, details: [detail], next, nextDetails: [detail], choice: { at: 0 }, feats: [] });
+  levelUps += 1;
+  const visible = plan.lines.filter((l) => !l.hidden);
+  if (/undefined|NaN|null/.test(JSON.stringify([visible, plan.shown, plan.kept, plan.title]))) problem(`level up ${JSON.stringify(visible)}`, where);
+  if (visible.some((l) => !l.ticked || l.before === l.after)) problem(`level up: a line isn't clear at ${pick.level}`, where);
+  for (const field of ["classAndLevel", "currentHitPointsMaximum", "currentHitPoints", "hitDice"])
+    if (!visible.some((l) => l.field === field)) problem(`level up without ${field}`, where);
+  if (next[0].level % 4 === 0 && next[0].level < 20 && !choicesAt(detail, next[0]).increase) problem(`no ability scores at ${next[0].level}`, where);
+}
+
 let classes = 0;
 let subclasses = 0;
 const longest = { kb: 0 };
 for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json"))) {
   const { subclasses: subs, ...cls } = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
   classes += 1;
+  if (!cls.hd) problem(`no hit die: ${cls.name} ${cls.source}`, cls.name);
   for (const subclass of [null, ...subs]) {
     const where = `${cls.name} ${cls.source}${subclass ? ` / ${subclass.name} ${subclass.source}` : ""}`;
     if (subclass) subclasses += 1;
@@ -64,7 +87,10 @@ for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json"))) {
       before = worth;
       const items = featureLevels(detail, { level }, null).filter((l) => !l.ahead).flatMap((l) => l.items);
       if (!items.length && level > 1) problem(`nothing at level ${level}`, where);
-      if (level < 20) continue;
+      if (level < 20) {
+        checkLevelUp(detail, picks[0], where);
+        continue;
+      }
       if (new Set(items.map((i) => i.id)).size !== items.length) problem(`repeated features: ${where}`, where);
       for (const item of items) {
         checkRaw(item.entries, `${where}: ${item.name}`);
@@ -104,7 +130,7 @@ for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json"))) {
 feats.forEach((f) => featUses({ ...f, entries: [] }));
 for (const key of [...Object.keys(RESOURCES.features), ...Object.keys(RESOURCES.feats)])
   if (!handWritten.used.has(key)) problem(`resources.json: nothing is called ${key}`, "resources.json");
-console.log(`${resources} resources`);
+console.log(`${resources} resources, ${levelUps} level ups`);
 console.log(`largest answer: ${Math.round(longest.kb)} kB (${longest.where})`);
 for (const [what, where] of problems) console.log(`- ${what}  (${where})`);
 console.log(`${classes} classes, ${subclasses} subclasses, ${feats.length} feats: ${problems.size ? `${problems.size} problems` : "OK"}`);

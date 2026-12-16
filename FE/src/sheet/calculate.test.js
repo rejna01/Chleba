@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculate } from "./calculate.js";
+import { calculate, derived } from "./calculate.js";
 
 test("calculate returns only changed derived values", () => {
   const out = calculate({
@@ -21,4 +21,9 @@ test("calculate leaves already-correct values out", () => {
   assert.ok(!("dexterityBonus" in out));
   assert.ok(!("acrobatics" in out));
   assert.ok(!("savingThrowDexterity" in out));
+});
+
+test("derived gives every calculated number", () => {
+  const all = derived({ dexterity: "15", proeficiencyBonus: "+3", stealthCheckbox: "2.0", dexterityBonus: "2" });
+  assert.deepEqual([all.dexterityBonus, all.stealth, all.acrobatics, all.strengthBonus], [2, 8, 2, 0]);
 });

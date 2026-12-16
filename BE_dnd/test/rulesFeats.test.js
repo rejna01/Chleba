@@ -85,3 +85,12 @@ test("the 2014 feats say only in their text that they can be taken again", () =>
   assert.equal(again([{ type: "list", items: ["You can select this feat multiple times."] }]), true);
   assert.equal(again(["You can use it multiple times."]), undefined);
 });
+
+test("the ability a feat raises is kept as data", () => {
+  const gain = (ability) => one({ ability }).line.gain;
+  assert.deepEqual(gain([{ con: 1 }]), { from: ["con"], amount: 1, max: 20 });
+  assert.deepEqual(gain([{ choose: { from: ["con", "str"] }, max: 30 }]), { from: ["con", "str"], amount: 1, max: 30 });
+  assert.deepEqual(gain([{ choose: { from: ["con", "str"], amount: 1, entry: "Words." } }]), { from: ["con", "str"], amount: 1, max: 20 });
+  assert.equal(gain([{ choose: { from: ["str"], amount: 2 }, hidden: true }]), undefined);
+  assert.equal(gain(undefined), undefined);
+});
