@@ -167,11 +167,11 @@ export default function Sheet() {
   }, [page?.id]);
 
   const send = useCallback(
-    (id, value) =>
+    (id, value, more) =>
       fetch(`/api/fields`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: char, nameOfField: id, value }),
+        body: JSON.stringify({ id: char, nameOfField: id, value, ...more }),
       }),
     [char],
   );
@@ -182,6 +182,18 @@ export default function Sheet() {
     },
     [send],
   );
+  // a calculated value for an empty field; if another device filled it meanwhile, that one stays
+  const onFill = async (id, value) => {
+    setValues((prev) => ({ ...prev, [id]: value }));
+    try {
+      const res = await send(id, value, { ifEmpty: true });
+      if (res.status !== 409) return;
+      const { current } = await res.json();
+      setValues((prev) => ({ ...prev, [id]: current }));
+    } catch (err) {
+      console.error(err);
+    }
+  };
   // shown only once the server has it; resolves to whether it was stored
   const onStore = async (id, value) => {
     const stored = await send(id, value).then((res) => res.ok, () => false);
@@ -306,6 +318,7 @@ export default function Sheet() {
     onAddFeat: draft ? undefined : () => setFeatOpen(true),
     slots: automatic.slots,
     offers: !draft,
+    onFill,
     resources: automatic.resources,
     onUse: (id, n) => used.save(setUsed(id, n)),
     onCounter: draft ? undefined : setCounter,

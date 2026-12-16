@@ -20,6 +20,7 @@ export function SpellSlotsSection(p) {
               values={p.values}
               calculated={p.slots[l]}
               offers={p.offers}
+              onFill={p.onFill}
               editable={p.editable}
               onSave={p.onSave}
               flash={p.flash}

@@ -23,19 +23,23 @@ export function slotTotals(picks, details) {
   const known = picks.map((pick, i) => ({ level: pick.level, cls: details[i] })).filter(({ cls }) => cls && typeof cls === "object");
   const casters = known
     .map(({ level, cls }) => ({ level, from: cls.slots ? cls : cls.subclass }))
-    .filter(({ from }) => from?.slots);
+    // a class without slots at its level yet doesn't cast
+    .filter(({ level, from }) => from?.slots?.[level - 1].some((n) => n > 0));
   const warlock = known.find(({ cls }) => cls.pact);
   const [count, level] = warlock ? warlock.cls.pact[warlock.level - 1] : [];
-  if (!casters.length) return { slots: warlock ? { [level]: count } : {}, pact: null };
+  // levels the pact slots used to have: 0, so that numbers stored back then can be cleared
+  const old = warlock ? Object.fromEntries(warlock.cls.pact.slice(0, warlock.level).map(([, l]) => [l, 0])) : {};
+  if (!casters.length) return { slots: warlock ? { ...old, [level]: count } : {}, pact: null };
   const combined = casters.reduce((sum, c) => sum + (SHARE[c.from.caster]?.(c.level) ?? 0), 0);
   const row = casters.length === 1 ? casters[0].from.slots[casters[0].level - 1] : COMBINED[Math.min(combined, 20) - 1];
-  return { slots: byLevel(row), pact: warlock ? { count, level } : null };
+  return { slots: { ...old, ...byLevel(row) }, pact: warlock ? { count, level } : null };
 }
 
 // The calculated number to offer beside what the player wrote; null when there is nothing to offer.
 export function offer(stored, calculated) {
   const text = String(stored ?? "").trim();
-  if (!text || !calculated) return null;
+  if (!text || calculated === undefined) return null;
+  if (calculated === 0) return /^\d+$/.test(text) && Number(text) > 0 ? 0 : null;
   const written = (text.match(/\d+/g) || []).map(Number); // "3/4" is 3 left of 4
   return written.length && Math.max(...written) === calculated ? null : calculated;
 }

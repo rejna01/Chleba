@@ -202,8 +202,10 @@
 
 .sheet-slots {
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
   align-items: center;
-  gap: 6px;
+  gap: 3px 6px;
 }
 .sheet-slot-total {
   width: 2.5em;
@@ -348,6 +350,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+.sheet-slot-grid .sheet-label {
+  flex-shrink: 0;
 }
 .sheet-slot-grid {
   display: grid;
@@ -565,7 +570,7 @@
 .sheet-resource-use {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   font-size: 13px;
 }
 .sheet-resource-missing {

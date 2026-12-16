@@ -39,7 +39,7 @@ function Left({ r, editable, onUse }) {
   });
   return (
     <label className="sheet-resource-left">
-      Zbývá {editable ? <input inputMode="numeric" aria-label={`Zbývá: ${r.name}`} {...field} /> : left} / {r.max}
+      Zbývá {editable ? <input inputMode="numeric" aria-label={`Zbývá: ${r.name}`} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} {...field} /> : left} / {r.max}
     </label>
   );
 }
@@ -84,7 +84,7 @@ function Resource({ r, p, changing }) {
 // What can be used a limited number of times, and how much of it is used.
 export function ResourcesSection(p) {
   const [changing, setChanging] = useState(false);
-  const { list, picked, rules } = p.resources;
+  const { list, picked, needed, rules } = p.resources;
   const canChange = Boolean(p.editable && p.onCounter);
   const shown = list.filter((r) => !r.hidden || (changing && canChange));
   const box = useRef(null);
@@ -105,7 +105,7 @@ export function ResourcesSection(p) {
             )}
           </p>
         )}
-        {picked && rules.state !== "ready" && <RulesState rules={rules} />}
+        {needed && rules.state !== "ready" && <RulesState rules={rules} />}
         {picked && rules.state === "ready" && !shown.length && <p className="sheet-feature-info">Zatím nic k počítání.</p>}
         <div className="sheet-resources">
           {shown.map((r) => (

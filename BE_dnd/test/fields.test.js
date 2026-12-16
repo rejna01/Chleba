@@ -142,3 +142,13 @@ test("uses and counters changed on another device aren't overwritten", async () 
     assert.equal((await late.json()).current, "1");
   }
 });
+
+test("a calculated value is stored only into an empty field", async () => {
+  await put("spellLevel1Total", "\n");
+  assert.equal((await put("spellLevel1Total", "4", { ifEmpty: true })).status, 200);
+  assert.equal((await put("spellLevel1Total", "4", { ifEmpty: true })).status, 200);
+  const late = await put("spellLevel1Total", "5", { ifEmpty: true });
+  assert.equal(late.status, 409);
+  assert.equal((await late.json()).current, "4");
+  assert.equal((await put("spellLevel2Total", "3", { ifEmpty: true })).status, 200); // never stored
+});

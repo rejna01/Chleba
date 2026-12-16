@@ -92,6 +92,16 @@ router.put("/", (req, res) => {
     }
     if (current === value) return res.json({ success: true });
   }
+  // a calculated value must not replace what the player wrote on another device
+  if (req.body.ifEmpty) {
+    const row = db
+      .prepare("SELECT value FROM fields WHERE entity_id = ? AND field_name = ?")
+      .get(id, nameOfField);
+    const current = String(row?.value ?? "");
+    if (current.trim() && current !== String(value)) {
+      return res.status(409).json({ error: "Pole už je vyplněné", current });
+    }
+  }
   // INSERT OR REPLACE
   db.prepare(
     "INSERT OR REPLACE INTO fields (entity_id, field_name, value) VALUES (?, ?, ?)"

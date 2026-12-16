@@ -27,9 +27,9 @@ test("several casting classes share the combined table, rounded by their edition
 });
 
 test("pact slots: alone in their level, beside another casting class a resource", () => {
-  assert.deepEqual(totals([pact, 5]), { slots: { 3: 2 }, pact: null });
-  assert.deepEqual(totals([pact, 5], [plain, 1]), { slots: { 3: 2 }, pact: null });
-  assert.deepEqual(totals([half, 3], [pact, 4]), { slots: { 1: 3 }, pact: { count: 2, level: 2 } });
+  assert.deepEqual(totals([pact, 5]), { slots: { 1: 0, 2: 0, 3: 2 }, pact: null });
+  assert.deepEqual(totals([pact, 5], [plain, 1]), { slots: { 1: 0, 2: 0, 3: 2 }, pact: null });
+  assert.deepEqual(totals([half, 3], [pact, 4]), { slots: { 1: 3, 2: 0 }, pact: { count: 2, level: 2 } });
 });
 
 test("classes that aren't loaded or were prepared before slots were known", () => {
@@ -50,8 +50,23 @@ test("a different number is offered, players' own ways of writing the same one a
     ["3/3", 4, 4],
     ["/SUROVINY", 4, 4],
     ["2/SR", 2, null],
-    ["1", 0, null],
+    ["2", 0, 0],
+    ["0", 0, null],
+    ["2/SR", 0, null],
+    ["", 0, null],
     ["1", undefined, null],
   ])
     assert.equal(offer(stored, calculated), offered, JSON.stringify([stored, calculated]));
+});
+
+test("a class that has no slots yet doesn't make it several casting classes", () => {
+  const late = { name: "Squire", caster: "1/2", slots: Array.from({ length: 20 }, (_, i) => (i < 1 ? [0, 0] : [9, 9])) };
+  assert.deepEqual(totals([late, 1], [half, 5]).slots, { 1: 5 });
+  assert.deepEqual(totals([late, 1]).slots, {});
+});
+
+test("pact slots move to a higher level: the ones stored before are offered to go", () => {
+  assert.deepEqual(totals([pact, 3]).slots, { 1: 0, 2: 2 });
+  assert.deepEqual(totals([pact, 5]).slots, { 1: 0, 2: 0, 3: 2 });
+  assert.deepEqual(totals([half, 3], [pact, 4]).slots, { 1: 3, 2: 0 });
 });

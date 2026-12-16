@@ -6,15 +6,15 @@ import SheetText from "./SheetText.jsx";
 // Spell slots of one level: total as a number, expended as filled diamonds.
 // If the stored values aren't whole numbers (old free text), shows both as plain inputs.
 // `calculated`: the total by the rules. It shows in an empty field and is stored with the first
-// used slot; beside a different number it is only offered (`offers`: not while arranging boxes).
-export default function DiamondCount({ totalId, expendedId, values, calculated, editable, offers, onSave, flash }) {
+// used slot (`onFill`: only into an empty field); beside a different number it is only offered (`offers`: not while arranging boxes).
+export default function DiamondCount({ totalId, expendedId, values, calculated, editable, offers, onSave, onFill, flash }) {
   const stored = values[totalId];
   const empty = !String(stored ?? "").trim();
   const info = slotInfo(empty && calculated ? calculated : stored, values[expendedId]);
   const other = editable && offers ? offer(stored, calculated) : null;
   const use = (n) => {
     if (!editable) return;
-    if (empty) onSave(totalId, String(info.total));
+    if (empty) onFill(totalId, String(info.total));
     onSave(expendedId, String(info.expended === n ? n - 1 : n));
   };
   const total = (
@@ -28,7 +28,7 @@ export default function DiamondCount({ totalId, expendedId, values, calculated, 
         placeholder={calculated ? String(calculated) : undefined}
         className="sheet-slot-total"
       />
-      {other && (
+      {other !== null && (
         <button
           type="button"
           className="sheet-mini"

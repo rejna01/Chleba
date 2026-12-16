@@ -10,7 +10,8 @@ export default function CounterPanel({ resource, onSave, onHide, onReset, onRemo
   const { rules } = resource; // only calculated ones have them
   const byRules = rules?.max === Infinity ? "∞" : rules?.max ?? "";
   const [name, setName] = useState(resource.name || "");
-  const [max, setMax] = useState(Number.isFinite(resource.max) ? String(resource.max) : "");
+  const before = Number.isFinite(resource.max) ? String(resource.max) : "";
+  const [max, setMax] = useState(before);
   const [rest, setRest] = useState(resource.rest || "long");
   const [removing, setRemoving] = useState(false);
   const first = useRef(null);
@@ -21,7 +22,7 @@ export default function CounterPanel({ resource, onSave, onHide, onReset, onRemo
   }, [isNew]);
   const amount = max.trim() === "" && rules ? null : Number(max);
   const ready = (amount === null || validMax(amount)) && Boolean(name.trim());
-  const changed = name !== (resource.name || "") || rest !== (resource.rest || "long") || String(resource.max ?? "") !== max;
+  const changed = name !== (resource.name || "") || rest !== (resource.rest || "long") || max !== before;
 
   const save = (e) => {
     e.preventDefault();

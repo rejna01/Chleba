@@ -9,10 +9,16 @@ import { useRules } from "./useRules.js";
 // class and feats; without rules data only the player's own counters are left.
 export function useAutomatic(values, feats) {
   const picks = useMemo(() => currentClasses(values) || [], [values]);
-  const { details, state, retry } = useClassDetails(picks);
-  const { index } = useRules(picks.length > 0 || feats.length > 0);
+  const classes = useClassDetails(picks);
+  const needed = picks.length > 0 || feats.length > 0;
+  const index = useRules(needed);
   // slots of some of the classes would be a wrong number, and a click stores it
-  const { slots, pact } = slotTotals(picks, state === "ready" ? details : []);
-  const list = resourcesOf({ picks, details, feats, index, values, pact });
-  return { slots, resources: { list, picked: picks.length > 0, rules: { state, retry } } };
+  const { slots, pact } = slotTotals(picks, classes.state === "ready" ? classes.details : []);
+  const list = resourcesOf({ picks, details: classes.details, feats, index: index.index, values, pact });
+  const retry = () => {
+    classes.retry();
+    index.retry();
+  };
+  const rules = { state: classes.state === "ready" && needed ? index.state : classes.state, retry };
+  return { slots, resources: { list, picked: picks.length > 0, needed, rules } };
 }

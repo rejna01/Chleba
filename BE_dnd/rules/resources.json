@@ -30,6 +30,14 @@
     "Circle of Dreams|*|Balm of the Summer Court": { "max": { "perLevel": 1 }, "rest": "long" },
     "Death Knight|2024|Death Coil": { "max": { "ability": "cha", "plus": 1, "min": 1 }, "rest": "long" },
     "Alchemist|2014|Chemical Mastery": { "max": { "n": 2 }, "rest": "long" },
+    "Circle of the Land|2024|Natural Recovery": [
+      { "name": "Natural Recovery (Free Spell)", "max": { "n": 1 }, "rest": "long" },
+      { "name": "Natural Recovery (Spell Slots)", "max": { "n": 1 }, "rest": "long" }
+    ],
+    "Order of Scribes|*|Manifest Mind": [
+      { "name": "Manifest Mind", "max": { "n": 1 }, "rest": "long" },
+      { "name": "Manifest Mind (Spells)", "max": { "prof": 1 }, "rest": "long" }
+    ],
     "Rune Knight|*|Rune Carver": null,
     "Rune Knight|*|Master of Runes": null,
     "Psi Warrior|2014|Psionic Power": [
