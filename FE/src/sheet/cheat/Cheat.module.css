@@ -1,7 +1,6 @@
-/* under the messages, over the sheet */
 .window {
   position: fixed;
-  z-index: 900;
+  z-index: 1001; /* over the round menu button, which would cover its buttons */
   inset: auto 0 0;
   display: flex;
   flex-direction: column;
@@ -43,6 +42,7 @@
 }
 @media (min-width: 761px) {
   .window {
+    z-index: 900; /* under the messages, over the sheet */
     inset: auto;
     left: var(--x);
     top: var(--y);
