@@ -240,3 +240,15 @@ test("many: a refusal also names what another device already stored the same", a
   assert.deepEqual((await res.json()).current, { classAndLevel: "Ranger 5", currentHitPointsMaximum: "86" });
   db.prepare("DELETE FROM fields WHERE entity_id='t1' AND field_name='classAndLevel'").run();
 });
+
+test("conditions and the rest of the state are read and compared like other lists", async () => {
+  for (const field of ["_conditions", "_exh", "_conc", "_cheatSheet"]) {
+    assert.equal((await put(field, "1")).status, 200, field);
+    const res = await put(field, "2", { expected: "" });
+    assert.equal(res.status, 409, field);
+    assert.equal((await res.json()).current, "1");
+  }
+  assert.equal((await put("_hpMaxMod", "5")).status, 200);
+  const body = await (await fetch(app.url + "/api/fields/t1/values")).json();
+  assert.deepEqual([body._conditions, body._exh, body._hpMaxMod], ["1", "1", "5"]);
+});

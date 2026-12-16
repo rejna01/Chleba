@@ -99,3 +99,12 @@ test("a subclass picked for another class isn't shown to the DM", () => {
   assert.equal(sub("Druid 10", "Typed"), "Typed");
   assert.equal(toDoc({ classAndLevel: "Druid 1", subclass: "Moon", _classes: "[null, 5]" }).sum.sub, "Moon");
 });
+
+test("the DM sees the maximum HP with the player's modifier", () => {
+  const hpm = (max, mod) => {
+    const doc = toDoc({ currentHitPointsMaximum: max, _hpMaxMod: mod });
+    assert.equal(doc.sum.hpm, JSON.parse(doc.s).hpm);
+    return doc.sum.hpm;
+  };
+  assert.deepEqual([hpm("74", "5"), hpm("38(40)", "5"), hpm("74", "-10"), hpm("74", "x"), hpm("", "5"), hpm("5", "-9")], [79, 43, 64, 74, 0, 0]);
+});

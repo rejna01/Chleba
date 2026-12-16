@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { toDoc } = require("../adapter/toDoc");
-const { fromDoc } = require("../adapter/fromDoc");
+const { fromDoc, mergeConditions } = require("../adapter/fromDoc");
 const { parnFields } = require("./fixtures");
 
 const fixedId = () => "x1";
@@ -219,4 +219,30 @@ test("without a snapshot, compares with current values", () => {
   const { F, S0 } = setup();
   const r = fromDoc({ ...S0, hp: "50" }, {}, F, fixedId);
   assert.deepEqual(r.changes, { currentHitPoints: "50" });
+});
+
+test("the DM's changes of conditions are merged with the player's", () => {
+  const P = { n: "Poisoned" };
+  const B = { n: "Blinded", t: "do konce kola" };
+  const X = (l) => ({ n: "Exhaustion", l });
+  assert.deepEqual(mergeConditions([P, B], [P], [P, X(1)]), [P, B, X(1)]); // the player's B stays
+  assert.deepEqual(mergeConditions([P, B], [P], []), [B]);
+  assert.deepEqual(mergeConditions([], [P], [P]), []); // the player removed it, the DM didn't touch it
+  assert.deepEqual(mergeConditions([X(2)], [X(1)], [X(3)]), [X(3)]);
+  assert.deepEqual(mergeConditions([P], [], [P]), [P]); // both added it
+});
+
+test("what the DM Screen leaves out of a condition isn't a change", () => {
+  const stored = [{ n: "Poisoned", extra: 1, t: "" }, { n: "Exhaustion" }, null];
+  assert.deepEqual(mergeConditions(stored, stored, [{ n: "Poisoned" }, { n: "Exhaustion", l: 1 }]), stored);
+  assert.deepEqual(mergeConditions(stored, stored, [{ n: "Poisoned", t: "x" }, { n: "Exhaustion", l: 1 }])[0], { n: "Poisoned", extra: 1, t: "x" });
+});
+
+test("a DM write of HP keeps conditions the player changed since; notices name only the DM's", () => {
+  const { doc, S0 } = setup({ _conditions: '[{"n":"Poisoned"}]' });
+  const F2 = { ...parnFields(), _conditions: '[{"n":"Prone"}]' };
+  assert.deepEqual(Object.keys(fromDoc({ ...S0, hp: "60" }, doc.sum, F2, fixedId).changes), ["currentHitPoints"]);
+  const r = fromDoc({ ...S0, cd: [{ n: "Poisoned" }, { n: "Stunned" }] }, doc.sum, F2, fixedId);
+  assert.deepEqual(JSON.parse(r.changes._conditions), [{ n: "Prone" }, { n: "Stunned" }]);
+  assert.deepEqual(r.notices.map((n) => n.text), ["DM: you are Stunned"]);
 });

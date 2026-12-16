@@ -83,6 +83,12 @@ function sheetSubclass(f, cls) {
   return fromPick && picked.length && !sameClasses ? "" : subclass;
 }
 
+// with the player's modifier (Aid and similar); no maximum stays none
+function maxHp(f) {
+  const max = parseInt(f.currentHitPointsMaximum, 10) || 0;
+  return max && Math.max(0, max + (parseInt(f._hpMaxMod, 10) || 0));
+}
+
 function buildS(f) {
   const { cls, sub, lvl } = parseClassAndLevel(f.classAndLevel, f.level);
   const subclass = sub || sheetSubclass(f, cls);
@@ -95,7 +101,7 @@ function buildS(f) {
     spc: str(f.race),
     pb: parseInt(f.proeficiencyBonus, 10) || 2,
     spd: str(f.Speed),
-    hpm: parseInt(f.currentHitPointsMaximum, 10) || 0,
+    hpm: maxHp(f),
     hp: str(f.currentHitPoints),
     thp: str(f.temporaryHitPoints),
     insp: str(f.inspiration).trim() !== "",

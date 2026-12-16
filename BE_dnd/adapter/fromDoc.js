@@ -41,6 +41,28 @@ function countSaves(ds) {
   };
 }
 
+// The same condition in the DM Screen's form, which leaves out what it doesn't use.
+const conditionForm = (c) =>
+  c.n === "Exhaustion" ? `${Math.max(1, Number(c.l) || 1)}` : JSON.stringify([c.t || "", c.w ?? null]);
+
+// The DM Screen sends the whole list: only what differs from the list it got (`seen`) is the DM's
+// change, the rest stays as it is now, because the player may have changed it meanwhile.
+function mergeConditions(current, seen, sent) {
+  const named = (list) => new Map((Array.isArray(list) ? list : []).filter((c) => c && c.n).map((c) => [c.n, c]));
+  const before = named(seen);
+  const after = named(sent);
+  const changed = (n) => !before.has(n) || conditionForm(before.get(n)) !== conditionForm(after.get(n));
+  const kept = (Array.isArray(current) ? current : []).flatMap((c) => {
+    if (!c || !c.n) return [c];
+    if (!after.has(c.n)) return before.has(c.n) ? [] : [c];
+    if (!changed(c.n)) return [c];
+    const { t, l, w, ...others } = c;
+    return [{ ...others, ...after.get(c.n) }];
+  });
+  const there = named(current);
+  return [...kept, ...[...after.values()].filter((c) => !there.has(c.n) && changed(c.n))];
+}
+
 function fromDoc(newS, sentSum, fields, newIid = randomId) {
   const cur = buildS(fields);
   const snap = (sentSum && sentSum._dm) || pickDm(cur);
@@ -138,7 +160,7 @@ function fromDoc(newS, sentSum, fields, newIid = randomId) {
   }
 
   if (touched("cd")) {
-    const to = Array.isArray(newS.cd) ? newS.cd : [];
+    const to = mergeConditions(cur.cd, snap.cd, newS.cd);
     if (!same(to, cur.cd)) {
       changes._conditions = JSON.stringify(to);
       const names = (list) => list.map((c) => c && c.n).filter((n) => n && n !== "Exhaustion");
@@ -184,4 +206,4 @@ function fromDoc(newS, sentSum, fields, newIid = randomId) {
   return { changes, notices };
 }
 
-module.exports = { fromDoc };
+module.exports = { fromDoc, mergeConditions };
