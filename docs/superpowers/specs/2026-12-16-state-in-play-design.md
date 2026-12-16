@@ -1,4 +1,4 @@
-# State in play: Conditions, Exhaustion, Concentration, HP −/+, Max HP modifier — design
+# State in play: Conditions, Exhaustion, Concentration, HP −/+, Max HP modifier, cheat sheet — design
 
 Part 2 of the automatic fields, first group. The user chose the group in the conversation; the details
 below are **my calls** unless the text says otherwise. Built before the rest buttons
@@ -18,6 +18,7 @@ every hit. Both sides should see and change the same state.
 | `_exh` | level of Exhaustion as text | written by the DM Screen |
 | `_conc` | `{ on, spell }` | written by the DM Screen |
 | `_hpMaxMod` | a whole number such as `5` or `-10` | new |
+| `_cheatSheet` | `{ pinned: [id], hidden: [id], own: [{ id, kind, name, note }] }` | new |
 
 The formats stay as they are. Exhaustion is in two places, as the DM Screen expects; both always change
 together, and if they differ, the one in `_conditions` counts, because the DM Screen shows that one.
@@ -47,7 +48,35 @@ with the Constitution save from the sheet, "Udržel" and "Ztratil". DC = half th
 says that concentration ends, with "Ukončit". Nothing ends by itself.
 
 **Line under the page tabs.** While something is active: "Poisoned · Exhaustion 2 · ◉ Bless". It is on
-every page, also in arranged views without the new boxes. A click opens the same controls in a window.
+every page, also in arranged views without the new boxes. A click opens the cheat sheet at Conditions;
+its "Upravit" opens the same controls as the boxes in a window.
+
+## The cheat sheet ("Tahák")
+
+Asked for by the user, who saw a mockup and wanted it with all four extras (marked ★).
+
+A window that floats over the sheet without blocking it. Opened from the ☰ menu or the line under the
+tabs. It is dragged by its header and resized; its place, size and tab are remembered on the device.
+It never ends up off the screen. Under 761 px it is a sheet from the bottom, closed by a button.
+
+**Můj tah**
+- At the top what the active conditions mean now, one line each.
+- Groups Action, Bonus Action and Reaction. In each: own abilities, then spells folded under one line
+  ("Kouzla (8)"), then the basic actions folded under one line. A click on a line opens its text.
+- Own abilities are class, subclass and feat features up to the character's level whose text says that
+  kind. A feature with named parts (Monk's Focus) gives its parts. One ability can be in more groups.
+- Spells are the ones on the sheet, by their casting time. If any spell is ticked as prepared, only
+  ticked ones and cantrips; longer casting times aren't listed.
+- "Použito" crosses a group out, "Nový tah" clears all three. Only on the screen, never stored.
+- ★ A condition that takes a group away greys it with the reason ("Stunned").
+- ★ Uses left from the Resources box beside the ability ("1/2"); spending is still done there.
+- ★ Pinned lines stand first in their group. ★ A line can be hidden; "Skryté (3)" brings it back.
+- "+ Vlastní řádek": kind, name and a note, for homebrew and items.
+
+**Conditions:** the active ones first, then all 15 and Exhaustion, each with a one-line summary; a click opens the rules
+text. The summaries are written by hand in our own words, separately where 2014 and 2024 differ.
+
+Without rules data the summaries, own lines, names of the basic actions and spells still work.
 
 ## Where
 
@@ -62,8 +91,8 @@ temporary HP mean none.
 
 ## Rules text
 
-`conditionsdiseases.json` (68 kB) from the same fixed commit, prepared like the other data and not
-committed. `fetch.js --missing` downloads only files not there yet. Without the data everything works;
+`conditionsdiseases.json` (68 kB) and `actions.json` (45 kB) from the same fixed commit, prepared like
+the other data and not committed. The preparation also marks each feature and feat with its kinds of action. `fetch.js --missing` downloads only files not there yet. Without the data everything works;
 a click on a condition then says that the text isn't loaded.
 
 ## The DM and the player at the same time
@@ -74,7 +103,9 @@ a click on a condition then says that the text isn't loaded.
 
 ## Non-goals
 
-The old sheet, recalculating skills or speed, Emanations, resistances, rolling dice, duration of conditions.
+The old sheet, recalculating skills or speed, Emanations, resistances, rolling dice, duration of conditions,
+recognising actions in texts the player typed, counting the turn for the player. A tab with cover, jumping and
+grappling may come later.
 
 ## Failure even if it "works"
 
@@ -82,3 +113,5 @@ The old sheet, recalculating skills or speed, Emanations, resistances, rolling d
 - A condition removed on one side coming back, or added on one side disappearing.
 - `68/36` replaced by a number the player didn't type.
 - `equipment`, `_inventory` or `_dm` written from the sheet.
+- The cheat sheet offers an action the character can't take, or a wrong summary of a condition.
+- The cheat sheet covers the sheet and can't be moved or closed.
