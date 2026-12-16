@@ -9,7 +9,7 @@ import { blockOf } from "../../FE/src/sheet/rules/text.js";
 
 const { rulesDir } = createRequire(import.meta.url)("./dir.js");
 const dir = path.join(rulesDir(), "class");
-const KNOWN = new Set(["entries", "options", "item", "list", "table", "cell", "row", "inset", "insetReadaloud", "quote", "abilityDc", "abilityAttackMod", "statblock"]);
+const KNOWN = new Set(["entries", "options", "item", "list", "table", "cell", "row", "inset", "insetReadaloud", "quote", "abilityDc", "abilityAttackMod", "statblock", "section"]);
 const problems = new Map(); // problem -> first place
 const problem = (what, where) => problems.has(what) || problems.set(what, where);
 
