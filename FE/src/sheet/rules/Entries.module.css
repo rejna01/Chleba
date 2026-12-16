@@ -1,0 +1,43 @@
+.text {
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.text p {
+  margin: 4px 0;
+}
+.text ul {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+.name {
+  display: block;
+  margin-top: 6px;
+}
+.text blockquote {
+  margin: 6px 0;
+  padding: 2px 8px;
+  border-left: 3px solid var(--sheet-line);
+}
+/* a wide table scrolls here, the page never does */
+.table {
+  overflow-x: auto;
+  overflow-wrap: normal;
+}
+.table table {
+  border-collapse: collapse;
+}
+.table caption {
+  text-align: left;
+  font-weight: 700;
+}
+.table th,
+.table td {
+  border: 1px solid var(--sheet-line);
+  padding: 2px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+.table td p {
+  margin: 0;
+}
