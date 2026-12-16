@@ -56,7 +56,7 @@ How the dataset gets to the sheet (the dataset itself, 5etools, was the user's c
 
 ## Dataset
 
-- `scripts/fetch-rules.mjs` downloads `data/class/*`, `data/bestiary/*`,
+- `BE_dnd/rules/fetch.js` downloads `data/class/*`, `data/bestiary/*`,
   `data/feats.json`, `data/books.json` and `data/adventures.json` from the
   `5etools-mirror-3/5etools-src` repository at **one fixed commit** written in the script, so the
   data changes only when we decide. It writes prepared JSON to `RULES_DIR` (on the server
