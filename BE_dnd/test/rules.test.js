@@ -114,3 +114,28 @@ test("a feat that isn't in the data", async () => {
     assert.deepEqual(await res.json(), { error: "Feat není v datech" });
   }
 });
+
+const getCreature = (query) => fetch(`${app.url}/api/rules/creature?${new URLSearchParams(query)}`);
+
+test("creatures: no data, the list, one statblock, unknown ones", async () => {
+  const cat = { name: "Cat", source: "X-y" };
+  for (const res of [await fetch(app.url + "/api/rules/creatures"), await getCreature(cat)]) {
+    assert.equal(res.status, 404);
+    assert.deepEqual(await res.json(), { error: "Data pravidel nejsou nahraná" });
+  }
+  fs.writeFileSync(path.join(dir, "creatures.json"), JSON.stringify({ creatures: [cat] }));
+  fs.mkdirSync(path.join(dir, "creature"));
+  fs.writeFileSync(path.join(dir, "creature", "creatures-x-y.json"), JSON.stringify({ Cat: { ...cat, size: ["T"] } }));
+  const list = await fetch(app.url + "/api/rules/creatures");
+  assert.deepEqual(await list.json(), { creatures: [cat] });
+  assert.equal(list.headers.get("cache-control"), "no-cache");
+  const one = await getCreature(cat);
+  assert.deepEqual(await one.json(), { ...cat, size: ["T"] });
+  assert.equal(one.headers.get("cache-control"), "no-cache");
+  const unknown = [{ name: "Dog", source: "X-y" }, { name: "Cat", source: "X.y" }, { name: "constructor", source: "X-y" }, { name: "Cat", source: "../../x" }, { name: "Cat", source: "x".repeat(5000) }, { name: "Cat" }];
+  for (const query of unknown) {
+    const res = await getCreature(query);
+    assert.equal(res.status, 404, JSON.stringify(query).slice(0, 60));
+    assert.deepEqual(await res.json(), { error: "Příšera není v datech" });
+  }
+});

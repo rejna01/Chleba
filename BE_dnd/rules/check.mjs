@@ -12,7 +12,7 @@ import { blockOf } from "../../FE/src/sheet/rules/text.js";
 
 const { rulesDir } = createRequire(import.meta.url)("./dir.js");
 const dir = path.join(rulesDir(), "class");
-const KNOWN = new Set(["entries", "options", "item", "list", "table", "cell", "row", "inset", "insetReadaloud", "quote", "abilityDc", "abilityAttackMod", "statblock", "section"]);
+const KNOWN = new Set(["entries", "options", "item", "itemSub", "list", "table", "cell", "row", "inset", "insetReadaloud", "quote", "abilityDc", "abilityAttackMod", "statblock", "section"]);
 const problems = new Map(); // problem -> first place
 const problem = (what, where) => problems.has(what) || problems.set(what, where);
 
@@ -130,6 +130,33 @@ for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json"))) {
 feats.forEach((f) => featUses({ ...f, entries: [] }));
 for (const key of [...Object.keys(RESOURCES.features), ...Object.keys(RESOURCES.feats)])
   if (!handWritten.used.has(key)) problem(`resources.json: nothing is called ${key}`, "resources.json");
+
+// creatures: every one can be shown
+const { creatures } = JSON.parse(fs.readFileSync(path.join(rulesDir(), "creatures.json"), "utf8"));
+const creatureDir = path.join(rulesDir(), "creature");
+const statblocks = new Map();
+for (const file of fs.readdirSync(creatureDir))
+  for (const c of Object.values(JSON.parse(fs.readFileSync(path.join(creatureDir, file), "utf8")))) statblocks.set(`${c.name}|${c.source}`, c);
+if (statblocks.size !== creatures.length) problem(`${creatures.length} creatures in the list, ${statblocks.size} statblocks`, "creatures.json");
+for (const line of creatures) {
+  const where = `${line.name} ${line.source}`;
+  const c = statblocks.get(`${line.name}|${line.source}`);
+  if (!c) {
+    problem(`no statblock: ${where}`, where);
+    continue;
+  }
+  const { sections, lines, ac, hp, ...head } = c;
+  if (/undefined|NaN|\[object|<\$/.test(JSON.stringify(c))) problem(`broken text: ${where}`, where);
+  if (/\{@/.test(JSON.stringify(head))) problem(`a tag outside texts: ${where}`, where);
+  if (!(ac.special || /^\d/.test(ac.text)) || !(hp.special || hp.average > 0) || !Object.keys(c.speed).length) problem(`no AC, HP or speed: ${where}`, where);
+  if (![0, 6].includes(Object.keys(c.scores).length)) problem(`some scores missing: ${where}`, where);
+  sections.forEach((s) => {
+    checkRaw(s.entries, where);
+    checkShown(s.entries.map(blockOf), where);
+  });
+  checkShown([...lines.map((l) => l.text ?? l.special), ac.text ?? ac.special].map(blockOf), where);
+}
+console.log(`${creatures.length} creatures`);
 console.log(`${resources} resources, ${levelUps} level ups`);
 console.log(`largest answer: ${Math.round(longest.kb)} kB (${longest.where})`);
 for (const [what, where] of problems) console.log(`- ${what}  (${where})`);

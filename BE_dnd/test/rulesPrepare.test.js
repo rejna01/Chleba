@@ -70,13 +70,18 @@ test("subclassLevel is the level of the first feature that gives a subclass", ()
 
 test("books: only those with something, newest first, unnamed last", () => {
   assert.deepEqual(build().books, [
-    { code: "WoW", name: "World of Warcraft", year: 2026, classes: 1, subclasses: 0, feats: 0 },
-    { code: "XPHB", name: "Handbook (2024)", year: 2024, classes: 1, subclasses: 0, feats: 1 },
-    { code: "FTD", name: "Dragons", year: 2021, classes: 0, subclasses: 1, feats: 0 },
-    { code: "PSK", name: "Plane Shift: Kaladesh", year: 2017, classes: 0, subclasses: 0, feats: 1 },
-    { code: "PHB", name: "Handbook (2014)", year: 2014, classes: 1, subclasses: 0, feats: 0 },
-    { code: "UAx", name: null, year: null, classes: 1, subclasses: 0, feats: 0 },
+    { code: "WoW", name: "World of Warcraft", year: 2026, classes: 1, subclasses: 0, feats: 0, creatures: 0 },
+    { code: "XPHB", name: "Handbook (2024)", year: 2024, classes: 1, subclasses: 0, feats: 1, creatures: 0 },
+    { code: "FTD", name: "Dragons", year: 2021, classes: 0, subclasses: 1, feats: 0, creatures: 0 },
+    { code: "PSK", name: "Plane Shift: Kaladesh", year: 2017, classes: 0, subclasses: 0, feats: 1, creatures: 0 },
+    { code: "PHB", name: "Handbook (2014)", year: 2014, classes: 1, subclasses: 0, feats: 0, creatures: 0 },
+    { code: "UAx", name: null, year: null, classes: 1, subclasses: 0, feats: 0, creatures: 0 },
   ]);
+});
+
+test("a book with creatures only is listed too", () => {
+  const { books } = prepareIndex({ classFiles: CLASS_FILES, feats: FEATS, books: BOOKS, adventures: ADVENTURES, creatures: [{ name: "Cat", source: "EMPTY" }, { name: "Owl", source: "EMPTY" }] });
+  assert.deepEqual(books.find((b) => b.code === "EMPTY"), { code: "EMPTY", name: "Nothing here", year: 2020, classes: 0, subclasses: 0, feats: 0, creatures: 2 });
 });
 
 test("sidekick classes are left out", () => {
@@ -91,6 +96,10 @@ const FILES = {
   "feats.json": FEATS,
   "books.json": BOOKS,
   "adventures.json": ADVENTURES,
+  "bestiary/index.json": { EMPTY: "bestiary-empty.json", "X-y": "bestiary-x-y.json" },
+  "bestiary/template.json": { monsterTemplate: [] },
+  "bestiary/bestiary-empty.json": { monster: [{ name: "Cat", source: "EMPTY", type: "beast", hp: { average: 2 } }] },
+  "bestiary/bestiary-x-y.json": { monster: [{ name: "Big Cat", source: "X-y", _copy: { name: "Cat", source: "EMPTY" } }] },
 };
 
 test("fetchRules saves the raw files and the index", async () => {
@@ -105,11 +114,18 @@ test("fetchRules saves the raw files and the index", async () => {
   assert.deepEqual(index.feats.map((f) => f.name), ["Alert", "Odd"]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "feats.json"), "utf8")), { "Alert|XPHB": ["You wake."], "Odd|PSK": [] });
   // the same again from the files already here, without a download
-  assert.deepEqual(await fetchRules({ dir, get: savedIn(dir) }), index);
+  assert.deepEqual(await fetchRules({ dir, get: savedIn(dir), local: true }), index);
+  const creature = (file) => JSON.parse(fs.readFileSync(path.join(dir, "creature", file), "utf8"));
+  assert.equal(creature("creatures-x-y.json")["Big Cat"].hp.average, 2);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "creatures.json"), "utf8")).creatures.map((c) => c.name), ["Big Cat", "Cat"]);
+  // a download from before the creatures: the rest is prepared, the creatures stay
+  fs.rmSync(path.join(dir, "raw", "bestiary"), { recursive: true });
+  assert.deepEqual(await fetchRules({ dir, get: savedIn(dir), local: true }), index);
+  assert.equal(creature("creatures-empty.json").Cat.name, "Cat");
   fs.rmSync(dir, { recursive: true });
 });
 
-for (const broken of ["class/class-b.json", "optionalfeatures.json"]) test(`a failed ${broken} leaves the old index`, async () => {
+for (const broken of ["class/class-b.json", "optionalfeatures.json", "bestiary/index.json", "bestiary/bestiary-x-y.json"]) test(`a failed ${broken} leaves the old index`, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rules-"));
   fs.writeFileSync(path.join(dir, "index.json"), '{"old":true}');
   const get = async (p) => {
