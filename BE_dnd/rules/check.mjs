@@ -5,6 +5,8 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { featureLevels } from "../../FE/src/sheet/rules/features.js";
 import { needsText } from "../../FE/src/sheet/rules/feats.js";
+import { resourcesOf } from "../../FE/src/sheet/rules/resources.js";
+import { slotTotals } from "../../FE/src/sheet/rules/slots.js";
 import { blockOf } from "../../FE/src/sheet/rules/text.js";
 
 const { rulesDir } = createRequire(import.meta.url)("./dir.js");
@@ -27,6 +29,16 @@ function checkShown(b, where) {
   return undefined;
 }
 
+// every ability 14, so each amount is at least 1
+const SCORES = Object.fromEntries(["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"].map((a) => [a, "14"]));
+let resources = 0;
+function checkResources(list, where) {
+  resources += list.length;
+  if (new Set(list.map((r) => r.id)).size !== list.length) problem(`repeated resources: ${where}`, where);
+  for (const r of list)
+    if (!(Number.isInteger(r.max) || r.max === Infinity) || r.max < 1 || !r.name || !r.rest) problem(`resource ${r.id}: ${JSON.stringify(r)}`, where);
+}
+
 let classes = 0;
 let subclasses = 0;
 const longest = { kb: 0 };
@@ -41,7 +53,15 @@ for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json"))) {
     if (kb > longest.kb) Object.assign(longest, { kb, where });
     if (subclass && !subclass.features.length) problem(`no features`, where);
     if (subclass?.features.some((f) => f.level < cls.subclassLevel)) problem(`a feature before the subclass: ${where}`, where);
+    let before = 0;
     for (let level = 1; level <= 20; level++) {
+      const picks = [{ name: cls.name, source: cls.source, level }];
+      const list = resourcesOf({ picks, details: [detail], feats: [], index: null, values: SCORES });
+      if (level === 20) checkResources(list, where);
+      // worth of all slots: a Warlock's only move to a higher level
+      const worth = Object.entries(slotTotals(picks, [detail]).slots).reduce((sum, [l, n]) => sum + l * n, 0);
+      if (worth < before) problem(`fewer slots at level ${level}`, where);
+      before = worth;
       const items = featureLevels(detail, { level }, null).filter((l) => !l.ahead).flatMap((l) => l.items);
       if (!items.length && level > 1) problem(`nothing at level ${level}`, where);
       if (level < 20) continue;
@@ -69,6 +89,22 @@ for (const f of feats) {
   const gains = raw.find((r) => r.name === f.name && r.source === f.source).ability?.some((a) => !a.hidden);
   if (Boolean(gains) !== (text?.[0]?.name === "Ability Score Increase")) problem(`ability increase: ${where}`, where);
 }
+feats.forEach((f, i) =>
+  checkResources(resourcesOf({ picks: [], details: [], feats: [{ ...f, id: String(i) }], index: { feats: [f], books: [], classes: [] }, values: { ...SCORES, level: "5" } }), `${f.name} ${f.source}`),
+);
+// a hand-written line must be about something in the data
+const { RESOURCES, handWritten, featureUses, featUses } = createRequire(import.meta.url)("./uses.js");
+handWritten.used = new Set();
+for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+  const { subclasses: subs, ...cls } = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
+  for (const part of [cls, ...subs])
+    for (const edition of ["2014", "2024"])
+      for (const f of part.features) featureUses(part.name, edition, f.name, [], new Set());
+}
+feats.forEach((f) => featUses({ ...f, entries: [] }));
+for (const key of [...Object.keys(RESOURCES.features), ...Object.keys(RESOURCES.feats)])
+  if (!handWritten.used.has(key)) problem(`resources.json: nothing is called ${key}`, "resources.json");
+console.log(`${resources} resources`);
 console.log(`largest answer: ${Math.round(longest.kb)} kB (${longest.where})`);
 for (const [what, where] of problems) console.log(`- ${what}  (${where})`);
 console.log(`${classes} classes, ${subclasses} subclasses, ${feats.length} feats: ${problems.size ? `${problems.size} problems` : "OK"}`);
