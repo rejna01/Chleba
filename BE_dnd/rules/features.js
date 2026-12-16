@@ -2,6 +2,7 @@
 // sheet only has to pick levels and draw them.
 
 const { EDITIONS, classValues } = require("./prepare");
+const { tablesOf, countedFeatures, featureUses } = require("./uses");
 
 const lower = (parts) => parts.map((p) => String(p ?? "").toLowerCase()).join("|");
 const part = (ref, i, otherwise) => ref.split("|")[i] || otherwise;
@@ -116,14 +117,31 @@ function prepareClasses({ classFiles, optionalFeatures }) {
   }
   const byLevel = (list) => list.sort((a, b) => a.level - b.level); // stable: the book's order stays
 
-  function subclassDetail(s) {
-    let refs = s.subclassFeatures;
-    for (let from = s; !refs && from?._copy; ) {
-      from = subclasses.get(subKey(from._copy));
-      refs = from?.subclassFeatures;
+  // what a copied subclass doesn't say itself
+  function subValue(s, name) {
+    const seen = new Set();
+    for (let from = s; from && !seen.has(from); from = from._copy && subclasses.get(subKey(from._copy))) {
+      if (from[name] !== undefined) return from[name];
+      seen.add(from);
     }
-    const features = byLevel((refs || []).flatMap((r) => subclassLines(r, true)));
-    return { name: s.name, short: s.shortName || s.name, source: s.source, features };
+    return undefined;
+  }
+
+  // optional features don't count: the sheet can't know whether the player has them
+  const withUses = (features, owner, edition, counted) =>
+    features.map((f) => {
+      const uses = f.optional ? [] : featureUses(owner, edition, f.name, f.entries, counted);
+      return uses.length ? { ...f, uses } : f;
+    });
+
+  function subclassDetail(s, classEdition, counted) {
+    // an older subclass can be played with a newer class
+    const edition = EDITIONS[subValue(s, "edition")] || classEdition;
+    const refs = subValue(s, "subclassFeatures");
+    const tables = tablesOf(subValue(s, "subclassTableGroups"), subValue(s, "casterProgression"), edition);
+    const all = new Set([...counted, ...countedFeatures(tables.resources)]);
+    const features = withUses(byLevel((refs || []).flatMap((r) => subclassLines(r, true))), s.name, edition, all);
+    return { name: s.name, short: s.shortName || s.name, source: s.source, ...tables, features };
   }
 
   const out = new Map();
@@ -132,13 +150,17 @@ function prepareClasses({ classFiles, optionalFeatures }) {
     const refs = value(c, "classFeatures") || [];
     const gain = refs.find((f) => f.gainSubclassFeature);
     const file = classFile(c.name, c.source);
+    const edition = EDITIONS[value(c, "edition")] || null;
+    const tables = tablesOf(value(c, "classTableGroups"), value(c, "casterProgression"), edition);
+    const counted = countedFeatures(tables.resources);
     if (out.has(file)) throw new Error(`Two classes would be saved as ${file}`);
     out.set(file, {
       name: c.name,
       source: c.source,
-      edition: EDITIONS[value(c, "edition")] || null,
+      edition,
+      ...tables,
       subclassLevel: gain ? classRef(gain.classFeature).level : null,
-      features: byLevel(
+      features: withUses(byLevel(
         refs.flatMap((f) => {
           const ref = classRef(f.classFeature || f);
           const found = classFeatures.get(classKey(ref));
@@ -148,8 +170,8 @@ function prepareClasses({ classFiles, optionalFeatures }) {
           const rules = entries.findIndex((e) => typeof e !== "string");
           return rules < 0 ? [] : [feature(ref, found, entries.slice(rules))];
         }),
-      ),
-      subclasses: every("subclass").filter((s) => s.className === c.name && s.classSource === c.source).map(subclassDetail),
+      ), c.name, edition, counted),
+      subclasses: every("subclass").filter((s) => s.className === c.name && s.classSource === c.source).map((s) => subclassDetail(s, edition, counted)),
     });
   }
   return out;

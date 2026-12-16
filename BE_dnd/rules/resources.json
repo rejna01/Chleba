@@ -1,0 +1,60 @@
+{
+  "columns": {
+    "Rages": { "rest": { "2014": "long", "2024": "one-short" }, "of": ["Rage"] },
+    "Second Wind": { "rest": { "2024": "one-short" }, "of": ["Second Wind"] },
+    "Channel Divinity": { "rest": { "2024": "one-short" }, "of": ["Channel Divinity"] },
+    "Wild Shape": { "rest": { "2024": "one-short" }, "of": ["Wild Shape"] },
+    "Favored Enemy": { "rest": { "2024": "long" }, "of": ["Favored Enemy"] },
+    "Sorcery Points": { "rest": { "2014": "long", "2024": "long" }, "of": ["Font of Magic"] },
+    "Psi Points": { "rest": { "2014": "long", "2024": "long" }, "of": ["Psionics"] },
+    "Ki Points": { "rest": { "2014": "short" }, "of": ["Ki"] },
+    "Focus Points": { "rest": { "2024": "short" }, "of": ["Monk's Focus"] },
+    "Number": { "name": "Psionic Energy Dice", "rest": { "2024": "one-short" }, "of": ["Psionic Power"] }
+  },
+  "features": {
+    "Cleric|2014|Channel Divinity": { "max": { "levels": [0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3] }, "rest": "short" },
+    "Paladin|2014|Sacred Oath": { "name": "Channel Divinity", "max": { "levels": [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] }, "rest": "short" },
+    "Druid|2014|Wild Shape": { "max": { "levels": [0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, -1] }, "rest": "short" },
+    "Bard|*|Bardic Inspiration": { "max": { "ability": "cha", "min": 1 }, "rest": "long", "later": { "5": "short" } },
+    "*|*|Lay on Hands": { "max": { "perLevel": 5 }, "rest": "long" },
+    "Paladin|2014|Divine Sense": { "max": { "ability": "cha", "plus": 1 }, "rest": "long" },
+    "*|*|Action Surge": { "max": { "levels": [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2] }, "rest": "short" },
+    "Fighter|2014|Second Wind": { "max": { "n": 1 }, "rest": "short" },
+    "*|*|Indomitable": { "max": { "levels": [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3] }, "rest": "long" },
+    "Battle Master|*|Combat Superiority": { "name": "Superiority Dice", "max": { "levels": [0, 0, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6] }, "rest": "short" },
+    "Cleric|2014|Divine Intervention": { "max": { "n": 1 }, "rest": "long" },
+    "*|2024|Greater Divine Intervention": null,
+    "Light Domain|2024|Warding Flare": { "max": { "ability": "wis", "min": 1 }, "rest": "long", "later": { "6": "short" } },
+    "Artificer|2024|Flash of Genius": { "max": { "ability": "int", "min": 1 }, "rest": "long", "later": { "14": "one-short" } },
+    "Path of the Zealot|2024|Warrior of the Gods": { "max": { "levels": [0, 0, 4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 7, 7, 7, 7] }, "rest": "long" },
+    "Circle of Dreams|*|Balm of the Summer Court": { "max": { "perLevel": 1 }, "rest": "long" },
+    "Death Knight|2024|Death Coil": { "max": { "ability": "cha", "plus": 1, "min": 1 }, "rest": "long" },
+    "Alchemist|2014|Chemical Mastery": { "max": { "n": 2 }, "rest": "long" },
+    "Rune Knight|*|Rune Carver": null,
+    "Rune Knight|*|Master of Runes": null,
+    "Psi Warrior|2014|Psionic Power": [
+      { "name": "Psionic Energy Dice", "max": { "prof": 2 }, "rest": "long" },
+      { "name": "Telekinetic Movement", "max": { "n": 1 }, "rest": "short" }
+    ],
+    "Psi Warrior|2024|Psionic Power": { "name": "Telekinetic Movement", "max": { "n": 1 }, "rest": "short" },
+    "Soulknife|2014|Psionic Power": { "name": "Psionic Energy Dice", "max": { "prof": 2 }, "rest": "long" },
+    "The Celestial|*|Healing Light": { "max": { "perLevel": 1, "plus": 1 }, "rest": "long" },
+    "Celestial Patron|*|Healing Light": { "max": { "perLevel": 1, "plus": 1 }, "rest": "long" },
+    "Warlock|2024|Mystic Arcanum": { "max": { "levels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 4] }, "rest": "long" },
+    "*|*|Signature Spells": { "max": { "n": 2 }, "rest": "short" },
+    "Wizard|2014|Arcane Recovery": { "max": { "n": 1 }, "rest": "long" },
+    "School of Divination|*|Portent": { "max": { "levels": [0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3] }, "rest": "long" },
+    "Diviner|*|Portent": { "max": { "levels": [0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3] }, "rest": "long" },
+    "Demon Hunter|*|Soul Fragments": { "max": { "ability": "wis", "min": 1 }, "rest": "long" }
+  },
+  "feats": {
+    "Boon of Recovery|XPHB": [
+      { "name": "Last Stand", "max": { "n": 1 }, "rest": "long" },
+      { "name": "Recover Vitality", "max": { "n": 10 }, "rest": "long" }
+    ],
+    "Svirfneblin Magic|MTF": { "max": { "n": 3 }, "rest": "long" },
+    "Martial Adept|PHB": { "name": "Superiority Die", "max": { "n": 1 }, "rest": "short" },
+    "Potent Dragonmark|EFA": { "max": { "n": 1 }, "rest": "short" },
+    "Lucky|PHB": { "name": "Luck Points", "max": { "n": 3 }, "rest": "long" }
+  }
+}
