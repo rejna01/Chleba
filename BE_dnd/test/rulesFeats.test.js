@@ -79,3 +79,9 @@ test("an ability increase is written into the text", () => {
   assert.deepEqual(says({ choose: { from: all, entry: "Choose one you lack." } }), part("Choose one you lack."));
   assert.deepEqual(says({ choose: { from: all }, hidden: true }), ["You run."]);
 });
+
+test("the 2014 feats say only in their text that they can be taken again", () => {
+  const again = (entries) => one({ entries }).line.repeatable;
+  assert.equal(again([{ type: "list", items: ["You can select this feat multiple times."] }]), true);
+  assert.equal(again(["You can use it multiple times."]), undefined);
+});

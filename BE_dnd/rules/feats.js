@@ -3,6 +3,8 @@
 const CATEGORIES = { G: "General", O: "Origin", EB: "Epic Boon", D: "Dragonmark", DG: "Dark Gift", FS: "Fighting Style" };
 const ABILITIES = { str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" };
 
+const AGAIN = /this feat (multiple times|more than once)/; // the 2014 feats have it only as text
+
 const category = (code) => (code ? CATEGORIES[code.split(":")[0]] || code : null);
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const title = (s) => s.replace(/(^|[\s(-])(?!(?:of|the)\b)([a-z])/g, (_, before, c) => before + c.toUpperCase());
@@ -80,7 +82,7 @@ function prepareFeats(feats) {
       source: f.source,
       edition: f.category ? "2024" : "2014", // only the 2024 rules sort feats into categories
       category: category(f.category),
-      ...(f.repeatable ? { repeatable: true } : {}),
+      ...(f.repeatable || AGAIN.test(JSON.stringify(f.entries)) ? { repeatable: true } : {}),
       ...(f.prerequisite?.length ? { needs: f.prerequisite.map(need) } : {}),
     }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.source.localeCompare(b.source));

@@ -78,7 +78,9 @@ function Search({ index, values, feats, onAdd, onBooks }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState(null);
   const ticked = tickedBooks(values, index);
-  const found = useMemo(() => foundFeats(index, values, feats), [index, values, feats]);
+  // added ones stay in their place: the next one would slide under the mouse
+  const [before] = useState(feats);
+  const found = useMemo(() => foundFeats(index, values, before), [index, values, before]);
   const options = featOptions(index, ticked, search, category);
   const shown = CATEGORIES.filter((c) => index.feats.some((f) => f.category === c));
   const bookName = (code) => index.books.find((b) => b.code === code)?.name || code;
@@ -133,6 +135,7 @@ export default function FeatPanel({ rules, error, onClose, ...p }) {
           {error}
         </p>
       )}
+      {p.feats.length > 0 && <p className={Panels.note}>V seznamu: {p.feats.map((f) => f.name).join(", ")}</p>}
       {rules.index?.feats ? (
         <Search index={rules.index} {...p} />
       ) : (
