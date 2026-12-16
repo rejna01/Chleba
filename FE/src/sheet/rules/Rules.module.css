@@ -97,3 +97,7 @@
 .counter p {
   margin: 0;
 }
+.counter option {
+  color: initial;
+  background: initial;
+}

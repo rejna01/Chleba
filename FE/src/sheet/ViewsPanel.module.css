@@ -30,7 +30,8 @@
   font-size: 14px;
 }
 .panel button,
-.panel input {
+.panel input,
+.panel select {
   font: inherit;
   font-size: 14px;
   color: inherit;

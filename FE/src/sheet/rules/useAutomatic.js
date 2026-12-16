@@ -11,7 +11,8 @@ export function useAutomatic(values, feats) {
   const picks = useMemo(() => currentClasses(values) || [], [values]);
   const { details, state, retry } = useClassDetails(picks);
   const { index } = useRules(picks.length > 0 || feats.length > 0);
-  const { slots, pact } = slotTotals(picks, details);
+  // slots of some of the classes would be a wrong number, and a click stores it
+  const { slots, pact } = slotTotals(picks, state === "ready" ? details : []);
   const list = resourcesOf({ picks, details, feats, index, values, pact });
   return { slots, resources: { list, picked: picks.length > 0, rules: { state, retry } } };
 }

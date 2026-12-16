@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Panels from "../ViewsPanel.module.css";
 import Styles from "./Rules.module.css";
 import Panel from "../ui/Panel.jsx";
@@ -13,6 +13,12 @@ export default function CounterPanel({ resource, onSave, onHide, onReset, onRemo
   const [max, setMax] = useState(Number.isFinite(resource.max) ? String(resource.max) : "");
   const [rest, setRest] = useState(resource.rest || "long");
   const [removing, setRemoving] = useState(false);
+  const first = useRef(null);
+  const isNew = !resource.id;
+  // an opening window puts the focus on its "Zavřít"
+  useEffect(() => {
+    if (isNew) first.current?.focus();
+  }, [isNew]);
   const amount = max.trim() === "" && rules ? null : Number(max);
   const ready = (amount === null || validMax(amount)) && Boolean(name.trim());
   const changed = name !== (resource.name || "") || rest !== (resource.rest || "long") || String(resource.max ?? "") !== max;
@@ -35,7 +41,7 @@ export default function CounterPanel({ resource, onSave, onHide, onReset, onRemo
         {!rules && (
           <label>
             Název
-            <input autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+            <input ref={first} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
         )}
         <label>
