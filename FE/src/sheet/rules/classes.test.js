@@ -8,6 +8,7 @@ import {
   pickSaves,
   classOptions,
   subclassOptions,
+  startLevel,
 } from "./classes.js";
 
 const sub = (name, source, short = name) => ({ name, short, source });
@@ -149,4 +150,14 @@ test("subclassOptions", () => {
   assert.deepEqual(o.subclasses.map((s) => s.name), ["Hollow Warden"]);
   assert.equal(o.hidden, 1);
   assert.equal(subclassOptions(ranger, new Set(["RHW"]), "xyz").hidden, 0);
+});
+
+test("a newly picked class starts at the level written for it", () => {
+  const two = { classAndLevel: "Paladin 1/Warlock 2" };
+  assert.equal(startLevel(two, "Warlock", []), 2);
+  assert.equal(startLevel(two, "Rogue", []), 1);
+  assert.equal(startLevel({ classAndLevel: "Beast Master 8" }, "Ranger", []), 8); // one text, first pick
+  assert.equal(startLevel({ classAndLevel: "Ranger", level: "6" }, "Ranger", []), 6);
+  assert.equal(startLevel({ classAndLevel: "Ranger 10" }, "Rogue", [RANGER]), 1);
+  for (const text of ["", "Ranger 25", "Druid, 9 LEVEL UP"]) assert.equal(startLevel({ classAndLevel: text }, "Druid", []), 1, text);
 });

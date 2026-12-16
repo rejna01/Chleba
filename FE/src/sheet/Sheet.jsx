@@ -17,6 +17,9 @@ import { DEFAULT_LAYOUTS } from "./layouts/index.js";
 import { readingOrder, resolvePage, pagesForFields, unplacedFields } from "./pages.js";
 import { loadValues, mergeLoaded } from "./load.js";
 import { COLUMNS } from "./arrange.js";
+import { useRules } from "./rules/useRules.js";
+import BooksPanel from "./rules/BooksPanel.jsx";
+import ClassPanel from "./rules/ClassPanel.jsx";
 import OtherFields from "./OtherFields.jsx";
 import { calculate } from "./calculate.js";
 import { classSaves, withClassSplit } from "./classLevel.js";
@@ -55,6 +58,9 @@ export default function Sheet() {
   const [marked, setMarked] = useState(() => new Set());
   const [entity, setEntity] = useState(null);
   const [viewsOpen, setViewsOpen] = useState(false);
+  const [classOpen, setClassOpen] = useState(false);
+  const [booksOpen, setBooksOpen] = useState(false); // may be open over the class window
+  const rules = useRules(classOpen || booksOpen);
   // layout mode: { view (as stored), look, base, start, pages }; saved only by "Hotovo"
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -247,6 +253,7 @@ export default function Sheet() {
     charId: char,
     matchers: MATCHERS,
     onEntity: setEntity,
+    onPickClass: draft ? undefined : () => setClassOpen(true),
   };
 
   return (
@@ -362,6 +369,8 @@ export default function Sheet() {
           ...(draft
             ? []
             : [
+                { label: "Povolání", icon: "🛡️", onClick: () => setClassOpen(true) },
+                { label: "Knihy", icon: "📚", onClick: () => setBooksOpen(true) },
                 { label: "Vzhledy", icon: "🎨", onClick: () => setViewsOpen(true) },
                 ...(wide && saved.known ? [{ label: "Upravit rozložení", icon: "🧩", onClick: startLayout }] : []),
                 { label: "Starý deník", icon: "📜", onClick: () => switchTo("old") },
@@ -374,6 +383,25 @@ export default function Sheet() {
           change={views.change}
           error={views.error}
           onClose={() => setViewsOpen(false)}
+        />
+      )}
+      {classOpen && (
+        <ClassPanel
+          rules={rules}
+          values={values}
+          editable={editable}
+          onSave={onSave}
+          onBooks={() => setBooksOpen(true)}
+          onClose={() => setClassOpen(false)}
+        />
+      )}
+      {booksOpen && (
+        <BooksPanel
+          rules={rules}
+          values={values}
+          editable={editable}
+          onSave={onSave}
+          onClose={() => setBooksOpen(false)}
         />
       )}
       {entity && <Tooltip entity={entity} />}

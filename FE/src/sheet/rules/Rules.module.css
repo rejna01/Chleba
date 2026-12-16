@@ -1,0 +1,47 @@
+.list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 45vh;
+  overflow: auto;
+}
+.list li {
+  border-top: 1px solid var(--sheet-line);
+}
+.book {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 4px;
+  cursor: pointer;
+}
+.list .option {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  padding: 8px 4px;
+}
+.list .option:hover,
+.list .option:focus-visible,
+.book:hover {
+  color: var(--sheet-accent);
+}
+.choice {
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid var(--sheet-accent);
+  border-radius: 8px;
+}
+.level input {
+  width: 64px;
+}
+.sub {
+  margin: 4px 0 8px;
+}
+.changes {
+  margin-top: 12px;
+  padding: 8px;
+  border-left: 3px solid var(--sheet-accent);
+  overflow-wrap: anywhere;
+}

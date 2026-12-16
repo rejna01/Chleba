@@ -18,7 +18,16 @@ export function LabelledSection(p) {
       <div className="sheet-labelled-grid">
         {p.section.fields.filter((id) => id !== banner).map((id) => (
           <div key={id} className={wide.includes(id) ? "sheet-span-all" : ""}>
-            <Labelled p={p} id={id} />
+            {id === "classAndLevel" && p.onPickClass && p.editable ? (
+              <div className="sheet-with-button">
+                <Labelled p={p} id={id} />
+                <button type="button" className="sheet-add" title="Vybrat povolání z knih" onClick={p.onPickClass}>
+                  Vybrat
+                </button>
+              </div>
+            ) : (
+              <Labelled p={p} id={id} />
+            )}
           </div>
         ))}
       </div>

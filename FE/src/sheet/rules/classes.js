@@ -97,3 +97,12 @@ export function subclassOptions(cls, ticked, search) {
   const { shown, hidden } = options(cls.subclasses, ticked, search);
   return { subclasses: shown, hidden };
 }
+
+// The level a newly picked class starts at: the one already written for it, else 1.
+export function startLevel(values, name, picked) {
+  const written = readClassText(values.classAndLevel) || [];
+  const only = written.length === 1 && !picked.length ? written[0] : null; // "Beast Master 8" -> Ranger 8
+  const found = written.find((w) => same(w.name, name)) || only;
+  const level = found?.level ?? (only ? Number(str(values.level)) : 1);
+  return validLevel(level) ? level : 1;
+}
