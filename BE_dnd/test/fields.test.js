@@ -29,6 +29,13 @@ test("PUT accepts catalogue fields, list slots and _layout", async () => {
   assert.equal((await put("_layout", '{"active":"a","views":[]}')).status, 200);
 });
 
+test("picked classes are stored and read back as the same text", async () => {
+  const text = '[{"name":"Ranger","source":"XPHB","sub":null,"subSource":null,"level":10}]';
+  assert.equal((await put("_classes", text)).status, 200);
+  const body = await (await fetch(app.url + "/api/fields/t1/values")).json();
+  assert.equal(body._classes, text);
+});
+
 test("PUT rejects hidden and unknown names and stores nothing", async () => {
   assert.equal((await put("_inventory", "[]")).status, 400);
   assert.equal((await put("nope", "x")).status, 400);

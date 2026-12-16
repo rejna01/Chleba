@@ -7,6 +7,7 @@ const { createDmApiRouter } = require("./routes/dmApi");
 const fieldsRouter = require("./routes/fields");
 const fileUploadRouter = require("./routes/filesUpload");
 const { createNoticesRouter } = require("./routes/notices");
+const rulesRouter = require("./routes/rules");
 
 function createApp() {
   const app = express();
@@ -35,6 +36,7 @@ function createApp() {
 
   // ===== API routes =====
   app.use("/api/fields", fieldsRouter);
+  app.use("/api/rules", rulesRouter);
   app.use("/api/fileUpload", fileUploadRouter);
   app.use("/api/notices", createNoticesRouter({ db, hub }));
 
