@@ -57,7 +57,7 @@ How the dataset gets to the sheet (the dataset itself, 5etools, was the user's c
 ## Dataset
 
 - `BE_dnd/rules/fetch.js` downloads `data/class/*`, `data/bestiary/*`,
-  `data/feats.json`, `data/books.json` and `data/adventures.json` from the
+  `data/optionalfeatures.json`, `data/feats.json`, `data/books.json` and `data/adventures.json` from the
   `5etools-mirror-3/5etools-src` repository at **one fixed commit** written in the script, so the
   data changes only when we decide. It writes prepared JSON to `RULES_DIR` (on the server
   `/data/rules`, in the existing data volume; locally `BE_dnd/data/rules`, which is added to `.gitignore`).
@@ -77,7 +77,7 @@ API, read-only, `BE_dnd/routes/rules.js`:
 | Request | Answer |
 |---|---|
 | `GET /api/rules/index` | books (code, name, year, group, what they contain); classes and subclasses (name, book, edition); feats (name, book, category); creatures (name, book, type, CR) |
-| `GET /api/rules/class?name=&source=&sub=&subSource=` | one class and subclass: hit die, table, features with text |
+| `GET /api/rules/class?name=&source=&sub=&subSource=` | one class and subclass: features with text; hit die and table from step 4 on |
 | `GET /api/rules/feat?name=&source=` | one feat with its text |
 | `GET /api/rules/creature?name=&source=` | one statblock |
 
