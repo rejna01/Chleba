@@ -13,6 +13,7 @@ subclass**, plus a **level up button** and a **feats list**.
 
 ## Goals
 
+- Each player ticks the books their character uses; every list offers only those.
 - Pick a class and subclass from the dataset; features up to the character's level appear with text.
 - A feats list: add from a search, read the text, count limited uses.
 - Spell slot totals and class resources (Rages, Focus Points, ...) known from class and level.
@@ -55,7 +56,8 @@ How the dataset gets to the sheet (the dataset itself, 5etools, was the user's c
 
 ## Dataset
 
-- `scripts/fetch-rules.mjs` downloads `data/class/*` and `data/bestiary/*` from the
+- `scripts/fetch-rules.mjs` downloads `data/class/*`, `data/bestiary/*`,
+  `data/feats.json`, `data/books.json` and `data/adventures.json` from the
   `5etools-mirror-3/5etools-src` repository at **one fixed commit** written in the script, so the
   data changes only when we decide. It writes prepared JSON to `RULES_DIR` (on the server
   `/data/rules`, in the existing data volume; locally `BE_dnd/data/rules`, which is added to `.gitignore`).
@@ -64,19 +66,19 @@ How the dataset gets to the sheet (the dataset itself, 5etools, was the user's c
 - Preparing the data:
   - resolve `_copy` entries (152 subclasses, 76 subclass features and 1146 creatures are copies of
     another entry with changes);
-  - **keep only features from the class's or subclass's own book.** The files mix third-party
-    features into normal classes (e.g. the World of Warcraft "Pet Specialization" in Ranger 6);
+  - **keep the book of every feature.** Some books add features to another book's class (World of
+    Warcraft adds "Pet Specialization" to Ranger 6). Those show only if that book is ticked;
   - join subclass features to subclasses, and drop pictures, fluff and unused fields.
-- World of Warcraft and Unearthed Arcana entries are hidden from the lists unless the player ticks
-  "Všechny knihy" **(my call)**.
-- Feats keep coming from the existing `feats.json` (272 feats).
+- The new boxes take feats from this dataset. The existing `FE/public/feats.json` is older and lacks
+  the newest books; it keeps serving the old tooltips.
 
 API, read-only, `BE_dnd/routes/rules.js`:
 
 | Request | Answer |
 |---|---|
-| `GET /api/rules/index` | classes and subclasses (name, book, edition); creatures (name, book, type, CR) |
+| `GET /api/rules/index` | books (code, name, year, group, what they contain); classes and subclasses (name, book, edition); feats (name, book, category); creatures (name, book, type, CR) |
 | `GET /api/rules/class?name=&source=&sub=&subSource=` | one class and subclass: hit die, table, features with text |
+| `GET /api/rules/feat?name=&source=` | one feat with its text |
 | `GET /api/rules/creature?name=&source=` | one statblock |
 
 Without `RULES_DIR` these answer 404. The new boxes then say "Data pravidel nejsou nahraná", and
@@ -90,6 +92,7 @@ different things don't overwrite each other.
 
 | Field | Content |
 |---|---|
+| `_books` | codes of the ticked books, `["XPHB", "FTD", ...]`; missing = the default below |
 | `_classes` | `[{ name, source, sub, subSource, level }]` |
 | `_choices` | `{ "<class>:<level>:<feature>": "text" }`, e.g. a fighting style |
 | `_feats` | `[{ id, name, source, level, note }]`; no `source` = the player's own feat |
@@ -117,6 +120,23 @@ The old sheet and the DM Screen read `classAndLevel`, so it stays correct:
 Box titles and game terms are English, buttons and messages Czech, as on the sheet today. All boxes
 respect "Zakázat editaci".
 
+### Books ("Knihy")
+
+A window opened from the tools menu and from every search ("Knihy: 24 vybráno"). It sets which books
+this character's classes, subclasses, feats and creatures come from.
+
+- 119 books contain something, but only 28 have classes, subclasses or feats. So there are two
+  groups: those 28 first, the creature-only ones folded under "Jen příšery". Each line has the full
+  name, year and contents ("Tasha's Cauldron of Everything · 2020 · 30 podtříd, 15 featů").
+- A search field, "Vše" and "Nic" for each group, and "Výchozí".
+- **Default (my call):** core rules, supplements and settings ticked; World of Warcraft, Plane Shift,
+  Unearthed Arcana and books the dataset has no full name for unticked.
+- The choice belongs to the character and is saved with it, so it's the same on every device.
+- **Unticking never removes anything.** A class, feat or companion already picked stays and works,
+  marked with its book; only the searches and the extra features from that book change.
+- If a search finds nothing, it says how many results are in unticked books, with a link to the list.
+- A book that appears after a later data update starts unticked for characters with their own choice.
+
 ### 1. Class and subclass picker
 
 A small "Vybrat" button by Class opens a window: search for the class, then the subclass, set the
@@ -133,7 +153,7 @@ have a short field for what was picked. The existing Class Features text box and
 ### 3. Feats list
 
 - One line per feat; click to read. Remove asks first.
-- "+ Feat" searches `feats.json` by name, with category and book. Prerequisites are shown and an
+- "+ Feat" searches the feats of the ticked books by name, with category and book. Prerequisites are shown and an
   unmet one gives a warning, never a block. Own feats can be typed.
 - It finds feat names in Features & Traits, Additional Features & Traits and Feats and offers them
   ("Našel jsem v textu: Lucky, Sharpshooter"). Those texts are only read.
@@ -183,7 +203,7 @@ At level 20 the button is inactive.
 
 ### 6. Companions
 
-- "+ Společník" searches all creatures by name, type and CR. Creatures the character's class or
+- "+ Společník" searches the creatures of the ticked books by name, type and CR. Creatures the character's class or
   subclass brings come first, then the usual familiars.
 - A box shows one companion's statblock at a time with its own name, HP −/+ and temp HP; several
   companions are tabs in it. Text folds so the box stays small.
@@ -207,7 +227,7 @@ At level 20 the button is inactive.
 
 Each step is tested, shown and, after the user's yes, deployed by itself:
 
-1. Dataset script, rules API, class and subclass picker
+1. Dataset script, rules API, book list, class and subclass picker
 2. Class Features
 3. Feats list
 4. Slots and resources
@@ -216,7 +236,8 @@ Each step is tested, shown and, after the user's yes, deployed by itself:
 
 ## Testing
 
-- Unit tests on a small hand-made dataset: copies, third-party filtering, class text ↔ `_classes`,
+- Unit tests on a small hand-made dataset: copies, features from other books, ticked and
+  unticked books, class text ↔ `_classes`,
   slots for one and several classes, resource wordings, HP, level up and undo, companion formulas.
 - A check run against the real dataset (not part of `npm test`): every class and subclass loads at
   levels 1–20, and it lists every companion wording that can't be calculated.
