@@ -5,15 +5,17 @@ const mod = (score) => Math.floor((score - 10) / 2);
 const DWARF = /\bdwar(f|ves|ven)\b|trpasl[ií]/i;
 const OTHER_DWARF = /mountain|shield|duergar|gr[ae]y/i; // these don't have it
 
-// What gives HP for every level: [{ name, total }], the total for all levels so far.
+// What gives HP besides the dice and Con: [{ name, total }], the total for all levels so far.
 export function hpExtras({ values, feats, index, picks, details, level }) {
   const race = String(values.race ?? "");
-  const tough = hasSameName("Tough", feats) || (index && hasSameName("Tough", foundFeats(index, values, feats)));
+  const found = index ? foundFeats(index, values, feats) : [];
+  const has = (name) => hasSameName(name, feats) || hasSameName(name, found);
   const draconic = picks
     .filter((p, i) => details[i]?.subclass?.features.some((f) => f.name === "Draconic Resilience" && f.level <= p.level))
     .map((p) => p.level);
   return [
-    ...(tough ? [{ name: "Tough", total: 2 * level }] : []),
+    ...(has("Tough") ? [{ name: "Tough", total: 2 * level }] : []),
+    ...(has("Boon of Fortitude") ? [{ name: "Boon of Fortitude", total: 40 }] : []),
     ...(DWARF.test(race) && !OTHER_DWARF.test(race) ? [{ name: "Dwarf", total: level }] : []),
     ...(draconic.length ? [{ name: "Draconic Resilience", total: draconic[0] }] : []),
   ];

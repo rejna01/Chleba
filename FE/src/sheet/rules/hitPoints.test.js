@@ -41,3 +41,9 @@ test("Tough written only in the player's texts counts too, toughness doesn't", (
   assert.deepEqual(extras({ index, values: { feats: "Tough" } }), { Tough: 8 });
   assert.deepEqual(extras({ index, values: { feats: "Toughness of stone" } }), {});
 });
+
+test("Boon of Fortitude gives 40 HP once", () => {
+  const at = (level) => hpExtras({ values: {}, feats: [{ name: "Boon of Fortitude" }], index: null, picks: [], details: [], level });
+  assert.deepEqual(at(19), [{ name: "Boon of Fortitude", total: 40 }]);
+  assert.deepEqual(at(20), at(19));
+});
