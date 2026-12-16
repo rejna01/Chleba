@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { currentClasses } from "./classes.js";
+import { currentClasses, isOld2014 } from "./classes.js";
 import { resourcesOf } from "./resources.js";
 import { slotTotals } from "./slots.js";
 import { useClassDetails } from "./useClassDetails.js";
@@ -20,5 +20,5 @@ export function useAutomatic(values, feats) {
     index.retry();
   };
   const rules = { state: classes.state === "ready" && needed ? index.state : classes.state, retry };
-  return { slots, resources: { list, picked: picks.length > 0, needed, rules } };
+  return { slots, old2014: isOld2014(classes.details), resources: { list, picked: picks.length > 0, needed, rules } };
 }

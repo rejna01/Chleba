@@ -75,3 +75,13 @@ export const saveDc = (damageTaken, old2014) => {
   const dc = Math.max(10, Math.floor(damageTaken / 2));
   return old2014 ? dc : Math.min(30, dc);
 };
+
+// "HP 39 → 35"; "" when nothing changed
+export function hpChange(before, after) {
+  const a = readHp(before);
+  const b = readHp(after);
+  return [["Temp HP", "temp"], ["Max HP", "top"], ["HP", "hp"]]
+    .filter(([, key]) => a[key] !== b[key])
+    .map(([name, key]) => `${name} ${a[key] ?? "?"} → ${b[key] ?? "?"}`)
+    .join(" · ");
+}

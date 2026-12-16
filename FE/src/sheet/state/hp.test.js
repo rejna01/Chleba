@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { damage, giveTemp, heal, readHp, saveDc, setMaxMod } from "./hp.js";
+import { damage, giveTemp, heal, hpChange, readHp, saveDc, setMaxMod } from "./hp.js";
 
 const hp = (currentHitPoints, currentHitPointsMaximum = "48", temporaryHitPoints = "", _hpMaxMod) => ({
   currentHitPoints, currentHitPointsMaximum, temporaryHitPoints, ...(_hpMaxMod && { _hpMaxMod }),
@@ -76,4 +76,13 @@ test("only whole positive amounts", () => {
 
 test("DC of the concentration save", () => {
   assert.deepEqual([saveDc(9), saveDc(23), saveDc(80), saveDc(80, true)], [10, 11, 30, 40]);
+});
+
+test("what a change did, in words", () => {
+  const v = hp("39", "48", "10");
+  const said = (change) => hpChange(v, { ...v, ...change(v) });
+  assert.equal(said(damage(14)), "Temp HP 10 → 0 · HP 39 → 35");
+  assert.equal(said(heal(3)), "HP 39 → 42");
+  assert.equal(said(setMaxMod(5, { alsoCurrent: true })), "Max HP 48 → 53 · HP 39 → 44");
+  assert.equal(said(giveTemp(5)), "");
 });

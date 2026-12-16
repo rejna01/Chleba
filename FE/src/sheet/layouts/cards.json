@@ -18,12 +18,14 @@
         { "key": "deathSaves", "x": 6, "y": 9, "w": 2, "h": 4 },
         { "key": "passivePerception", "x": 8, "y": 9, "w": 2, "h": 4 },
         { "key": "size", "x": 10, "y": 9, "w": 2, "h": 4 },
-        { "key": "abilityStrength", "x": 0, "y": 13, "w": 2, "h": 11 },
-        { "key": "abilityDexterity", "x": 2, "y": 13, "w": 2, "h": 11 },
-        { "key": "abilityConstitution", "x": 4, "y": 13, "w": 2, "h": 11 },
-        { "key": "abilityIntelligence", "x": 6, "y": 13, "w": 2, "h": 11 },
-        { "key": "abilityWisdom", "x": 8, "y": 13, "w": 2, "h": 11 },
-        { "key": "abilityCharisma", "x": 10, "y": 13, "w": 2, "h": 11 }
+        { "key": "conditionsAuto", "x": 0, "y": 13, "w": 6, "h": 4 },
+        { "key": "concentrationAuto", "x": 6, "y": 13, "w": 6, "h": 4 },
+        { "key": "abilityStrength", "x": 0, "y": 17, "w": 2, "h": 11 },
+        { "key": "abilityDexterity", "x": 2, "y": 17, "w": 2, "h": 11 },
+        { "key": "abilityConstitution", "x": 4, "y": 17, "w": 2, "h": 11 },
+        { "key": "abilityIntelligence", "x": 6, "y": 17, "w": 2, "h": 11 },
+        { "key": "abilityWisdom", "x": 8, "y": 17, "w": 2, "h": 11 },
+        { "key": "abilityCharisma", "x": 10, "y": 17, "w": 2, "h": 11 }
       ]
     },
     {

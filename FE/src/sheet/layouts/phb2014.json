@@ -75,10 +75,12 @@
       "type": "sheet",
       "columns": 12,
       "sections": [
-        { "key": "classFeaturesAuto", "x": 0, "y": 0, "w": 8, "h": 20 },
-        { "key": "featsAuto", "x": 8, "y": 0, "w": 4, "h": 20 },
-        { "key": "resourcesAuto", "x": 0, "y": 20, "w": 12, "h": 8 },
-        { "key": "companionsAuto", "x": 0, "y": 28, "w": 12, "h": 16 }
+        { "key": "conditionsAuto", "x": 0, "y": 0, "w": 6, "h": 4 },
+        { "key": "concentrationAuto", "x": 6, "y": 0, "w": 6, "h": 4 },
+        { "key": "classFeaturesAuto", "x": 0, "y": 4, "w": 8, "h": 20 },
+        { "key": "featsAuto", "x": 8, "y": 4, "w": 4, "h": 20 },
+        { "key": "resourcesAuto", "x": 0, "y": 24, "w": 12, "h": 8 },
+        { "key": "companionsAuto", "x": 0, "y": 32, "w": 12, "h": 16 }
       ]
     }
   ]

@@ -6,6 +6,7 @@ import ViewsPanel from "./ViewsPanel.jsx";
 import PageBar from "./PageBar.jsx";
 import LayoutBar from "./LayoutBar.jsx";
 import LayoutBox from "./LayoutBox.jsx";
+import PanelStyles from "./ViewsPanel.module.css";
 import LayoutStyles from "./Layout.module.css";
 import { SECTIONS } from "./sections/registry.js";
 import { SECTION_COMPONENTS } from "./sections/index.js";
@@ -38,6 +39,13 @@ import LevelUpPanel from "./rules/LevelUpPanel.jsx";
 import { canLevelUp } from "./rules/levelUp.js";
 import { lastLevelUp } from "./rules/levelUps.js";
 import OtherFields from "./OtherFields.jsx";
+import ConcentrationAlert from "./state/ConcentrationAlert.jsx";
+import HpPanel from "./state/HpPanel.jsx";
+import ConditionText from "./state/RuleText.jsx";
+import StateBar from "./state/StateBar.jsx";
+import StatePanel from "./state/StatePanel.jsx";
+import { concentrationSpells } from "./state/spells.js";
+import { useSheetState } from "./state/useSheetState.js";
 import { calculate } from "./calculate.js";
 import { classSaves, withClassSplit } from "./classLevel.js";
 import Tools from "../dnd/Tools.jsx";
@@ -88,6 +96,9 @@ export default function Sheet() {
   const [companionOpen, setCompanionOpen] = useState(false);
   const [companion, setCompanion] = useState(null); // the companion being changed: { companion, ac, hp }
   const [counter, setCounter] = useState(null); // the resource being changed, {} for a new one
+  const [hpOpen, setHpOpen] = useState(false);
+  const [stateOpen, setStateOpen] = useState(false);
+  const [condition, setCondition] = useState(null); // whose rules text is shown
   const [booksOpen, setBooksOpen] = useState(false); // may be open over another window
   const rules = useRules(classOpen || featOpen || companionOpen || booksOpen || levelUpOpen);
   // layout mode: { view (as stored), look, base, start, pages }; saved only by "Hotovo"
@@ -124,6 +135,14 @@ export default function Sheet() {
   const onUsedStored = useCallback((raw) => storedHere("_used", raw), []);
   const onCountersStored = useCallback((raw) => storedHere("_counters", raw), []);
   const onCompanionsStored = useCallback((raw) => storedHere("_companions", raw), []);
+  const onStateStored = useCallback((stored) => {
+    for (const id of Object.keys(stored)) countSaved(savedHere, id);
+    setValues((prev) => ({ ...prev, ...stored }));
+  }, []);
+  const running = useRef(new Set()); // saves of single fields on their way
+  const settled = useCallback(() => Promise.allSettled([...running.current]), []);
+  const state = useSheetState({ char, values, settled, onStored: onStateStored, onUnsure: load });
+  const heldSpells = useMemo(() => concentrationSpells(values || {}, SPELL_MATCHERS), [values]);
   const notes = useNotes(char, values?._choices, onNotesStored);
   const feats = useFeats(char, values?._feats, onFeatsStored);
   const companions = useCompanions(char, values?._companions, onCompanionsStored);
@@ -185,12 +204,17 @@ export default function Sheet() {
   }, [page?.id]);
 
   const send = useCallback(
-    (id, value, more) =>
-      fetch(`/api/fields`, {
+    (id, value, more) => {
+      const request = fetch(`/api/fields`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: char, nameOfField: id, value, ...more }),
-      }),
+      });
+      running.current.add(request);
+      const done = () => running.current.delete(request);
+      request.then(done, done);
+      return request;
+    },
     [char],
   );
   const onSave = useCallback(
@@ -228,10 +252,12 @@ export default function Sheet() {
     return result;
   };
 
+  const { fromDm } = state;
   // DM changes: set locally only (saving would write them back), flash them, mark other pages
   const onFields = useCallback(
     (changed) => {
       setValues((prev) => (prev ? { ...prev, ...changed } : prev));
+      fromDm(changed);
       const ids = Object.keys(changed);
       setFlash((prev) => new Set([...prev, ...ids]));
       setTimeout(() => {
@@ -244,7 +270,7 @@ export default function Sheet() {
       const elsewhere = [...pagesForFields(view.pages, ids)].filter((id) => id !== pageRef.current);
       if (elsewhere.length) setMarked((prev) => new Set([...prev, ...elsewhere]));
     },
-    [view.pages],
+    [view.pages, fromDm],
   );
   const { notices, dismiss } = useLiveCharacter(char, { onFields, onReconnect: load });
 
@@ -329,7 +355,11 @@ export default function Sheet() {
     const isClass = id === "classAndLevel" || id === "level";
     Object.entries(isClass ? classSaves(values, id, value) : { [id]: value }).forEach(([k, v]) => onSave(k, v));
   };
+  const onState = editable && !draft ? state.change : undefined;
+  const stateProps = { values, old2014: automatic.old2014, spells: heldSpells, onState, onText: draft ? undefined : setCondition };
   const sectionProps = {
+    state: stateProps,
+    onHp: onState && (() => setHpOpen(true)),
     values: withClassSplit(values),
     rawValues: values,
     editable,
@@ -359,7 +389,23 @@ export default function Sheet() {
     onShow: (r) => counters.save(correct(r.id, correctionOf(r))),
   };
 
-  const alerts = [views, notes, feats, companions, used, counters].filter((a) => a.error);
+  const stateWindow = hpOpen || stateOpen; // its own messages show in it, the sheet is behind it
+  const alerts = [views, notes, feats, companions, used, counters, ...(stateWindow ? [] : [state])].filter((a) => a.error);
+  const stateError = state.error && (
+    <p role="alert" className={PanelStyles.error}>
+      {state.error}
+    </p>
+  );
+  const reminder = (
+    <ConcentrationAlert
+      reminders={state.reminders}
+      values={values}
+      old2014={automatic.old2014}
+      editable={editable}
+      onState={state.change}
+      onAnswer={state.answer}
+    />
+  );
 
   return (
     <div className="sheet-root" data-look={view.look}>
@@ -391,6 +437,8 @@ export default function Sheet() {
       ) : (
         <PageBar pages={view.pages} current={page?.id} marked={marked} onOpen={openPage} />
       )}
+      {!draft && <StateBar values={values} onOpen={() => setStateOpen(true)} />}
+      {!stateWindow && reminder}
       {page && page.type === "sheet" ? (
         // a new look means new fonts and padding: remount, so long texts measure their height again
         <div
@@ -553,6 +601,20 @@ export default function Sheet() {
           onRemove={() => counters.save(removeCounter(counter.id))}
           onClose={() => setCounter(null)}
         />
+      )}
+      {hpOpen && (
+        <HpPanel
+          values={values}
+          saving={state.saving}
+          onState={state.change}
+          error={stateError}
+          reminder={reminder}
+          onClose={() => setHpOpen(false)}
+        />
+      )}
+      {stateOpen && <StatePanel {...stateProps} error={stateError} reminder={reminder} onClose={() => setStateOpen(false)} />}
+      {condition && (
+        <ConditionText name={condition} values={values} old2014={automatic.old2014} onClose={() => setCondition(null)} />
       )}
       {booksOpen && (
         <BooksPanel

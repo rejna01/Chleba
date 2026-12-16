@@ -148,3 +148,10 @@ export function startLevel(values, name, picked) {
   const level = Number(numbers.length ? numbers[0] : str(values.level));
   return numbers.length < 2 && validLevel(level) ? level : 1;
 }
+
+// Whether the 2014 rules apply: every class the data knows is of that edition (`details` of the
+// picked classes, see useClassDetails).
+export function isOld2014(details) {
+  const known = details.filter((d) => d?.edition);
+  return known.length > 0 && known.every((d) => d.edition === "2014");
+}

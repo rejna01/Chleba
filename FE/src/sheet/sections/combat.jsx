@@ -1,11 +1,18 @@
 import Frame from "../ui/Frame.jsx";
+import { readHp } from "../state/hp.js";
 import { useRows } from "./useRows.js";
 import { RowButtons, Text, Tick, Labelled } from "./parts.jsx";
 
 export function HitPointsSection(p) {
   const [current, temp, max] = p.section.fields;
+  const { mod } = readHp(p.values);
+  const change = p.onHp && (
+    <button type="button" className="sheet-mini sheet-corner" aria-label="Zranění a léčení" title="Zranění a léčení" onClick={p.onHp}>
+      ±
+    </button>
+  );
   return (
-    <Frame title={p.section.title} fill>
+    <Frame title={p.section.title} fill corner={change}>
       <Labelled p={{ ...p, section: { props: { labels: { [current]: "Current" } } } }} id={current}>
         <Text p={p} id={current} className="sheet-big sheet-huge" />
       </Labelled>
@@ -14,7 +21,10 @@ export function HitPointsSection(p) {
           <Text p={p} id={temp} className="sheet-mid" />
         </Labelled>
         <Labelled p={{ ...p, section: { props: { labels: { [max]: "Max" } } } }} id={max}>
-          <Text p={p} id={max} className="sheet-mid" />
+          <span className={mod ? "sheet-hp-max" : undefined}>
+            <Text p={p} id={max} className="sheet-mid" />
+            {mod !== 0 && <small>{mod > 0 ? `+${mod}` : `−${-mod}`}</small>}
+          </span>
         </Labelled>
       </div>
     </Frame>

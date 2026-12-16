@@ -1,4 +1,5 @@
 // A section's frame and heading; how they look is up to the look's CSS.
+// `corner` is a small button in its top right corner.
 // `fill` is for boxes holding a few numbers: the content is centred in the box.
 const CONTROLS = "input, textarea, button, label, a, select, .sheet-display, .sheet-check";
 
@@ -10,10 +11,11 @@ function focusText(e) {
   if (fields.length === 1) fields[0].focus();
 }
 
-export default function Frame({ title, variant = "box", fill = false, children }) {
+export default function Frame({ title, variant = "box", fill = false, corner, children }) {
   return (
     <section className={fill ? "sheet-frame sheet-fill" : "sheet-frame"} data-variant={variant} onClick={focusText}>
       {title ? <h3 className="sheet-heading">{title}</h3> : null}
+      {corner}
       <div className="sheet-body">{children}</div>
     </section>
   );

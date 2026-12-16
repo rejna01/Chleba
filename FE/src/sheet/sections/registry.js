@@ -214,6 +214,9 @@ Object.assign(SECTIONS, SECTIONS_2014);
 SECTIONS.classFeaturesAuto = { type: "features", title: "Features by Level", fields: [], props: {} };
 SECTIONS.featsAuto = { type: "feats", title: "Feats List", fields: [], props: {} };
 SECTIONS.resourcesAuto = { type: "resources", title: "Resources", fields: [], props: {} };
+// what the DM changes there marks the page, as with fields
+SECTIONS.conditionsAuto = { type: "conditions", title: "Conditions", fields: [], match: /^_(conditions|exh)$/, props: {} };
+SECTIONS.concentrationAuto = { type: "concentration", title: "Concentration", fields: [], match: /^_conc$/, props: {} };
 SECTIONS.companionsAuto = { type: "companions", title: "Companions", fields: [], props: {} };
 
 // ---- Cards sections: blocks that hold both editions' fields ----

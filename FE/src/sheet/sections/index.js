@@ -17,6 +17,7 @@ import { FeaturesSection } from "./features.jsx";
 import { FeatsSection } from "./feats.jsx";
 import { ResourcesSection } from "./resources.jsx";
 import { CompanionsSection } from "./companions.jsx";
+import { ConcentrationSection, ConditionsSection } from "./state.jsx";
 import { SpellSlotsSection, SpellsSection } from "./spells.jsx";
 
 export const SECTION_COMPONENTS = {
@@ -43,6 +44,8 @@ export const SECTION_COMPONENTS = {
   feats: FeatsSection,
   resources: ResourcesSection,
   companions: CompanionsSection,
+  conditions: ConditionsSection,
+  concentration: ConcentrationSection,
 };
 
 if (import.meta.env?.DEV) {

@@ -23,4 +23,6 @@ export const SECTION_TYPES = [
   "feats",
   "resources",
   "companions",
+  "conditions",
+  "concentration",
 ];

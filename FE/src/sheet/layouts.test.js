@@ -130,8 +130,19 @@ test("every look shows the resources once", () => {
 test("every look shows the companions once", () => {
   for (const [name, layout] of Object.entries(DEFAULT_LAYOUTS)) {
     const on = layout.pages.flatMap((p) => p.sections.filter((s) => s.key === "companionsAuto").map(({ x, y, w, h }) => [p.title, x, y, w, h]));
-    assert.deepEqual(on, [name === "cards" ? ["Combat", 0, 20, 12, 14] : ["Automatic", 0, 28, 12, 16]], name);
+    assert.deepEqual(on, [name === "cards" ? ["Combat", 0, 20, 12, 14] : ["Automatic", 0, 32, 12, 16]], name);
   }
   const combat = DEFAULT_LAYOUTS.cards.pages.find((p) => p.title === "Combat");
   assert.equal(combat.sections.find((s) => s.key === "spells").y, 34);
+});
+
+test("Conditions and Concentration have their place in every view", () => {
+  for (const [name, layout] of Object.entries(DEFAULT_LAYOUTS)) {
+    const at = (key) => layout.pages.flatMap((p) => p.sections.filter((s) => s.key === key).map(({ x, y, w, h }) => [p.title, x, y, w, h]));
+    const [page, y] = name === "cards" ? ["Character", 13] : ["Automatic", 0];
+    assert.deepEqual(at("conditionsAuto"), [[page, 0, y, 6, 4]], name);
+    assert.deepEqual(at("concentrationAuto"), [[page, 6, y, 6, 4]], name);
+    assert.deepEqual(pagesForFields(layout.pages, ["_exh"]), new Set([layout.pages.find((p) => p.title === page).id]));
+    assert.deepEqual(unplacedFields({ _conditions: "[]", _conc: "x", _hpMaxMod: "5", _cheatSheet: "{}" }, layout.pages), []);
+  }
 });

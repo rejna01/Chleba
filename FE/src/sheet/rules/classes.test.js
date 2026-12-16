@@ -205,3 +205,12 @@ test("saveAll stops at the first failure, the subclass goes before the text it c
   assert.equal(await saveAll(saves, store()), true);
   assert.deepEqual(sent, ["subclass", "classAndLevel", "_classes"]);
 });
+
+test("2014 rules only when every known class is of 2014", async () => {
+  const { isOld2014 } = await import("./classes.js");
+  const old = { edition: "2014" };
+  assert.equal(isOld2014([old]), true);
+  assert.equal(isOld2014([old, { edition: "2024" }]), false);
+  assert.equal(isOld2014([old, { edition: null }, "unknown", undefined]), true);
+  for (const none of [[], [undefined], ["missing"], [{ edition: null }]]) assert.equal(isOld2014(none), false);
+});
