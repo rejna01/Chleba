@@ -4,6 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const { prepareIndex } = require("./prepare");
+const { prepareClasses } = require("./features");
 const { rulesDir } = require("./dir");
 
 const COMMIT = "01b77a4f43acd1de2822250d1046f1a4d83334ec";
@@ -14,6 +15,12 @@ async function download(file) {
   const res = await fetch(BASE + file, { signal: AbortSignal.timeout(60_000) });
   if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
   return res.text();
+}
+
+// written aside and renamed, so a reader never sees half a file
+function replaceFile(target, data) {
+  fs.writeFileSync(target + ".new", JSON.stringify(data));
+  fs.renameSync(target + ".new", target);
 }
 
 async function fetchRules({ dir = rulesDir(), get = download } = {}) {
@@ -29,7 +36,7 @@ async function fetchRules({ dir = rulesDir(), get = download } = {}) {
 
   const classNames = Object.values(await load("class/index.json"));
   if (!classNames.every((n) => /^[\w-]+\.json$/.test(n))) throw new Error("class/index.json: unexpected file name");
-  const files = [...classNames.map((n) => `class/${n}`), "feats.json", "books.json", "adventures.json"];
+  const files = [...classNames.map((n) => `class/${n}`), "optionalfeatures.json", "feats.json", "books.json", "adventures.json"];
   const data = {};
   for (let i = 0; i < files.length; i += AT_ONCE) {
     const part = files.slice(i, i + AT_ONCE);
@@ -37,19 +44,20 @@ async function fetchRules({ dir = rulesDir(), get = download } = {}) {
     part.forEach((f, j) => (data[f] = loaded[j]));
   }
 
+  const classFiles = classNames.map((n) => data[`class/${n}`]);
+  const details = prepareClasses({ classFiles, optionalFeatures: data["optionalfeatures.json"] });
   const index = {
     commit: COMMIT,
     ...prepareIndex({
-      classFiles: classNames.map((n) => data[`class/${n}`]),
+      classFiles,
       feats: data["feats.json"],
       books: data["books.json"],
       adventures: data["adventures.json"],
     }),
   };
-  // written aside and renamed, so a reader never sees half a file
-  const target = path.join(dir, "index.json");
-  fs.writeFileSync(target + ".new", JSON.stringify(index));
-  fs.renameSync(target + ".new", target);
+  fs.mkdirSync(path.join(dir, "class"), { recursive: true });
+  for (const [file, detail] of details) replaceFile(path.join(dir, "class", file), detail);
+  replaceFile(path.join(dir, "index.json"), index);
   return index;
 }
 

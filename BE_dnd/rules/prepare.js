@@ -7,10 +7,10 @@ const key = (x) => `${x.name}|${x.source}`;
 // "Ranger Subclass|Ranger|XPHB|3" -> 3 (a fifth part, the feature's own book, may follow)
 const featureLevel = (ref) => Number(ref.split("|")[3]) || null;
 
-function prepareIndex({ classFiles, feats, books, adventures }) {
+// All classes, and how to read them: a copied class takes what it doesn't say from the original.
+function classValues(classFiles) {
   const all = classFiles.flatMap((f) => f.class || []);
   const byKey = new Map(all.map((c) => [key(c), c]));
-  // a copied class takes what it doesn't say from the original
   const value = (c, name) => {
     const seen = new Set();
     while (c && !seen.has(c)) {
@@ -20,7 +20,11 @@ function prepareIndex({ classFiles, feats, books, adventures }) {
     }
     return undefined;
   };
+  return { all, value };
+}
 
+function prepareIndex({ classFiles, feats, books, adventures }) {
+  const { all, value } = classValues(classFiles);
   const subclasses = classFiles.flatMap((f) => f.subclass || []);
   const classes = all
     .filter((c) => !value(c, "isSidekick"))
@@ -65,4 +69,4 @@ function prepareIndex({ classFiles, feats, books, adventures }) {
   };
 }
 
-module.exports = { prepareIndex };
+module.exports = { prepareIndex, classValues, EDITIONS };

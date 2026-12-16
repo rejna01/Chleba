@@ -87,6 +87,7 @@ const FILES = {
   "class/index.json": { a: "class-a.json", b: "class-b.json" },
   "class/class-a.json": CLASS_FILES[0],
   "class/class-b.json": CLASS_FILES[1],
+  "optionalfeatures.json": { optionalfeature: [] },
   "feats.json": FEATS,
   "books.json": BOOKS,
   "adventures.json": ADVENTURES,
@@ -98,14 +99,17 @@ test("fetchRules saves the raw files and the index", async () => {
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "index.json"), "utf8")), index);
   assert.match(index.commit, /^[0-9a-f]{40}$/);
   assert.ok(fs.existsSync(path.join(dir, "raw", "class", "class-a.json")));
+  const ranger = JSON.parse(fs.readFileSync(path.join(dir, "class", "ranger-xphb.json"), "utf8"));
+  assert.equal(ranger.name, "Ranger");
+  assert.equal(ranger.subclasses[0].name, "Drakewarden");
   fs.rmSync(dir, { recursive: true });
 });
 
-test("a failed download leaves the old index", async () => {
+for (const broken of ["class/class-b.json", "optionalfeatures.json"]) test(`a failed ${broken} leaves the old index`, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rules-"));
   fs.writeFileSync(path.join(dir, "index.json"), '{"old":true}');
   const get = async (p) => {
-    if (p === "class/class-b.json") throw new Error("offline");
+    if (p === broken) throw new Error("offline");
     return JSON.stringify(FILES[p]);
   };
   await assert.rejects(fetchRules({ dir, get }), /offline/);

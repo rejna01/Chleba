@@ -1,0 +1,156 @@
+// Features of every class with their whole text: copies, references and options resolved, so the
+// sheet only has to pick levels and draw them.
+
+const { EDITIONS, classValues } = require("./prepare");
+
+const lower = (parts) => parts.map((p) => String(p ?? "").toLowerCase()).join("|");
+const part = (ref, i, otherwise) => ref.split("|")[i] || otherwise;
+
+const classFile = (name, source) => `${name}-${source}`.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".json";
+
+// "Style|Ranger||2|TCE"; no class source is PHB, no own source is the class's
+function classRef(ref) {
+  const owner = part(ref, 2, "PHB");
+  return { name: part(ref, 0), cls: part(ref, 1), owner, level: Number(part(ref, 3)), source: part(ref, 4, owner) };
+}
+// "Gift|Ranger||Drake|FTD|3"
+function subclassRef(ref) {
+  const owner = part(ref, 4, "PHB");
+  return {
+    name: part(ref, 0), cls: part(ref, 1), clsSource: part(ref, 2, "PHB"), short: part(ref, 3), owner,
+    level: Number(part(ref, 5)), source: part(ref, 6, owner),
+  };
+}
+const classKey = (r) => lower([r.name, r.cls, r.owner, r.level, r.source]);
+const subclassKey = (r) => lower([r.name, r.cls, r.clsSource, r.short, r.owner, r.level, r.source]);
+
+const REFS = new Set(["refClassFeature", "refSubclassFeature", "refOptionalfeature"]);
+const LEVEL_NOTE = /^\{@i \d+(st|nd|rd|th)-level .* feature\}$/i;
+
+function prepareClasses({ classFiles, optionalFeatures }) {
+  const every = (name) => classFiles.flatMap((f) => f[name] || []);
+  const { all, value } = classValues(classFiles);
+  const classFeatures = new Map(
+    every("classFeature").map((f) => [
+      classKey({ name: f.name, cls: f.className, owner: f.classSource, level: f.level, source: f.source }), f,
+    ]),
+  );
+  const ownKey = (f) =>
+    subclassKey({
+      name: f.name, cls: f.className, clsSource: f.classSource, short: f.subclassShortName,
+      owner: f.subclassSource, level: f.level, source: f.source,
+    });
+  const subclassFeatures = new Map(every("subclassFeature").map((f) => [ownKey(f), f]));
+  const subKey = (s) => lower([s.name, s.source, s.className, s.classSource]);
+  const subclasses = new Map(every("subclass").map((s) => [subKey(s), s]));
+  const options = new Map((optionalFeatures.optionalfeature || []).map((o) => [lower([o.name, o.source]), o]));
+
+  function entriesOf(feature, seen = new Set()) {
+    if (feature.entries || !feature._copy || seen.has(feature)) return feature.entries || [];
+    seen.add(feature);
+    const original = subclassFeatures.get(ownKey(feature._copy));
+    const entries = [...(original ? entriesOf(original, seen) : [])];
+    for (const mod of [feature._copy._mod?.entries || []].flat())
+      if (mod.mode === "replaceArr" && Number.isInteger(mod.replace?.index))
+        entries.splice(mod.replace.index, 1, ...[mod.items].flat());
+    return entries;
+  }
+
+  function target(entry) {
+    if (entry.type === "refClassFeature") return [entry.classFeature, classFeatures.get(classKey(classRef(entry.classFeature)))];
+    if (entry.type === "refSubclassFeature")
+      return [entry.subclassFeature, subclassFeatures.get(subclassKey(subclassRef(entry.subclassFeature)))];
+    const ref = entry.optionalfeature;
+    return [ref, options.get(lower([part(ref, 0), part(ref, 1, "PHB")]))];
+  }
+
+  // Text with every reference replaced by what it names; `path` stops one that contains itself.
+  function resolve(entry, path) {
+    if (Array.isArray(entry)) return entry.map((e) => resolve(e, path));
+    if (!entry || typeof entry !== "object") return entry;
+    if (entry.type === "refFeat") return `{@feat ${entry.feat}}`;
+    if (REFS.has(entry.type)) {
+      const [ref, found] = target(entry);
+      const name = entry.name || found?.name || part(ref, 0);
+      if (!found || path.includes(found)) return { type: "entries", name, entries: [], unresolved: true };
+      const level = found.prerequisite?.map((p) => p.level?.level ?? p.level).find(Number.isInteger);
+      return {
+        type: "entries",
+        name,
+        ...(level ? { minLevel: level } : {}),
+        entries: resolve(withoutLevelNote(entriesOf(found)), [...path, found]),
+      };
+    }
+    return Object.fromEntries(Object.entries(entry).map(([k, v]) => [k, resolve(v, path)]));
+  }
+  const withoutLevelNote = (entries) => entries.filter((e) => typeof e !== "string" || !LEVEL_NOTE.test(e));
+  const hasChoice = (e) =>
+    Array.isArray(e) ? e.some(hasChoice) : Boolean(e && typeof e === "object") && (e.type === "options" || e.type === "refFeat" || Object.values(e).some(hasChoice));
+
+  function feature(ref, found, entries) {
+    return {
+      name: found?.name || ref.name,
+      level: ref.level,
+      source: ref.source,
+      ...(ref.source.toLowerCase() === ref.owner.toLowerCase() ? {} : { extra: true }),
+      ...(found?.isClassFeatureVariant ? { optional: true } : {}),
+      ...(hasChoice(entries) ? { choose: true } : {}),
+      entries: resolve(entries, found ? [found] : []),
+    };
+  }
+
+  // a subclass's feature and the ones its text only lists, each as its own line
+  function subclassLines(text, seen) {
+    const ref = subclassRef(text);
+    const found = subclassFeatures.get(subclassKey(ref));
+    if (found && seen.has(found)) return [];
+    if (found) seen.add(found);
+    const entries = found ? withoutLevelNote(entriesOf(found)) : [];
+    const listed = entries.filter((e) => e?.type === "refSubclassFeature");
+    const own = entries.filter((e) => e?.type !== "refSubclassFeature");
+    return [
+      ...(own.length || !listed.length ? [feature(ref, found, own)] : []),
+      ...listed.flatMap((e) => subclassLines(e.subclassFeature, seen)),
+    ];
+  }
+  const byLevel = (list) => list.sort((a, b) => a.level - b.level); // stable: the book's order stays
+
+  function subclassDetail(s) {
+    let refs = s.subclassFeatures;
+    for (let from = s; !refs && from?._copy; ) {
+      from = subclasses.get(subKey(from._copy));
+      refs = from?.subclassFeatures;
+    }
+    const seen = new Set();
+    const features = byLevel((refs || []).flatMap((r) => subclassLines(r, seen)));
+    return { name: s.name, short: s.shortName || s.name, source: s.source, features };
+  }
+
+  const out = new Map();
+  for (const c of all) {
+    if (value(c, "isSidekick")) continue;
+    const refs = value(c, "classFeatures") || [];
+    const gain = refs.find((f) => f.gainSubclassFeature);
+    const file = classFile(c.name, c.source);
+    if (out.has(file)) throw new Error(`Two classes would be saved as ${file}`);
+    out.set(file, {
+      name: c.name,
+      source: c.source,
+      edition: EDITIONS[value(c, "edition")] || null,
+      subclassLevel: gain ? classRef(gain.classFeature).level : null,
+      features: byLevel(
+        refs
+          .filter((f) => !f.gainSubclassFeature)
+          .map((f) => {
+            const ref = classRef(f.classFeature || f);
+            const found = classFeatures.get(classKey(ref));
+            return feature(ref, found, found ? withoutLevelNote(entriesOf(found)) : []);
+          }),
+      ),
+      subclasses: every("subclass").filter((s) => s.className === c.name && s.classSource === c.source).map(subclassDetail),
+    });
+  }
+  return out;
+}
+
+module.exports = { prepareClasses, classFile };
