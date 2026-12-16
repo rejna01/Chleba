@@ -21,4 +21,5 @@ export const SECTION_TYPES = [
   "spellLevel",
   "features",
   "feats",
+  "resources",
 ];

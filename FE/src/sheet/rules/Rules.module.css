@@ -84,3 +84,16 @@
   font: inherit;
   resize: vertical;
 }
+.counter {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.counter label {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+}
+.counter p {
+  margin: 0;
+}

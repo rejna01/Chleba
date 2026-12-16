@@ -34,6 +34,8 @@ export function SpellLevelSection(p) {
               totalId={total}
               expendedId={`spellLevel${level}Expended`}
               values={p.values}
+              calculated={p.slots[level]}
+              offers={p.offers}
               editable={p.editable}
               onSave={p.onSave}
               flash={p.flash}

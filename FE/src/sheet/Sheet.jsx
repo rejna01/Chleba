@@ -17,11 +17,16 @@ import { DEFAULT_LAYOUTS } from "./layouts/index.js";
 import { lastFieldPage, readingOrder, resolvePage, pagesForFields, unplacedFields } from "./pages.js";
 import { loadValues, mergeLoaded } from "./load.js";
 import { COLUMNS } from "./arrange.js";
+import { addCounter, correct, editCounter, removeCounter, setUsed } from "./rules/counters.js";
+import { newId } from "./rules/newId.js";
+import { useAutomatic } from "./rules/useAutomatic.js";
+import { useChanges } from "./rules/useChanges.js";
 import { useFeats } from "./rules/useFeats.js";
 import { useNotes } from "./rules/useNotes.js";
 import { useRules } from "./rules/useRules.js";
 import BooksPanel from "./rules/BooksPanel.jsx";
 import ClassPanel from "./rules/ClassPanel.jsx";
+import CounterPanel from "./rules/CounterPanel.jsx";
 import FeatPanel from "./rules/FeatPanel.jsx";
 import OtherFields from "./OtherFields.jsx";
 import { calculate } from "./calculate.js";
@@ -48,6 +53,9 @@ const onWideChange = (tell) => {
 };
 const isWide = () => window.matchMedia(WIDE).matches;
 
+// what the player changed on a calculated resource
+const correctionOf = ({ max, rest, rules }) => ({ ...(max !== rules.max && { max }), ...(rest !== rules.rest && { rest }) });
+
 const samePages = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // The new character sheet: the character's view (look + pages of sections) drawn as HTML.
@@ -63,6 +71,7 @@ export default function Sheet() {
   const [viewsOpen, setViewsOpen] = useState(false);
   const [classOpen, setClassOpen] = useState(false);
   const [featOpen, setFeatOpen] = useState(false);
+  const [counter, setCounter] = useState(null); // the resource being changed, {} for a new one
   const [booksOpen, setBooksOpen] = useState(false); // may be open over another window
   const rules = useRules(classOpen || featOpen || booksOpen);
   // layout mode: { view (as stored), look, base, start, pages }; saved only by "Hotovo"
@@ -72,7 +81,7 @@ export default function Sheet() {
   const [target, setTarget] = useState(null); // where a dragged box would go
   const wide = useSyncExternalStore(onWideChange, isWide);
 
-  const savedHere = useRef({ _layout: 0, _choices: 0, _feats: 0 }); // how many times, see mergeLoaded
+  const savedHere = useRef({ _layout: 0, _choices: 0, _feats: 0, _used: 0, _counters: 0 }); // how many times, see mergeLoaded
   // a failed load shows an error, never an empty (and saveable) sheet
   const load = useCallback(() => {
     let current = true;
@@ -96,8 +105,26 @@ export default function Sheet() {
   const onViewsStored = useCallback((raw) => storedHere("_layout", raw), []);
   const onNotesStored = useCallback((raw) => storedHere("_choices", raw), []);
   const onFeatsStored = useCallback((raw) => storedHere("_feats", raw), []);
+  const onUsedStored = useCallback((raw) => storedHere("_used", raw), []);
+  const onCountersStored = useCallback((raw) => storedHere("_counters", raw), []);
   const notes = useNotes(char, values?._choices, onNotesStored);
   const feats = useFeats(char, values?._feats, onFeatsStored);
+  const used = useChanges({
+    char,
+    field: "_used",
+    raw: values?._used,
+    onStored: onUsedStored,
+    failed: "Použití se nepodařilo uložit. Zkusím to znovu s dalším klepnutím.",
+  });
+  const counters = useChanges({
+    char,
+    field: "_counters",
+    raw: values?._counters,
+    onStored: onCountersStored,
+    failed: "Počítadlo se nepodařilo uložit. Zkusím to znovu s další změnou.",
+  });
+  const now = useMemo(() => ({ ...values, _used: used.text, _counters: counters.text }), [values, used.text, counters.text]);
+  const automatic = useAutomatic(now, feats.feats);
   const views = useViews(char, values?._layout, onViewsStored);
   const saved = useMemo(() => {
     const shown = displayView(views.state);
@@ -277,34 +304,26 @@ export default function Sheet() {
     feats: feats.feats,
     onFeat: feats,
     onAddFeat: draft ? undefined : () => setFeatOpen(true),
+    slots: automatic.slots,
+    offers: !draft,
+    resources: automatic.resources,
+    onUse: (id, n) => used.save(setUsed(id, n)),
+    onCounter: draft ? undefined : setCounter,
+    onShow: (r) => counters.save(correct(r.id, correctionOf(r))),
   };
+
+  const alerts = [views, notes, feats, used, counters].filter((a) => a.error);
 
   return (
     <div className="sheet-root" data-look={view.look}>
-      {views.error && (
-        <div role="alert" className={Styles.alert}>
-          {views.error}{" "}
-          <button type="button" aria-label="Zavřít" onClick={views.clearError}>
+      {alerts.map(({ error, clearError }) => (
+        <div key={error} role="alert" className={Styles.alert}>
+          {error}{" "}
+          <button type="button" aria-label="Zavřít" onClick={clearError}>
             ✕
           </button>
         </div>
-      )}
-      {notes.error && (
-        <div role="alert" className={Styles.alert}>
-          {notes.error}{" "}
-          <button type="button" aria-label="Zavřít" onClick={notes.clearError}>
-            ✕
-          </button>
-        </div>
-      )}
-      {feats.error && (
-        <div role="alert" className={Styles.alert}>
-          {feats.error}{" "}
-          <button type="button" aria-label="Zavřít" onClick={feats.clearError}>
-            ✕
-          </button>
-        </div>
-      )}
+      ))}
       {draft ? (
         // nothing can be changed while saving: it would be lost when layout mode closes
         <div className={LayoutStyles.top} inert={saving}>
@@ -443,6 +462,20 @@ export default function Sheet() {
           onAdd={feats.add}
           onBooks={() => setBooksOpen(true)}
           onClose={() => setFeatOpen(false)}
+        />
+      )}
+      {counter && (
+        <CounterPanel
+          resource={counter}
+          onSave={(part) =>
+            counters.save(
+              counter.rules ? correct(counter.id, part) : counter.id ? editCounter(counter.id, part) : addCounter({ id: newId(), ...part }),
+            )
+          }
+          onHide={() => counters.save(correct(counter.id, { ...correctionOf(counter), hidden: true }))}
+          onReset={() => counters.save(correct(counter.id, {}))}
+          onRemove={() => counters.save(removeCounter(counter.id))}
+          onClose={() => setCounter(null)}
         />
       )}
       {booksOpen && (

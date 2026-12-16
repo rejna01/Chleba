@@ -511,3 +511,78 @@
   color: inherit;
   font: inherit;
 }
+
+/* ---- calculated values and Resources ---- */
+.sheet-slot-total::placeholder {
+  color: var(--sheet-muted);
+  opacity: 0.75;
+}
+.sheet-diamonds[data-calculated] {
+  opacity: 0.6;
+}
+.sheet-mini {
+  flex: none;
+  min-width: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sheet-accent);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sheet-resources {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 0 20px;
+}
+.sheet-resource {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 10px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--sheet-line);
+}
+.sheet-resource[data-hidden] {
+  opacity: 0.6;
+}
+.sheet-resource-name {
+  flex: 1 1 130px;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.sheet-resource-name > small {
+  display: block;
+  font-size: 11px;
+  color: var(--sheet-muted);
+}
+.sheet-resource-use {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.sheet-resource-missing {
+  color: var(--sheet-muted);
+}
+.sheet-resource-left > input {
+  width: 44px;
+  padding: 1px 4px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+}
+.sheet-resource-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}

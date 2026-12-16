@@ -1,20 +1,45 @@
 import LiveStyles from "../../dnd/live/DmToasts.module.css";
+import { offer } from "../rules/slots.js";
 import { slotInfo } from "../values.js";
 import SheetText from "./SheetText.jsx";
 
 // Spell slots of one level: total as a number, expended as filled diamonds.
 // If the stored values aren't whole numbers (old free text), shows both as plain inputs.
-export default function DiamondCount({ totalId, expendedId, values, editable, onSave, flash }) {
-  const info = slotInfo(values[totalId], values[expendedId]);
+// `calculated`: the total by the rules. It shows in an empty field and is stored with the first
+// used slot; beside a different number it is only offered (`offers`: not while arranging boxes).
+export default function DiamondCount({ totalId, expendedId, values, calculated, editable, offers, onSave, flash }) {
+  const stored = values[totalId];
+  const empty = !String(stored ?? "").trim();
+  const info = slotInfo(empty && calculated ? calculated : stored, values[expendedId]);
+  const other = editable && offers ? offer(stored, calculated) : null;
+  const use = (n) => {
+    if (!editable) return;
+    if (empty) onSave(totalId, String(info.total));
+    onSave(expendedId, String(info.expended === n ? n - 1 : n));
+  };
   const total = (
-    <SheetText
-      id={totalId}
-      value={values[totalId]}
-      editable={editable}
-      onSave={onSave}
-      flash={flash.has(totalId)}
-      className="sheet-slot-total"
-    />
+    <>
+      <SheetText
+        id={totalId}
+        value={stored}
+        editable={editable}
+        onSave={onSave}
+        flash={flash.has(totalId)}
+        placeholder={calculated ? String(calculated) : undefined}
+        className="sheet-slot-total"
+      />
+      {other && (
+        <button
+          type="button"
+          className="sheet-mini"
+          aria-label={`Použít vypočítané: ${other}`}
+          title={`Použít vypočítané: ${other}`}
+          onClick={() => onSave(totalId, String(other))}
+        >
+          ↻ {other}
+        </button>
+      )}
+    </>
   );
   if (!info) {
     return (
@@ -34,7 +59,7 @@ export default function DiamondCount({ totalId, expendedId, values, editable, on
   return (
     <span className="sheet-slots">
       {total}
-      <span className={`sheet-diamonds ${flash.has(expendedId) ? LiveStyles.flash : ""}`}>
+      <span className={`sheet-diamonds ${flash.has(expendedId) ? LiveStyles.flash : ""}`} data-calculated={(empty && info.total > 0) || undefined}>
         {Array.from({ length: info.total }, (_, i) => {
           const n = i + 1;
           return (
@@ -46,7 +71,7 @@ export default function DiamondCount({ totalId, expendedId, values, editable, on
               aria-checked={n <= info.expended}
               aria-label={`${expendedId} ${n}`}
               tabIndex={editable ? 0 : -1}
-              onClick={() => editable && onSave(expendedId, String(info.expended === n ? n - 1 : n))}
+              onClick={() => use(n)}
             />
           );
         })}

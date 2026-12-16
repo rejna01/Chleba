@@ -119,3 +119,10 @@ test("every look shows the feats list once, beside the features by level", () =>
     assert.deepEqual(on.map((p) => p.title), [name === "cards" ? "Features" : "Automatic"], name);
   }
 });
+
+test("every look shows the resources once", () => {
+  for (const [name, layout] of Object.entries(DEFAULT_LAYOUTS)) {
+    const on = layout.pages.filter((p) => p.sections.some((s) => s.key === "resourcesAuto"));
+    assert.deepEqual(on.map((p) => p.title), [name === "cards" ? "Combat" : "Automatic"], name);
+  }
+});

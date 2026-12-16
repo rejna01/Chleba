@@ -213,6 +213,7 @@ Object.assign(SECTIONS, SECTIONS_2014);
 // ---- Boxes filled from the rules data: no fields of their own ----
 SECTIONS.classFeaturesAuto = { type: "features", title: "Features by Level", fields: [], props: {} };
 SECTIONS.featsAuto = { type: "feats", title: "Feats List", fields: [], props: {} };
+SECTIONS.resourcesAuto = { type: "resources", title: "Resources", fields: [], props: {} };
 
 // ---- Cards sections: blocks that hold both editions' fields ----
 Object.assign(SECTIONS, {
