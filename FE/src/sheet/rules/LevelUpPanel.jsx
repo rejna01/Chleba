@@ -91,6 +91,7 @@ function Increase({ boon, choice, choose, values, leveled, feats, index, onBooks
           action="Vybrat"
           start={boon ? "Epic Boon" : null}
           without="Ability Score Improvement"
+          inText={false}
           onAdd={(f) => choose({ feat: { ...f, id: newId() }, raises: f.gain?.from.length === 1 ? f.gain.from[0] : "" })}
           onBooks={onBooks}
         />

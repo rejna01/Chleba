@@ -157,7 +157,8 @@ export function levelUpPlan({ values, index, picks, details, next, nextDetails, 
   });
   const why = hp ? hp.parts : conScore === null ? "Doplň Constitution, nebo napiš HP ručně" : "Kostka životů není v datech, napiš HP ručně";
   const raiseHp = (field, sure) => {
-    if (!hp || !/^\d+$/.test(now(field))) return unclear(field, why);
+    if (!hp) return unclear(field, why);
+    if (!/^\d+$/.test(now(field))) return unclear(field, `přibude ${hp.gain + hp.conGain} (${why}), napiš výsledek`);
     return line(field, String(Number(now(field)) + hp.gain + hp.conGain), { ticked: sure, editable: true, note: why });
   };
   const maxKnown = /^\d+$/.test(now("currentHitPointsMaximum"));

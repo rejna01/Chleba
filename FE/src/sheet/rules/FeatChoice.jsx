@@ -34,8 +34,9 @@ function Option({ feat, values, feats, bookName, action, onAdd }) {
   );
 }
 
-// Searches the feats of the ticked books. `start`: the category shown first, `without`: a feat left out.
-export default function FeatChoice({ index, values, feats, action, start = null, without, onAdd, onBooks }) {
+// Searches the feats of the ticked books. `start`: the category shown first, `without`: a feat left out,
+// `inText`: first the feats the player wrote somewhere.
+export default function FeatChoice({ index, values, feats, action, start = null, without, inText = true, onAdd, onBooks }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState(start);
   const ticked = tickedBooks(values, index);
@@ -51,7 +52,7 @@ export default function FeatChoice({ index, values, feats, action, start = null,
   );
   return (
     <>
-      {found.length > 0 && (
+      {inText && found.length > 0 && (
         <>
           <h3>Našel jsem v textu</h3>
           <ul className={Styles.list}>{found.map(option)}</ul>
