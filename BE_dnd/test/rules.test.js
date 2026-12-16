@@ -132,6 +132,8 @@ test("creatures: no data, the list, one statblock, unknown ones", async () => {
   const one = await getCreature(cat);
   assert.deepEqual(await one.json(), { ...cat, size: ["T"] });
   assert.equal(one.headers.get("cache-control"), "no-cache");
+  fs.writeFileSync(path.join(dir, "creature", "creatures-ftd.json"), JSON.stringify({ "Drake Companion": { name: "Drake Companion", source: "FTD" } }));
+  assert.equal((await (await getCreature({ name: "Drake Companion", source: "FTD" })).json()).growth.class, "Ranger");
   const unknown = [{ name: "Dog", source: "X-y" }, { name: "Cat", source: "X.y" }, { name: "constructor", source: "X-y" }, { name: "Cat", source: "../../x" }, { name: "Cat", source: "x".repeat(5000) }, { name: "Cat" }];
   for (const query of unknown) {
     const res = await getCreature(query);

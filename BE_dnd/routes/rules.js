@@ -5,6 +5,8 @@ const path = require("path");
 const { rulesDir } = require("../rules/dir");
 const { classFile } = require("../rules/features");
 
+const GROWTH = require("../rules/growth.json"); // how some companions grow with the class
+
 const router = express.Router();
 const NO_DATA = { error: "Data pravidel nejsou nahraná" };
 
@@ -64,7 +66,7 @@ router.get("/creature", async (req, res) => {
   if (!fs.existsSync(path.join(rulesDir(), "creatures.json"))) return res.status(404).json(NO_DATA);
   const ones = typeof name === "string" && typeof source === "string" ? await readPrepared(path.join("creature", classFile("creatures", source))) : null;
   if (!ones || !Object.hasOwn(ones, name) || ones[name].source !== source) return res.status(404).json({ error: "Příšera není v datech" });
-  res.set("Cache-Control", "no-cache").json(ones[name]);
+  res.set("Cache-Control", "no-cache").json({ ...ones[name], growth: GROWTH[`${name}|${source}`] });
 });
 
 module.exports = router;

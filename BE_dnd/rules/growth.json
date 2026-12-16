@@ -1,0 +1,15 @@
+{
+  "Drake Companion|FTD": {
+    "class": "Ranger",
+    "choice": {
+      "label": "Draconic Essence",
+      "options": ["Acid", "Cold", "Fire", "Lightning", "Poison"],
+      "for": "Damage Immunities"
+    },
+    "levels": {
+      "7": { "size": ["M"], "fly": "walk", "extraDamage": { "Bite": "1d6" }, "feature": "Bond of Fang and Scale" },
+      "11": { "feature": "Drake's Breath" },
+      "15": { "size": ["L"], "extraDamage": { "Bite": "2d6" }, "feature": "Perfected Bond" }
+    }
+  }
+}

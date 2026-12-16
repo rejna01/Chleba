@@ -8,6 +8,7 @@ import { needsText } from "../../FE/src/sheet/rules/feats.js";
 import { choicesAt, levelUpPlan, nextPicks } from "../../FE/src/sheet/rules/levelUp.js";
 import { resourcesOf } from "../../FE/src/sheet/rules/resources.js";
 import { slotTotals } from "../../FE/src/sheet/rules/slots.js";
+import { statblockFor } from "../../FE/src/sheet/rules/statblock.js";
 import { blockOf } from "../../FE/src/sheet/rules/text.js";
 
 const { rulesDir } = createRequire(import.meta.url)("./dir.js");
@@ -157,6 +158,44 @@ for (const line of creatures) {
   checkShown([...lines.map((l) => l.text ?? l.special), ac.text ?? ac.special].map(blockOf), where);
 }
 console.log(`${creatures.length} creatures`);
+
+// every wording with the character's numbers in it, at level 1, 10 and 20
+const growth = createRequire(import.meta.url)("./growth.json");
+const character = (cls, level) => ({
+  ...SCORES, classAndLevel: `${cls} ${level}`, proeficiencyBonus: `+${2 + Math.floor((level - 1) / 4)}`, spellAttackBonus: "+7", spellSaveDC: "15",
+});
+const toType = [];
+for (const c of statblocks.values()) {
+  const where = `${c.name} ${c.source}`;
+  for (const level of [1, 10, 20]) {
+    const s = statblockFor({ ...c, growth: growth[`${c.name}|${c.source}`] }, { values: character(c.by || "Fighter", level) });
+    if (/NaN|undefined/.test(JSON.stringify(s))) problem(`numbers of ${where}`, where);
+    if ((c.by || c.spell) && level === 10) {
+      if (s.ac.unknown) toType.push(`${where}: AC ${s.ac.text}`);
+      if (s.hp.unknown) toType.push(`${where}: HP ${s.hp.text}`);
+      const left = JSON.stringify([s.details, s.sections]).match(/[^".]*(?:\bPB\b|summon\w*Level|YourSpell|your spell (?:attack|save))[^".]*/g);
+      for (const text of left || []) toType.push(`${where}: ${text}`);
+    }
+  }
+}
+for (const [key, g] of Object.entries(growth)) {
+  const c = statblocks.get(key);
+  if (!c) problem(`growth.json: nothing is called ${key}`, "growth.json");
+  const names = new Set(
+    fs.readdirSync(dir).flatMap((f) => {
+      const cls = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
+      return cls.name === g.class ? cls.subclasses.flatMap((s) => s.features.map((x) => x.name)) : [];
+    }),
+  );
+  for (const { feature, extraDamage = {} } of Object.values(g.levels)) {
+    if (feature && !names.has(feature)) problem(`growth.json: no feature ${feature}`, key);
+    for (const name of Object.keys(extraDamage))
+      if (!c?.sections.some((s) => s.entries.some((e) => e.name === name && / damage\.$/.test(e.entries.at(-1))))) problem(`growth.json: no attack ${name}`, key);
+  }
+  if (g.choice && !c?.lines.some((l) => l.name === g.choice.for && l.special)) problem(`growth.json: nothing to choose for`, key);
+}
+console.log(`${toType.length} wordings of class and spell companions stay as written:`);
+toType.forEach((t) => console.log(`  ${t.slice(0, 200)}`));
 console.log(`${resources} resources, ${levelUps} level ups`);
 console.log(`largest answer: ${Math.round(longest.kb)} kB (${longest.where})`);
 for (const [what, where] of problems) console.log(`- ${what}  (${where})`);

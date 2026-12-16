@@ -3,14 +3,44 @@
 import { ABILITIES } from "../abilities.js";
 
 // Where a tag keeps the words to show, if it has any; otherwise they are its first part.
-const DISPLAY = { dice: 1, damage: 1, deity: 3, subclass: 4, quickref: 4, classFeature: 5, subclassFeature: 7, filter: 0, book: 0 };
+const DISPLAY = { dice: 1, damage: 1, deity: 3, subclass: 4, quickref: 4, classFeature: 5, subclassFeature: 7, filter: 0, book: 0, chance: 1, footnote: 0 };
 const STYLES = { b: "b", bold: "b", i: "i", italic: "i" };
+
+const REACH = { m: "Melee", r: "Ranged" };
+const WITH = { w: " Weapon", s: " Spell" };
+// "mw,rw" -> "Melee or Ranged Weapon", "m" -> "Melee"
+const attack = (codes) => {
+  const list = codes.split(",").map((c) => c.trim());
+  const reach = [...new Set(list.map((c) => REACH[c[0]] || c))].join(" or ");
+  return reach + (WITH[list[0][1]] || "");
+};
+const ability = (id) => ABILITIES.find((a) => a.id.startsWith(id))?.id || id;
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+// the fixed words of a statblock
+const FIXED = {
+  atk: (codes) => `${attack(codes)} Attack:`,
+  atkr: (codes) => `${attack(codes)} Attack Roll:`,
+  h: () => "Hit: ",
+  hom: () => "Hit or Miss: ",
+  actSave: (id) => `${capital(ability(id))} Saving Throw:`,
+  actSaveFail: () => "Failure:",
+  actSaveFailBy: (n) => `Failure by ${n} or More:`,
+  actSaveSuccess: () => "Success:",
+  actSaveSuccessOrFail: () => "Failure or Success:",
+  actTrigger: () => "Trigger:",
+  actResponse: () => "Response:",
+  recharge: (from) => (from && from !== "6" ? `(Recharge ${from}–6)` : "(Recharge 6)"),
+  skillCheck: (check) => `+${check.split(" ").at(-1)}`,
+  dc: (n) => `DC ${n}`,
+  hit: (n) => (/^[-−]/.test(n) ? n : `+${n}`),
+  hitYourSpellAttack: (words) => words || "your spell attack modifier",
+  dcYourSpellSave: (words) => words || "your spell save DC",
+};
 
 function tagParts(tag, body) {
   if (tag in STYLES) return [{ text: parseText(body).map((p) => p.text).join(""), style: STYLES[tag] }];
   if (tag === "note") return parseText(body);
-  if (tag === "dc") return [{ text: `DC ${body}` }];
-  if (tag === "hit") return [{ text: `+${body}` }];
+  if (Object.hasOwn(FIXED, tag)) return [{ text: FIXED[tag](body) }];
   const words = body.split("|");
   return parseText(words[DISPLAY[tag] ?? 2] || words[0]);
 }
@@ -61,8 +91,7 @@ const named = (e) => ({
 
 const abilityNames = (ids) =>
   (Array.isArray(ids) ? ids : [])
-    .map((id) => ABILITIES.find((a) => a.id.startsWith(id))?.id || String(id))
-    .map((n) => n[0].toUpperCase() + n.slice(1))
+    .map((id) => capital(ability(String(id))))
     .join(" or ");
 
 function cell(c) {
