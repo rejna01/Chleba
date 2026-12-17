@@ -2,19 +2,22 @@
 // each function returns (values) => { field: new text }, {} when there is nothing to change.
 // Players write HP in their own ways ("68/36", "-9"): such a value is never counted with.
 
+import { readForms, storedForms, withForms } from "../forms/stored.js";
 import { isChecked } from "../values.js";
 
 const HP = "currentHitPoints";
 const MAX = "currentHitPointsMaximum";
 const TEMP = "temporaryHitPoints";
 const MOD = "_hpMaxMod";
+const FORMS = "_wildShape";
 const DEATH_SAVES = ["Success", "Failure"].flatMap((kind) => [1, 2, 3].map((n) => `deathSavesCheckbox${kind}${n}`));
 
 const textIn = (values, id) => String(values[id] ?? "").trim();
 const whole = (text) => (/^\d{1,5}$/.test(text) ? Number(text) : null);
 const isAmount = (n) => Number.isInteger(n) && n > 0;
 
-// `top` is the maximum with the modifier; `problems` are the fields that can't be read
+// `top` is the maximum with the modifier; `problems` are the fields that can't be read; `form` is
+// a beast with its own HP (2014), or null
 export function readHp(values) {
   const modText = textIn(values, MOD);
   const mod = /^[+-]?\d{1,4}$/.test(modText) ? Number(modText) : 0;
@@ -29,7 +32,8 @@ export function readHp(values) {
     ...(temp === null ? [TEMP] : []),
     ...(max === null && textIn(values, MAX) ? [MAX] : []),
   ];
-  return { hp, full, temp, max, top, mod, problems };
+  const { form } = readForms(values[FORMS]);
+  return { hp, full, temp, max, top, mod, problems, form: form?.max ? { name: form.name, hp: form.hp, max: form.max } : null };
 }
 
 function toHp(values, hp, next) {
@@ -38,18 +42,31 @@ function toHp(values, hp, next) {
   return { [HP]: String(next), ...Object.fromEntries(revived.map((id) => [id, "0.0"])) };
 }
 
+// a beast without HP ends; full HP aren't stored
+function toForm(values, form, next) {
+  if (next === form.hp) return {};
+  const { hp: _, ...stored } = storedForms(values[FORMS]).form;
+  return { [FORMS]: withForms(values[FORMS], { form: next <= 0 ? null : next < form.max ? { ...stored, hp: next } : stored }) };
+}
+
+// temporary HP first, then the beast's own, the rest is the character's
 export const damage = (n) => (values) => {
-  const { hp, temp } = readHp(values);
-  if (!isAmount(n) || hp === null || temp === null) return {};
+  const { hp, temp, form } = readHp(values);
+  if (!isAmount(n) || temp === null) return {};
   const fromTemp = Math.min(n, temp);
+  const fromForm = Math.min(n - fromTemp, form?.hp ?? 0);
+  const left = n - fromTemp - fromForm;
+  if (hp === null && (left || !form)) return {};
   return {
     ...(fromTemp && { [TEMP]: temp === fromTemp ? "" : String(temp - fromTemp) }),
-    ...toHp(values, hp, Math.max(0, hp - (n - fromTemp))),
+    ...(form && toForm(values, form, form.hp - fromForm)),
+    ...(left && toHp(values, hp, Math.max(0, hp - left))),
   };
 };
 
 export const heal = (n) => (values) => {
-  const { hp, top } = readHp(values);
+  const { hp, top, form } = readHp(values);
+  if (isAmount(n) && form) return toForm(values, form, Math.min(form.max, form.hp + n));
   if (!isAmount(n) || hp === null) return {};
   return toHp(values, hp, Math.max(hp, Math.min(hp + n, top ?? Infinity)));
 };
@@ -80,8 +97,7 @@ export const saveDc = (damageTaken, old2014) => {
 export function hpChange(before, after) {
   const a = readHp(before);
   const b = readHp(after);
-  return [["Temp HP", "temp"], ["Max HP", "top"], ["HP", "hp"]]
-    .filter(([, key]) => a[key] !== b[key])
-    .map(([name, key]) => `${name} ${a[key] ?? "?"} → ${b[key] ?? "?"}`)
-    .join(" · ");
+  const said = ([name, key]) => (a[key] === b[key] ? "" : `${name} ${a[key] ?? "?"} → ${b[key] ?? "?"}`);
+  const beast = a.form && a.form.hp !== b.form?.hp && `${a.form.name} ${b.form ? `${a.form.hp} → ${b.form.hp}` : "končí"}`;
+  return [said(["Temp HP", "temp"]), beast, said(["Max HP", "top"]), said(["HP", "hp"])].filter(Boolean).join(" · ");
 }
