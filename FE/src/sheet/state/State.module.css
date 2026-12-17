@@ -1,4 +1,7 @@
 .bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
   max-width: 1200px;
   margin: -4px auto 10px;
 }

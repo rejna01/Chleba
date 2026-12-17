@@ -47,9 +47,17 @@ export function useCreatureList() {
   return { list: data?.creatures || null, ...rest };
 }
 
+const addressOf = (creature) => (creature?.source ? `/api/rules/creature?${new URLSearchParams({ name: creature.name, source: creature.source })}` : null);
+
+// the statblock, or what went wrong, see load()
+export async function fetchCreature(creature) {
+  const address = addressOf(creature);
+  return address ? loaded.get(address) || load(address) : "unknown";
+}
+
 // One statblock; a companion typed by hand (without a source) has none to load.
 export function useCreature(creature) {
-  const address = creature?.source ? `/api/rules/creature?${new URLSearchParams({ name: creature.name, source: creature.source })}` : null;
+  const address = addressOf(creature);
   const { data, ...rest } = useLoaded(address);
   return { creature: data, ...rest };
 }

@@ -170,6 +170,12 @@
 .group[data-off] h3 span {
   text-decoration: line-through;
 }
+.off ul {
+  opacity: 0.45;
+}
+.off em {
+  color: var(--sheet-ink);
+}
 .condition {
   border-bottom: 1px solid var(--sheet-line);
 }

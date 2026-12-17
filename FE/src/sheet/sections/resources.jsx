@@ -60,6 +60,11 @@ function Resource({ r, p, changing }) {
         <small>{info}</small>
       </span>
       <span className="sheet-resource-use">
+        {p.onForms && r.id === p.forms.resource?.id && (
+          <button type="button" className="sheet-mini" aria-label="Formy Wild Shape" title="Formy" onClick={p.onForms}>
+            🐺
+          </button>
+        )}
         {!r.hidden && <Amount r={r} editable={p.editable} onUse={p.onUse} />}
         {p.editable && !r.hidden && r.used > 0 && (
           <button type="button" className="sheet-mini" aria-label={`Obnovit ${r.name}`} title="Obnovit" onClick={() => p.onUse(r.id, 0)}>

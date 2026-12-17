@@ -111,12 +111,14 @@ function spellLines(spells) {
 
 // { action, bonus, reaction }, each { pinned, own, spells, basic, hidden } of lines { id, name,
 // from, left?, max?, entries?, feat?, spell?, basic?, mine?, note? }: `mine` are the player's own.
+// `form` (from turnForm) adds what the form can do and says why spells are off (`noSpells`).
 // `unpicked`: features with a list to pick from where nothing on the sheet says what was picked.
-export function turnLines({ picks, details, feats, index, values, spells, resources, cheat, old2014 }) {
+export function turnLines({ picks, details, feats, index, values, spells, resources, cheat, old2014, form = null }) {
   const { lines, unpicked } = abilities({ picks, details, feats, index, values, resources });
   const basic = BASIC[old2014 ? 2014 : 2024];
   const groups = {
     own: [
+      ...(form?.lines || []),
       ...cheat.own.map((l) => ({ ...l, from: "", mine: true })),
       ...lines,
     ],
@@ -131,5 +133,5 @@ export function turnLines({ picks, details, feats, index, values, spells, resour
     const left = (list) => list.filter((l) => !pinned.includes(l) && !hidden.includes(l));
     return { pinned, own: left(of.own), spells: left(of.spells), basic: left(of.basic), hidden };
   };
-  return { ...Object.fromEntries(Object.keys(KINDS).map((kind) => [kind, linesOf(kind)])), unpicked };
+  return { ...Object.fromEntries(Object.keys(KINDS).map((kind) => [kind, linesOf(kind)])), unpicked, noSpells: form?.noSpells ?? null };
 }

@@ -25,4 +25,5 @@ export const SECTION_TYPES = [
   "companions",
   "conditions",
   "concentration",
+  "wildShape",
 ];

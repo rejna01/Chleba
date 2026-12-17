@@ -7,12 +7,25 @@ import { foundFeats } from "../rules/feats.js";
 import { newId } from "../rules/newId.js";
 import { RuleText } from "../state/RuleText.jsx";
 import { CONDITIONS, EXHAUSTION, readConcentration, readConditions, readExhaustion } from "../state/conditions.js";
+import FormTab from "../forms/FormTab.jsx";
+import { leaveForm } from "../forms/forms.js";
+import { readForms } from "../forms/stored.js";
+import { turnForm } from "../forms/turnForm.js";
+import { useFormBlock } from "../forms/useFormBlock.js";
 import { KINDS, TABS, addOwn, hide, pin, readCheat, removeOwn, show, unpin } from "./cheatList.js";
 import FloatingWindow from "./FloatingWindow.jsx";
 import { summary, taken } from "./notes.js";
 import { turnLines } from "./turn.js";
 
-function LineText({ line, old2014 }) {
+function LineText({ line, old2014, onLeave }) {
+  if (line.leave)
+    return (
+      <div className={Styles.actions}>
+        <button type="button" disabled={!onLeave} onClick={onLeave}>
+          Vrátit se do své podoby
+        </button>
+      </div>
+    );
   if (line.basic) return <RuleText name={line.name} kind="actions" old2014={old2014} />;
   if (line.feat) return <FeatText feat={line.feat} />;
   if (line.spell) return <Entries entries={[...(line.spell.entries || []), ...(line.spell.entriesHigherLevel || [])]} />;
@@ -20,7 +33,7 @@ function LineText({ line, old2014 }) {
   return <Entries entries={line.entries} />;
 }
 
-function Line({ line, pinned, hidden, old2014, save }) {
+function Line({ line, pinned, hidden, old2014, save, onLeave }) {
   const [open, setOpen] = useState(false);
   return (
     <li>
@@ -38,7 +51,7 @@ function Line({ line, pinned, hidden, old2014, save }) {
       </button>
       {open && (
         <div className={Styles.text}>
-          <LineText line={line} old2014={old2014} />
+          <LineText line={line} old2014={old2014} onLeave={onLeave} />
           {save && (
             <div className={Styles.actions}>
               {hidden ? (
@@ -65,17 +78,17 @@ function Line({ line, pinned, hidden, old2014, save }) {
 
 const Lines = ({ list, ...rest }) => list.length > 0 && <ul>{list.map((line) => <Line key={line.id} line={line} {...rest} />)}</ul>;
 
-const Folded = ({ title, list, ...rest }) =>
+const Folded = ({ title, off, list, ...rest }) =>
   list.length > 0 && (
-    <details>
+    <details className={off ? Styles.off : undefined}>
       <summary>
-        {title} ({list.length})
+        {title} ({list.length}){off && <em> {off}</em>}
       </summary>
       <Lines list={list} {...rest} />
     </details>
   );
 
-function Group({ kind, lines, reason, used, onUsed, ...rest }) {
+function Group({ kind, lines, reason, noSpells, used, onUsed, ...rest }) {
   const { pinned, own, spells, basic, hidden } = lines;
   return (
     <section className={Styles.group} data-off={used || Boolean(reason) || undefined}>
@@ -88,7 +101,7 @@ function Group({ kind, lines, reason, used, onUsed, ...rest }) {
       </h3>
       <Lines list={pinned} pinned {...rest} />
       <Lines list={own} {...rest} />
-      <Folded title="Kouzla" list={spells} {...rest} />
+      <Folded title="Kouzla" off={noSpells} list={spells} {...rest} />
       <Folded title="Základní akce" list={basic} {...rest} />
       {rest.save && <Folded title="Skryté" list={hidden} hidden {...rest} />}
     </section>
@@ -137,12 +150,12 @@ function OwnLine({ save }) {
 
 const NOTHING = { action: false, bonus: false, reaction: false };
 
-function Turn({ p, old2014, conditions }) {
+function Turn({ p, old2014, conditions, form, block }) {
   const { values, turn, automatic, spells, cheat, editable, used, onUsed } = p;
   const { picks, details, index } = turn;
   const { list: resources, picked, rules } = automatic.resources;
   const feats = useMemo(() => [...p.feats, ...(index ? foundFeats(index, values, p.feats) : [])], [index, values, p.feats]);
-  const lines = turnLines({ picks, details, feats, index, values, spells, resources, cheat: readCheat(cheat.text), old2014 });
+  const lines = turnLines({ picks, details, feats, index, values, spells, resources, cheat: readCheat(cheat.text), old2014, form: turnForm({ form, statblock: block.statblock, druid: p.druid }) });
   const reasons = taken(conditions);
   const level = readExhaustion(values);
   const held = readConcentration(values);
@@ -181,6 +194,8 @@ function Turn({ p, old2014, conditions }) {
           kind={kind}
           lines={lines[kind]}
           reason={reasons[kind]}
+          noSpells={lines.noSpells}
+          onLeave={p.onState && (() => p.onState(leaveForm()))}
           used={used[kind]}
           onUsed={() => onUsed({ ...used, [kind]: !used[kind] })}
           old2014={old2014}
@@ -236,19 +251,25 @@ function Conditions({ p, old2014, conditions }) {
 
 // "Tahák": what the character can do now and what the conditions mean. `p` is listed in Sheet.jsx.
 export default function CheatSheet(p) {
-  const { tab, onTab, onClose, automatic, values } = p;
-  const props = { p, old2014: automatic.old2014, conditions: readConditions(values) };
+  const { onTab, onClose, automatic, values, druid } = p;
+  const { form } = readForms(values._wildShape);
+  const block = useFormBlock({ form, values, druid });
+  const tabs = { ...TABS, ...(form && { form: form.name }) };
+  const tab = Object.hasOwn(tabs, p.tab) ? p.tab : "turn"; // the form may have ended
+  const props = { p, old2014: automatic.old2014, conditions: readConditions(values), form, block };
   return (
     <FloatingWindow
       title="Tahák"
       onClose={onClose}
-      tabs={Object.entries(TABS).map(([key, name]) => (
+      tabs={Object.entries(tabs).map(([key, name]) => (
         <button key={key} type="button" aria-pressed={key === tab} onClick={() => onTab(key)}>
           {name}
         </button>
       ))}
     >
-      {tab === "conditions" ? <Conditions {...props} /> : <Turn {...props} />}
+      {tab === "conditions" && <Conditions {...props} />}
+      {tab === "turn" && <Turn {...props} />}
+      {tab === "form" && <FormTab form={form} block={block} druid={druid} onState={p.onState} onForms={p.onForms} />}
     </FloatingWindow>
   );
 }

@@ -36,5 +36,6 @@ export function useChanges({ char, field, raw, onStored, failed }) {
   );
   const clearError = useCallback(() => setError(""), []);
   const text = useMemo(() => applied(pending, raw), [pending, raw]);
-  return { text, save, error, clearError };
+  const settled = useCallback(() => queue.current, []); // when what was clicked so far is stored
+  return { text, save, settled, error, clearError };
 }

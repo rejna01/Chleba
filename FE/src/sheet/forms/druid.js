@@ -85,3 +85,10 @@ export function formOptions({ list, druid, ticked, known = [], search = "", all 
     starts(a) - starts(b) || challengeOf(b.cr ?? 0) - challengeOf(a.cr ?? 0) || a.name.localeCompare(b.name) || a.source.localeCompare(b.source);
   return { lines: shown.sort(order).slice(0, MOST), more: Math.max(0, shown.length - MOST), hidden: found.length - shown.length };
 }
+
+// the line under a form's name
+const speedsText = (speeds = {}) =>
+  Object.entries(speeds)
+    .map(([kind, feet]) => `${kind === "walk" ? "" : `${kind} `}${feet} ft.`)
+    .join(", ");
+export const formInfo = (line, bookName) => [line.cr && `CR ${line.cr}`, speedsText(line.speeds), bookName(line.source)].filter(Boolean).join(" · ");

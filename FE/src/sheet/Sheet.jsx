@@ -41,6 +41,11 @@ import { lastLevelUp } from "./rules/levelUps.js";
 import { TABS } from "./cheat/cheatList.js";
 import CheatSheet from "./cheat/CheatSheet.jsx";
 import { remember, remembered } from "./cheat/remembered.js";
+import FormAlert from "./forms/FormAlert.jsx";
+import FormsPanel from "./forms/FormsPanel.jsx";
+import { druidOf } from "./forms/druid.js";
+import { formEnds } from "./forms/forms.js";
+import { readForms } from "./forms/stored.js";
 import OtherFields from "./OtherFields.jsx";
 import ConcentrationAlert from "./state/ConcentrationAlert.jsx";
 import HpPanel from "./state/HpPanel.jsx";
@@ -104,8 +109,10 @@ export default function Sheet() {
   const [hpOpen, setHpOpen] = useState(false);
   const [stateOpen, setStateOpen] = useState(false);
   const [condition, setCondition] = useState(null); // whose rules text is shown
+  const [formsOpen, setFormsOpen] = useState(false);
+  const [keptForm, setKeptForm] = useState(""); // a form and what would end it, when the player answered "Nechat"
   const [booksOpen, setBooksOpen] = useState(false); // may be open over another window
-  const rules = useRules(classOpen || featOpen || companionOpen || booksOpen || levelUpOpen);
+  const rules = useRules(classOpen || featOpen || companionOpen || booksOpen || levelUpOpen || formsOpen);
   // layout mode: { view (as stored), look, base, start, pages }; saved only by "Hotovo"
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -146,12 +153,6 @@ export default function Sheet() {
     setValues((prev) => ({ ...prev, ...stored }));
   }, []);
   const running = useRef(new Set()); // saves of single fields on their way
-  const settled = useCallback(() => Promise.allSettled([...running.current]), []);
-  const state = useSheetState({ char, values, settled, onStored: onStateStored, onUnsure: load });
-  const spells = useMemo(() => spellsOnSheet(values || {}, SPELL_MATCHERS), [values]);
-  const notes = useNotes(char, values?._choices, onNotesStored);
-  const feats = useFeats(char, values?._feats, onFeatsStored);
-  const companions = useCompanions(char, values?._companions, onCompanionsStored);
   const used = useChanges({
     char,
     field: "_used",
@@ -159,6 +160,13 @@ export default function Sheet() {
     onStored: onUsedStored,
     failed: "Použití se nepodařilo uložit. Zkusím to znovu s dalším klepnutím.",
   });
+  const usedSettled = used.settled;
+  const settled = useCallback(() => Promise.allSettled([...running.current, usedSettled()]), [usedSettled]);
+  const state = useSheetState({ char, values, settled, onStored: onStateStored, onUnsure: load });
+  const spells = useMemo(() => spellsOnSheet(values || {}, SPELL_MATCHERS), [values]);
+  const notes = useNotes(char, values?._choices, onNotesStored);
+  const feats = useFeats(char, values?._feats, onFeatsStored);
+  const companions = useCompanions(char, values?._companions, onCompanionsStored);
   const counters = useChanges({
     char,
     field: "_counters",
@@ -373,9 +381,20 @@ export default function Sheet() {
     setCheatTab(tab);
   };
   const onState = editable && !draft ? state.change : undefined;
+  const druid = druidOf(automatic.turn.picks, automatic.turn.details);
+  const { form } = readForms(values._wildShape);
+  const formResource = druid ? automatic.resources.list.find((r) => r.id === druid.resource) : null;
+  const onForms = draft ? undefined : () => setFormsOpen(true);
+  const onTaken = () => {
+    setFormsOpen(false);
+    openCheat("form");
+  };
+  const forms = { values, druid, resource: formResource, onState, onTaken };
   const stateProps = { values, old2014: automatic.old2014, spells: concentrationSpells(spells), onState, onText: draft ? undefined : setCondition };
   const sectionProps = {
     state: stateProps,
+    forms,
+    onForms,
     onHp: onState && (() => setHpOpen(true)),
     values: withClassSplit(values),
     rawValues: values,
@@ -407,22 +426,29 @@ export default function Sheet() {
     onShow: (r) => counters.save(correct(r.id, correctionOf(r))),
   };
 
-  const stateWindow = hpOpen || stateOpen; // its own messages show in it, the sheet is behind it
+  const stateWindow = hpOpen || stateOpen || formsOpen; // its own messages show in it, the sheet is behind it
   const alerts = [views, notes, feats, companions, used, counters, ...(cheatTab ? [] : [cheat]), ...(stateWindow ? [] : [state])].filter((a) => a.error);
   const stateError = state.error && (
     <p role="alert" className={PanelStyles.error}>
       {state.error}
     </p>
   );
+  const formEnd = form && formEnds(values, druid ? druid.old2014 : automatic.old2014);
+  const formKey = `${form?.id || form?.name}|${formEnd}`;
   const reminder = (
-    <ConcentrationAlert
-      reminders={state.reminders}
-      values={values}
-      old2014={automatic.old2014}
-      editable={editable}
-      onState={state.change}
-      onAnswer={state.answer}
-    />
+    <>
+      {formEnd && formKey !== keptForm && (
+        <FormAlert form={form} reason={formEnd} editable={editable} onState={state.change} onKeep={() => setKeptForm(formKey)} />
+      )}
+      <ConcentrationAlert
+        reminders={state.reminders}
+        values={values}
+        old2014={automatic.old2014}
+        editable={editable}
+        onState={state.change}
+        onAnswer={state.answer}
+      />
+    </>
   );
 
   return (
@@ -455,7 +481,7 @@ export default function Sheet() {
       ) : (
         <PageBar pages={view.pages} current={page?.id} marked={marked} onOpen={openPage} />
       )}
-      {!draft && <StateBar values={values} onOpen={() => openCheat("conditions")} />}
+      {!draft && <StateBar values={values} onOpen={() => openCheat("conditions")} onForm={() => openCheat("form")} />}
       {!stateWindow && reminder}
       {page && page.type === "sheet" ? (
         // a new look means new fonts and padding: remount, so long texts measure their height again
@@ -541,6 +567,7 @@ export default function Sheet() {
             ? []
             : [
                 { label: "Tahák", icon: "⚔️", onClick: () => openCheat(Object.hasOwn(TABS, remembered("tab") ?? "") ? remembered("tab") : "turn") },
+                ...(druid ? [{ label: "Wild Shape", icon: "🐺", onClick: onForms }] : []),
                 { label: "Povolání", icon: "🛡️", onClick: () => setClassOpen(true) },
                 { label: "Knihy", icon: "📚", onClick: () => setBooksOpen(true) },
                 { label: "Vzhledy", icon: "🎨", onClick: () => setViewsOpen(true) },
@@ -635,9 +662,15 @@ export default function Sheet() {
           used={turnUsed}
           onUsed={setTurnUsed}
           onEdit={onState && (() => setStateOpen(true))}
+          druid={druid}
+          onState={onState}
+          onForms={druid ? onForms : undefined}
           onPickClass={() => setClassOpen(true)}
           onClose={() => setCheatTab(null)}
         />
+      )}
+      {formsOpen && !draft && (
+        <FormsPanel {...forms} rules={rules} error={stateError} reminder={reminder} onBooks={() => setBooksOpen(true)} onClose={() => setFormsOpen(false)} />
       )}
       {hpOpen && (
         <HpPanel

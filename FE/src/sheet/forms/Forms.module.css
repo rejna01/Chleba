@@ -1,0 +1,70 @@
+.forms h4 {
+  margin: 12px 0 2px;
+  font-family: var(--sheet-head-font);
+  font-size: 14px;
+  color: var(--sheet-accent);
+}
+.forms h4 small {
+  display: inline;
+  margin-left: 6px;
+  color: var(--sheet-muted);
+  font-family: var(--sheet-font);
+  font-size: 12px;
+  font-weight: 400;
+}
+.forms ul,
+ul.forms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 8px;
+  padding: 6px 2px;
+  border-top: 1px solid var(--sheet-line);
+}
+.line > details {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.line > details[open] {
+  flex-basis: 100%;
+}
+.line summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.line summary small {
+  display: block;
+  color: var(--sheet-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.info {
+  margin: 4px 0;
+  color: var(--sheet-muted);
+  font-size: 13px;
+}
+.now {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0;
+  padding: 4px 8px;
+  border: 1px solid var(--sheet-accent);
+  border-radius: 8px;
+}
+ul.found {
+  max-height: 45vh;
+  margin-top: 8px;
+  overflow: auto;
+}

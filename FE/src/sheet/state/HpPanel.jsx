@@ -16,7 +16,7 @@ function problemOf(values, field) {
 
 // Damage, healing, temporary HP and the modifier of the maximum. It stays open for the next hit.
 export default function HpPanel({ values, saving, onState, error, reminder, onClose }) {
-  const { hp, full, temp, max, top, mod, problems } = readHp(values);
+  const { hp, full, temp, max, top, mod, problems, form } = readHp(values);
   const [amount, setAmount] = useState("");
   const [said, setSaid] = useState("");
   const [modText, setModText] = useState(mod ? String(mod) : "");
@@ -58,6 +58,15 @@ export default function HpPanel({ values, saving, onState, error, reminder, onCl
     <Panel title="Hit Points" onClose={onClose}>
       {error}
       {reminder}
+      {form && (
+        <p>
+          <b>
+            {form.name} {form.hp}
+          </b>{" "}
+          / {form.max}
+          <small>Zranění a léčení jde nejdřív sem. Zranění od DM jde do tvých HP, ta forma na DM Screenu není.</small>
+        </p>
+      )}
       <p>
         <b>HP {hp ?? "?"}</b> / {top ?? "?"}
         {mod !== 0 && max !== null && ` (${max} ${mod > 0 ? "+" : "−"}${Math.abs(mod)})`} · Temp {temp ?? "?"}
@@ -79,10 +88,10 @@ export default function HpPanel({ values, saving, onState, error, reminder, onCl
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
         />
-        <button type="button" disabled={!n || saving || hp === null || temp === null} onClick={use(damage, "HP už jsou na 0.", { damage: n })}>
+        <button type="button" disabled={!n || saving || (hp === null && !form) || temp === null} onClick={use(damage, "HP už jsou na 0.", { damage: n })}>
           Zranění
         </button>
-        <button type="button" disabled={!n || saving || hp === null} onClick={use(heal, "HP už jsou plná.")}>
+        <button type="button" disabled={!n || saving || (hp === null && !form)} onClick={use(heal, "HP už jsou plná.")}>
           Léčení
         </button>
         <button type="button" disabled={!n || saving || temp === null} onClick={use(giveTemp, `Máš ${temp} Temp HP, menší je nenahradí.`)}>
