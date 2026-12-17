@@ -2,6 +2,7 @@ import { useState } from "react";
 import Panels from "../ViewsPanel.module.css";
 import Styles from "./Rules.module.css";
 import Panel from "../ui/Panel.jsx";
+import ChangeLine from "./ChangeLine.jsx";
 import ClassChoice from "./ClassChoice.jsx";
 import Entries from "./Entries.jsx";
 import FeatChoice from "./FeatChoice.jsx";
@@ -97,22 +98,6 @@ function Increase({ boon, choice, choose, values, leveled, feats, index, onBooks
         />
       )}
     </fieldset>
-  );
-}
-
-function Line({ line, onTick, onEdit }) {
-  const { field, label, before, after, ticked, locked, editable, note } = line;
-  return (
-    <li className={Styles.line} data-off={!ticked || undefined}>
-      <label>
-        <input type="checkbox" checked={ticked} disabled={locked} onChange={(e) => onTick(field, e.target.checked)} /> {label}
-      </label>
-      <span className={Styles.change}>
-        {before || "prázdné"} →{" "}
-        {editable ? <input aria-label={`Nové: ${label}`} value={after} onChange={(e) => onEdit(field, e.target.value)} /> : <b>{after || "prázdné"}</b>}
-      </span>
-      {note && <small>{note}</small>}
-    </li>
   );
 }
 
@@ -309,7 +294,7 @@ function Up({ index, values, feats, notice, onSave, onBooks, onClose, setTouched
         {lines
           .filter((l) => !l.hidden)
           .map((l) => (
-            <Line key={l.field} line={l} onTick={(field, on) => change(field, { ticked: on })} onEdit={(field, after) => change(field, { after })} />
+            <ChangeLine key={l.field} line={l} onTick={(ticked) => change(l.field, { ticked })} onEdit={(after) => change(l.field, { after })} />
           ))}
       </ul>
       {plan.shown.length > 0 && <p className={Panels.note}>Samo se změní: {plan.shown.join(", ")}.</p>}

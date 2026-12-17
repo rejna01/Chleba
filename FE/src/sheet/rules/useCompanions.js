@@ -6,7 +6,7 @@ import { useChanges } from "./useChanges.js";
 // The character's companions; `save` takes the changes from companionList.js.
 export function useCompanions(char, raw, onStored) {
   const failed = "Společníka se nepodařilo uložit. Zkusím to znovu s další změnou.";
-  const { text, save, error, clearError } = useChanges({ char, field: "_companions", raw, onStored, failed });
+  const { text, save, settled, error, clearError } = useChanges({ char, field: "_companions", raw, onStored, failed });
   const companions = useMemo(() => readCompanions(text), [text]);
   const add = useCallback(
     (companion) => {
@@ -16,5 +16,5 @@ export function useCompanions(char, raw, onStored) {
     },
     [save],
   );
-  return { companions, add, save, error, clearError };
+  return { companions, text, add, save, settled, error, clearError };
 }

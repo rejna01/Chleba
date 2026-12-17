@@ -36,7 +36,9 @@ import CompanionPanel from "./rules/CompanionPanel.jsx";
 import CounterPanel from "./rules/CounterPanel.jsx";
 import FeatPanel from "./rules/FeatPanel.jsx";
 import LevelUpPanel from "./rules/LevelUpPanel.jsx";
+import RestPanel from "./rules/RestPanel.jsx";
 import { canLevelUp } from "./rules/levelUp.js";
+import { RESTED } from "./rules/rest.js";
 import { lastLevelUp } from "./rules/levelUps.js";
 import { TABS } from "./cheat/cheatList.js";
 import CheatSheet from "./cheat/CheatSheet.jsx";
@@ -110,6 +112,7 @@ export default function Sheet() {
   const [stateOpen, setStateOpen] = useState(false);
   const [condition, setCondition] = useState(null); // whose rules text is shown
   const [formsOpen, setFormsOpen] = useState(false);
+  const [rest, setRest] = useState(null); // the rest being prepared: "short" or "long"
   const [keptForm, setKeptForm] = useState(""); // a form and what would end it, when the player answered "Nechat"
   const [booksOpen, setBooksOpen] = useState(false); // may be open over another window
   const rules = useRules(classOpen || featOpen || companionOpen || booksOpen || levelUpOpen || formsOpen);
@@ -120,6 +123,7 @@ export default function Sheet() {
   const [target, setTarget] = useState(null); // where a dragged box would go
   const wide = useSyncExternalStore(onWideChange, isWide);
 
+  const newestRef = useRef(values); // also what was stored since the last render
   const savedHere = useRef({}); // how many times, see mergeLoaded
   // a failed load shows an error, never an empty (and saveable) sheet
   const load = useCallback(() => {
@@ -139,6 +143,7 @@ export default function Sheet() {
 
   const storedHere = (id, raw) => {
     countSaved(savedHere, id);
+    newestRef.current = { ...newestRef.current, [id]: raw };
     setValues((prev) => ({ ...prev, [id]: raw }));
   };
   const onViewsStored = useCallback((raw) => storedHere("_layout", raw), []);
@@ -161,12 +166,16 @@ export default function Sheet() {
     failed: "Použití se nepodařilo uložit. Zkusím to znovu s dalším klepnutím.",
   });
   const usedSettled = used.settled;
-  const settled = useCallback(() => Promise.allSettled([...running.current, usedSettled()]), [usedSettled]);
-  const state = useSheetState({ char, values, settled, onStored: onStateStored, onUnsure: load });
+  const companions = useCompanions(char, values?._companions, onCompanionsStored);
+  const companionsSettled = companions.settled;
+  const settled = useCallback(
+    () => Promise.allSettled([...running.current, usedSettled(), companionsSettled()]),
+    [usedSettled, companionsSettled],
+  );
+  const state = useSheetState({ char, values, newestRef, settled, onStored: onStateStored, onUnsure: load });
   const spells = useMemo(() => spellsOnSheet(values || {}, SPELL_MATCHERS), [values]);
   const notes = useNotes(char, values?._choices, onNotesStored);
   const feats = useFeats(char, values?._feats, onFeatsStored);
-  const companions = useCompanions(char, values?._companions, onCompanionsStored);
   const counters = useChanges({
     char,
     field: "_counters",
@@ -396,6 +405,7 @@ export default function Sheet() {
     forms,
     onForms,
     onHp: onState && (() => setHpOpen(true)),
+    onRest: onState && setRest,
     values: withClassSplit(values),
     rawValues: values,
     editable,
@@ -426,7 +436,7 @@ export default function Sheet() {
     onShow: (r) => counters.save(correct(r.id, correctionOf(r))),
   };
 
-  const stateWindow = hpOpen || stateOpen || formsOpen; // its own messages show in it, the sheet is behind it
+  const stateWindow = hpOpen || stateOpen || formsOpen || rest; // its own messages show in it, the sheet is behind it
   const alerts = [views, notes, feats, companions, used, counters, ...(cheatTab ? [] : [cheat]), ...(stateWindow ? [] : [state])].filter((a) => a.error);
   const stateError = state.error && (
     <p role="alert" className={PanelStyles.error}>
@@ -567,6 +577,12 @@ export default function Sheet() {
           ...(draft
             ? []
             : [
+                ...(onState
+                  ? [
+                      { label: RESTED.short, icon: "☕", onClick: () => setRest("short") },
+                      { label: RESTED.long, icon: "🌙", onClick: () => setRest("long") },
+                    ]
+                  : []),
                 { label: "Tahák", icon: "⚔️", onClick: () => openCheat(Object.hasOwn(TABS, remembered("tab") ?? "") ? remembered("tab") : "turn") },
                 ...(druid ? [{ label: "Wild Shape", icon: "🐺", onClick: onForms }] : []),
                 { label: "Povolání", icon: "🛡️", onClick: () => setClassOpen(true) },
@@ -681,6 +697,24 @@ export default function Sheet() {
           error={stateError}
           reminder={reminder}
           onClose={() => setHpOpen(false)}
+        />
+      )}
+      {rest && onState && (
+        <RestPanel
+          kind={rest}
+          values={{ ...values, _used: used.text, _companions: companions.text }} // also what is still being saved
+          automatic={automatic}
+          companions={companions.companions}
+          druid={druid}
+          error={stateError}
+          reminder={reminder}
+          onState={onState}
+          onRested={() => setTurnUsed({ action: false, bonus: false, reaction: false })}
+          onForms={() => {
+            setRest(null);
+            onForms();
+          }}
+          onClose={() => setRest(null)}
         />
       )}
       {stateOpen && <StatePanel {...stateProps} error={stateError} reminder={reminder} onClose={() => setStateOpen(false)} />}

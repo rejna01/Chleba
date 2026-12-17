@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Frame from "../ui/Frame.jsx";
 import RulesState from "../rules/RulesState.jsx";
 import { RESTS } from "../rules/resources.js";
+import { RESTED } from "../rules/rest.js";
 import { useDraft } from "../ui/useDraft.js";
 
 const MOST_BOXES = 10; // more than this is a number
@@ -123,6 +124,12 @@ export function ResourcesSection(p) {
             <button type="button" className="sheet-add" onClick={() => p.onCounter({})}>
               + Počítadlo
             </button>
+            {p.onRest &&
+              ["short", "long"].map((kind) => (
+                <button key={kind} type="button" className="sheet-add" onClick={() => p.onRest(kind)}>
+                  {RESTED[kind]}
+                </button>
+              ))}
             {list.length > 0 && (
               <button type="button" className="sheet-add" aria-pressed={changing} onClick={() => setChanging(!changing)}>
                 {changing ? "Hotovo" : "Upravit"}

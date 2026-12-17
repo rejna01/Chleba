@@ -7,17 +7,17 @@ const FAILED = "Změnu se nepodařilo uložit, nic se nezměnilo.";
 const UNSURE = "Server neodpověděl, změna se možná uložila. Než ji zopakuješ, zkontroluj hodnoty.";
 
 // Conditions, exhaustion, concentration and HP of one character. `settled()` resolves when the
-// fields typed by the player are stored, so "39" and then damage count in this order.
-export function useSheetState({ char, values, settled, onStored, onUnsure }) {
+// fields typed by the player are stored, so "39" and then damage count in this order. `newestRef` is a
+// ref of the values, ahead of what is drawn.
+export function useSheetState({ char, values, newestRef, settled, onStored, onUnsure }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(0);
   const [reminders, setReminders] = useState([]);
-  const newest = useRef(values);
   const during = useRef({}); // what the DM changed while a request was on its way
   const queue = useRef(Promise.resolve());
   useEffect(() => {
-    newest.current = values;
-  }, [values]);
+    newestRef.current = values;
+  }, [values, newestRef]);
 
   const remind = useCallback((before, after, damage) => {
     const reminder = reminderAfter(before, after, damage);
@@ -35,7 +35,7 @@ export function useSheetState({ char, values, settled, onStored, onUnsure }) {
           during.current = {};
           return fetch(...request);
         };
-        const r = await changeMany({ char, values: newest.current, change: how, fetchFn });
+        const r = await changeMany({ char, values: newestRef.current, change: how, fetchFn });
         setSaving((n) => n - 1);
         setError(r.ok ? "" : r.unsure ? UNSURE : FAILED);
         if (!r.ok) {
@@ -45,7 +45,7 @@ export function useSheetState({ char, values, settled, onStored, onUnsure }) {
         // the DM's change that isn't the one this was computed on came after it
         const later = Object.entries(during.current).filter(([id, value]) => id in r.stored && value !== String(r.from[id] ?? ""));
         const stored = { ...r.stored, ...Object.fromEntries(later) };
-        newest.current = { ...newest.current, ...stored };
+        newestRef.current = { ...newestRef.current, ...stored };
         if (Object.keys(stored).length) onStored(stored);
         remind(r.from, { ...r.from, ...r.stored }, Object.keys(r.stored).length ? damage : 0);
         return r;
@@ -54,19 +54,19 @@ export function useSheetState({ char, values, settled, onStored, onUnsure }) {
       queue.current = done.catch(console.error);
       return done;
     },
-    [char, settled, onStored, onUnsure, remind],
+    [char, newestRef, settled, onStored, onUnsure, remind],
   );
 
   // the DM's live changes; not what a load brings, so nothing is said twice
   const fromDm = useCallback(
     (changed) => {
       Object.assign(during.current, changed);
-      const before = newest.current;
+      const before = newestRef.current;
       if (!before) return;
-      newest.current = { ...before, ...changed };
-      remind(before, newest.current, lossBetween(before, newest.current));
+      newestRef.current = { ...before, ...changed };
+      remind(before, newestRef.current, lossBetween(before, newestRef.current));
     },
-    [remind],
+    [newestRef, remind],
   );
 
   const answer = useCallback((id) => setReminders((list) => list.filter((r) => r.id !== id)), []);
