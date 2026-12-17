@@ -95,6 +95,9 @@ sheet says so in the window. No druid in the journal is 2014 now.
 | `_wildShape` | `{ known: [{ name, source }], form: null or { kind: "beast" or "star", name, source?, ac?, speed?, hp? } }` |
 
 `ac` and `speed` are stored when the form is taken, so the server needs no rules data to tell the DM.
+A 2014 beast also has `max` (its own HP) and, once hurt, `hp`.
+`PUT /fields/many` takes `first: true`: the same text stored by somebody else is then a conflict, not
+the same request again, so two changes that end at the same number both count.
 `hp` only in 2014 and only when not full. `_wildShape` is compared when saving, like `_companions`.
 
 ## Rules data
