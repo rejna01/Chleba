@@ -252,3 +252,19 @@ test("a blank HP stays blank when the player changed the maximum meanwhile", () 
   const sent = { ...S0, hp: dmScreenHp(S0), cd: [...S0.cd, { n: "Prone" }] };
   assert.deepEqual(Object.keys(fromDoc(sent, doc.sum, { ...F, _hpMaxMod: "5" }, fixedId).changes), ["_conditions"]);
 });
+
+test("a form never gets among the player's conditions", () => {
+  const form = JSON.stringify({ known: [], form: { kind: "beast", name: "Wolf", ac: "13" } });
+  const { F, doc, S0 } = setup({ _conditions: '[{"n":"Dazed","w":"own"}]', _wildShape: form });
+  const chip = S0.cd.at(-1);
+  assert.equal(chip.w, "form");
+  const prone = fromDoc({ ...S0, cd: [...S0.cd, { n: "Prone" }] }, doc.sum, F, fixedId);
+  assert.deepEqual(prone.changes, { _conditions: '[{"n":"Dazed","w":"own"},{"n":"Prone"}]' });
+  assert.deepEqual(prone.notices.map(pick), [{ kind: "cond", text: "DM: you are Prone", sticky: true }]);
+  const nothing = { changes: {}, notices: [] };
+  assert.deepEqual(fromDoc({ ...S0, cd: S0.cd.slice(0, -1) }, doc.sum, F, fixedId), nothing);
+  // the player left the form meanwhile, or took another one
+  const left = { ...F, _wildShape: "" };
+  assert.deepEqual(fromDoc(S0, doc.sum, left, fixedId), nothing);
+  assert.deepEqual(fromDoc({ ...S0, cd: [...S0.cd, { n: "Prone" }] }, doc.sum, left, fixedId).changes, prone.changes);
+});

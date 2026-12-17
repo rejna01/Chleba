@@ -6,11 +6,11 @@ import {
   LongtextSection,
   InspirationSection,
   PortraitSection,
-  AttunementSection,
   CoinsSection,
   AlliesSection,
 } from "./basic.jsx";
 import { HitPointsSection, HitDiceSection, DeathSavesSection, WeaponsSection, TrainingSection } from "./combat.jsx";
+import { AttunementSection } from "./attunement.jsx";
 import { AbilitySection, AbilityCompactSection } from "./ability.jsx";
 import { CheckListSection, SpellLevelSection } from "./lists.jsx";
 import { FeaturesSection } from "./features.jsx";

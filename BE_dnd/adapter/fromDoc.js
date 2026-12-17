@@ -4,7 +4,7 @@
 // Screen resends don't overwrite newer player edits.
 
 const crypto = require("crypto");
-const { buildS, pickDm } = require("./toDoc");
+const { FORM, buildS, pickDm } = require("./toDoc");
 const { diffInventory } = require("./inventory");
 
 const MAX_MESSAGES = 200;
@@ -162,11 +162,13 @@ function fromDoc(newS, sentSum, fields, newIid = randomId) {
   }
 
   if (touched("cd")) {
-    const to = mergeConditions(cur.cd, snap.cd, newS.cd);
-    if (!same(to, cur.cd)) {
+    const own = (list) => (Array.isArray(list) ? list.filter((c) => c?.w !== FORM) : list);
+    const now = own(cur.cd);
+    const to = mergeConditions(now, own(snap.cd), own(newS.cd));
+    if (!same(to, now)) {
       changes._conditions = JSON.stringify(to);
       const names = (list) => list.map((c) => c && c.n).filter((n) => n && n !== "Exhaustion");
-      const before = names(cur.cd);
+      const before = names(now);
       const after = names(to);
       for (const n of after.filter((n) => !before.includes(n)))
         notices.push(notice("cond", `DM: you are ${n}`, true));

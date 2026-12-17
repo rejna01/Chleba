@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 // Fields holding many things in one text: saved only over the text the change was based on.
-const COMPARED = new Set(["_layout", "_choices", "_feats", "_used", "_counters", "_levelUps", "_companions", "_cheatSheet", "_conditions", "_exh", "_conc"]);
+const COMPARED = new Set(["_layout", "_choices", "_feats", "_used", "_counters", "_levelUps", "_companions", "_wildShape", "_cheatSheet", "_conditions", "_exh", "_conc"]);
 const path = require("path");
 const db = require("../db/db");
 const { hub } = require("../live/hub");

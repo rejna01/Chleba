@@ -83,19 +83,6 @@ export function PortraitSection(p) {
   );
 }
 
-export function AttunementSection(p) {
-  return (
-    <Frame title={p.section.title}>
-      {p.section.fields.map((id) => (
-        <div key={id} className="sheet-row">
-          <span className="sheet-check" data-state={(p.values[id] || "").trim() ? 1 : 0} aria-hidden="true" />
-          <Text p={p} id={id} tooltips />
-        </div>
-      ))}
-    </Frame>
-  );
-}
-
 export function CoinsSection(p) {
   return (
     <Frame title={p.section.title}>

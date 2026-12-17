@@ -231,10 +231,21 @@ test("the list for the search", () => {
   const pet = { ...BASE, name: "Pet", summonedByClass: "Ranger|PHB", familiar: undefined };
   const { list, bySource } = prepareCreatures([pet, spirit, BASE], []);
   assert.deepEqual(list, [
-    { name: "Mud Cat", source: "AAA", type: "beast", cr: "1/4", familiar: true },
-    { name: "Mud Spirit", source: "AAA", type: "beast", spell: "Summon Mud" },
-    { name: "Pet", source: "AAA", type: "beast", cr: "1/4", by: "Ranger" },
+    { name: "Mud Cat", source: "AAA", type: "beast", cr: "1/4", speeds: { walk: 30 }, familiar: true },
+    { name: "Mud Spirit", source: "AAA", type: "beast", speeds: { walk: 30 }, spell: "Summon Mud" },
+    { name: "Pet", source: "AAA", type: "beast", cr: "1/4", speeds: { walk: 30 }, by: "Ranger" },
   ]);
   assert.equal(bySource.get("AAA")["Mud Spirit"].spellLevel, 3);
   assert.equal(bySource.get("AAA").Pet.by, "Ranger");
+});
+
+test("the list says how a creature moves and which ones are swarms", () => {
+  const bird = { ...BASE, name: "Bird", speed: { walk: 10, fly: { number: 60, condition: "(hover)" }, swim: true } };
+  const swarm = { ...BASE, name: "Swarm of Birds", type: { type: "beast", swarmSize: "T" } };
+  const { list } = prepareCreatures([bird, swarm, { ...BASE, name: "Rock", speed: undefined }], []);
+  assert.deepEqual(list.map((c) => [c.name, c.speeds, c.swarm]), [
+    ["Bird", { walk: 10, fly: 60, swim: 10 }, undefined],
+    ["Rock", undefined, undefined],
+    ["Swarm of Birds", { walk: 30 }, true],
+  ]);
 });

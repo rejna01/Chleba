@@ -397,6 +397,7 @@ export default function Sheet() {
     onCompanion: companions,
     onAddCompanion: draft ? undefined : () => setCompanionOpen(true),
     onEditCompanion: draft ? undefined : setCompanion,
+    turn: automatic.turn,
     slots: automatic.slots,
     offers: !draft,
     onFill,

@@ -1751,6 +1751,21 @@
       "label": "Attunement 3"
     },
     {
+      "id": "attunement4",
+      "type": "text",
+      "label": "Attunement 4"
+    },
+    {
+      "id": "attunement5",
+      "type": "text",
+      "label": "Attunement 5"
+    },
+    {
+      "id": "attunement6",
+      "type": "text",
+      "label": "Attunement 6"
+    },
+    {
       "id": "spellcastingModifier",
       "type": "number",
       "label": "Spellcasting Modifier"

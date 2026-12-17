@@ -150,6 +150,7 @@ for (const line of creatures) {
   if (/undefined|NaN|\[object|<\$/.test(JSON.stringify(c))) problem(`broken text: ${where}`, where);
   if (/\{@/.test(JSON.stringify(head))) problem(`a tag outside texts: ${where}`, where);
   if (!(ac.special || /^\d/.test(ac.text)) || !(hp.special || hp.average > 0) || !Object.keys(c.speed).length) problem(`no AC, HP or speed: ${where}`, where);
+  if (line.type === "beast" && !line.speeds) problem(`a beast without speeds in the list: ${where}`, where);
   if (![0, 6].includes(Object.keys(c.scores).length)) problem(`some scores missing: ${where}`, where);
   sections.forEach((s) => {
     checkRaw(s.entries, where);

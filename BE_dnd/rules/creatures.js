@@ -169,7 +169,8 @@ function statblock(c) {
 
 const listLine = (c) => {
   const cr = challenge(c.cr);
-  return { name: c.name, source: c.source, type: baseType(c.type), ...(cr && { cr }), ...summoned(c), ...(c.familiar && { familiar: true }) };
+  const { speed } = speeds(c.speed);
+  return { name: c.name, source: c.source, type: baseType(c.type), ...(cr && { cr }), ...(Object.keys(speed).length && { speeds: speed }), ...(c.type?.swarmSize && { swarm: true }), ...summoned(c), ...(c.familiar && { familiar: true }) };
 };
 
 // -> { list: one line each, bySource: Map(book, { name: statblock }), failed }

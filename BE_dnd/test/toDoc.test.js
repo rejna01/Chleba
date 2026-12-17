@@ -108,3 +108,25 @@ test("the DM sees the maximum HP with the player's modifier", () => {
   };
   assert.deepEqual([hpm("74", "5"), hpm("38(40)", "5"), hpm("74", "-10"), hpm("74", "x"), hpm("", "5"), hpm("5", "-9")], [79, 43, 64, 74, 0, 0]);
 });
+
+const wolf = { kind: "beast", name: "Wolf", source: "XPHB", ac: "13", speed: "40 ft." };
+const inForm = (form) => JSON.stringify({ known: [], form });
+
+test("the DM sees the AC, the speed and the name of a form", () => {
+  const fields = { characterName: "X", armorClass: "11", Speed: "30", _conditions: '[{"n":"Prone"}]', _wildShape: inForm(wolf) };
+  const { s, sum } = toDoc(fields);
+  const S = JSON.parse(s);
+  assert.deepEqual([sum.ac, sum.spd, S.spd], ["13", "40 ft.", "40 ft."]);
+  assert.deepEqual(S.cd, [{ n: "Prone" }, { n: "Wild Shape: Wolf", w: "form" }]);
+  assert.deepEqual(sum._dm.cd, S.cd);
+  const star = toDoc({ ...fields, _wildShape: inForm({ kind: "star", name: "Archer" }) });
+  assert.deepEqual([star.sum.ac, star.sum.spd], ["11", "30"]);
+  assert.deepEqual(JSON.parse(star.s).cd.at(-1), { n: "Starry Form: Archer", w: "form" });
+});
+
+test("without a readable form the document is as before", () => {
+  const fields = { characterName: "X", armorClass: "11", Speed: "30", _conditions: "[]" };
+  const before = toDoc(fields);
+  for (const raw of ["", "{oops", "null", "[]", "5", inForm(null), inForm({ kind: "beast" }), inForm({ kind: "beast", name: 5 }), inForm({ kind: "tree", name: "Oak" })])
+    assert.deepEqual(toDoc({ ...fields, _wildShape: raw }), before, raw);
+});

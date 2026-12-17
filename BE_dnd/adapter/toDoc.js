@@ -89,10 +89,21 @@ function maxHp(f) {
   return max && Math.max(0, max + (parseInt(f._hpMaxMod, 10) || 0));
 }
 
+// A druid's form as the DM Screen shows it: a chip among the conditions, marked so that it never
+// gets among the player's own (see fromDoc).
+const FORM = "form";
+const FORM_KINDS = { beast: "Wild Shape", star: "Starry Form" };
+function readForm(f) {
+  const form = json(f._wildShape, {}).form;
+  if (!form || !Object.hasOwn(FORM_KINDS, form.kind) || typeof form.name !== "string") return null;
+  return { ac: str(form.ac), speed: str(form.speed), chip: { n: `${FORM_KINDS[form.kind]}: ${form.name}`, w: FORM } };
+}
+
 function buildS(f) {
   const { cls, sub, lvl } = parseClassAndLevel(f.classAndLevel, f.level);
   const subclass = sub || sheetSubclass(f, cls);
   const conc = json(f._conc, {});
+  const form = readForm(f);
   const S = {
     nm: str(f.characterName),
     cls,
@@ -100,7 +111,7 @@ function buildS(f) {
     lvl: String(lvl),
     spc: str(f.race),
     pb: parseInt(f.proeficiencyBonus, 10) || 2,
-    spd: str(f.Speed),
+    spd: form?.speed || str(f.Speed),
     hpm: maxHp(f),
     hp: str(f.currentHitPoints),
     thp: str(f.temporaryHitPoints),
@@ -119,6 +130,7 @@ function buildS(f) {
     S["sv" + i] = checked(f[field + "Checkbox"]);
   });
   if (!Array.isArray(S.cd)) S.cd = [];
+  if (form) S.cd = [...S.cd, form.chip];
   if (!Array.isArray(S.dmm)) S.dmm = [];
   return S;
 }
@@ -143,7 +155,7 @@ function toDoc(f) {
     spc: S.spc,
     lvl: parseInt(S.lvl, 10),
     pb: S.pb,
-    ac: str(f.armorClass),
+    ac: readForm(f)?.ac || str(f.armorClass),
     init: str(f.initiative),
     spd: S.spd,
     hp: S.hp,
@@ -160,4 +172,4 @@ function toDoc(f) {
   return { s: JSON.stringify(S), sum };
 }
 
-module.exports = { DM_KEYS, parseClassAndLevel, buildS, toDoc, pickDm };
+module.exports = { DM_KEYS, FORM, parseClassAndLevel, buildS, toDoc, pickDm };

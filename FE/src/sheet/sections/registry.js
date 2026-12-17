@@ -97,7 +97,7 @@ export const SECTIONS = {
   backstory: longtext("Backstory & Personality", ["backstory", "aligment"], { aligment: "Alignment" }),
   languages: longtext("Languages", ["languages"]),
   equipment: longtext("Equipment", ["equipment"]),
-  attunement: { type: "attunement", title: "Magic Item Attunement", fields: ["attunement1", "attunement2", "attunement3"] },
+  attunement: { type: "attunement", title: "Magic Item Attunement", fields: [1, 2, 3, 4, 5, 6].map((n) => `attunement${n}`) },
   coins: { type: "coins", title: "Coins", fields: ["cp", "sp", "ep", "gp", "pp"] },
 };
 
