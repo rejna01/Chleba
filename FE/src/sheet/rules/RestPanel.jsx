@@ -5,8 +5,9 @@ import Panel from "../ui/Panel.jsx";
 import ChangeLine from "./ChangeLine.jsx";
 import RulesState from "./RulesState.jsx";
 import { readForms } from "../forms/stored.js";
-import { RESTED, restDice, restPlan } from "./rest.js";
-import { changedLabels, readRest, restChange, restDone, restLabel, undoRest } from "./rests.js";
+import { diceMeaning } from "./hitDice.js";
+import { RESTED, chosenLines, restDice, restPlan } from "./rest.js";
+import { changedLabels, readRest, rememberDice, restChange, restDone, restLabel, undoRest } from "./rests.js";
 
 const MOST_DICE = 20;
 const AGAIN = "Zkontroluj to a potvrď znovu.";
@@ -202,11 +203,7 @@ function Rest({ kind, values, automatic, companions, at, onState, onRested, onTo
   const plan = restPlan({
     ...p, spent, half, resources: resources.list, companions, clearMod: ownOf("_hpMaxMod", String(values._hpMaxMod ?? "").trim()).ticked,
   });
-  const lines = plan.lines.map((l) => {
-    const mine = ownOf(l.key, l.before);
-    const after = mine.after ?? l.after;
-    return { ...l, after, ticked: mine.ticked ?? (mine.after !== undefined ? after.trim() !== l.before : l.ticked) };
-  });
+  const lines = chosenLines(plan, own);
   const change = (line, part) => {
     setOwn((o) => ({ ...o, [line.key]: { ...ownOf(line.key, line.before), ...part, before: line.before } }));
     onTouched();
@@ -218,23 +215,30 @@ function Rest({ kind, values, automatic, companions, at, onState, onRested, onTo
     setProblem("");
     onTouched();
   };
+  const explain = (next) => {
+    choose(setMeaning)(next);
+    onState(rememberDice(next));
+  };
   const chooseDice = choose((part) => setChosen((c) => ({ ...c, ...part })));
 
   const toStore = lines.filter((l) => l.ticked && (!l.field || l.after.trim() !== l.before)).map((l) => (l.field ? { ...l, after: l.after.trim() } : l));
   const wrong = rows.find((r) => r.wrong);
+  const emptied = lines.find((l) => l.ticked && l.editable && !l.after.trim()); // empty HP would mean full
+  const unknown = rules.state === "ready" && picks.some((_, i) => !details[i] || typeof details[i] !== "object");
   const missing =
     (plan.ask !== null && "Nejdřív řekni, co znamenají Hit Dice.") ||
     (wrong && `Napiš součet hodů od ${wrong.count} do ${wrong.count * (wrong.die || 12)}.`) ||
+    (emptied && `Napiš ${emptied.label}, nebo řádek odškrtni.`) ||
     (rules.state === "loading" && "Načítám schopnosti povolání…");
 
-  // the first text in an empty field is the sheet's, so it's known what it means
-  const written = !dice.read && toStore.some((l) => l.key === "hitDice") ? "left" : null;
+  const diceLine = toStore.find((l) => l.key === "hitDice");
+  const nextMeaning = diceLine ? diceMeaning(diceLine.before, diceLine.after, meaning) : meaning;
   const save = async () => {
     if (busy.current) return; // a second click before the answer
     busy.current = true;
     setSaving(true);
     setProblem("");
-    const r = await onState(restChange(values, toStore, { at, kind, dice: meaning ?? written }));
+    const r = await onState(restChange(values, toStore, { at, kind, dice: nextMeaning }));
     busy.current = false;
     setSaving(false);
     if (!r.ok) return; // said by `error`
@@ -249,7 +253,7 @@ function Rest({ kind, values, automatic, companions, at, onState, onRested, onTo
   return (
     <div inert={saving}>
       {plan.zero && <p className={Styles.warning}>S 0 HP se odpočívat nedá.</p>}
-      {meaningLine && <Meaning text={String(values.hitDice).trim()} meaning={meaning} onChange={choose(setMeaning)} />}
+      {meaningLine && <Meaning text={String(values.hitDice).trim()} meaning={meaning} onChange={explain} />}
       {kind === "short" && plan.ask === null && (
         <fieldset className={Styles.part}>
           <legend>Hit Dice</legend>
@@ -278,9 +282,9 @@ function Rest({ kind, values, automatic, companions, at, onState, onRested, onTo
       {!picked && (
         <p className={Panels.note}>Bez vybraného povolání neznám jeho schopnosti{kind === "short" && " ani Pact sloty"}, uprav si je ručně.</p>
       )}
-      {picked && rules.state !== "ready" && (
+      {picked && (rules.state !== "ready" || unknown) && (
         <>
-          <RulesState rules={rules} />
+          {!unknown && <RulesState rules={rules} />}
           {rules.state !== "loading" && (
             <p className={Panels.note}>Schopnosti povolání{kind === "short" && " a Pact sloty"} teď neznám, uprav si je ručně.</p>
           )}

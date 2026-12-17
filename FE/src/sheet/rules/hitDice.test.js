@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { diceHp, diceOf, readDice, writeDice } from "./hitDice.js";
+import { diceHp, diceMeaning, diceOf, readDice, writeDice } from "./hitDice.js";
 
 test("Hit Dice are read as the players write them", () => {
   assert.deepEqual(readDice("     5/7", 7, "left"), { total: 7, left: 5, form: "pair" });
@@ -44,4 +44,16 @@ test("which dice the character has", () => {
   assert.deepEqual(diceOf([], [], 7, { totalHitDice: "1d8", hitDice: "5/7" }), [{ die: 8, count: 7 }]);
   assert.deepEqual(diceOf([], [], 7, { totalHitDice: "1d10+2d8" }), []);
   assert.deepEqual(diceOf([], [], null, { totalHitDice: "1d8" }), []);
+});
+
+test("what a rest writes can be read again", () => {
+  for (const before of ["5d8", "5/5", "5", ""])
+    for (const meaning of ["left", "used"])
+      for (let left = 0; left <= 5; left++) {
+        const after = writeDice(before, 5, meaning, left);
+        assert.equal(readDice(after, 5, diceMeaning(before, after, meaning)).left, left, `${before} ${meaning} ${after}`);
+      }
+  assert.equal(diceMeaning("", "4/5", null), "left");
+  assert.equal(diceMeaning("1d8", "5d8", null), "left");
+  assert.equal(diceMeaning("1d10+2d8", "1d10+1d8", null), null);
 });

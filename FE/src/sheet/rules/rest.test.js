@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { restDice, restPlan } from "./rest.js";
+import { chosenLines, restDice, restPlan } from "./rest.js";
 
 // invented classes
 const table = (row) => Array.from({ length: 20 }, () => row);
@@ -71,7 +71,8 @@ test("Hit Dice come back, all or half", () => {
   assert.equal(dice("9/9", 9), undefined);
   assert.equal(dice("", 9), undefined);
   assert.deepEqual(dice("1d10+2d8", 3), ["1d10+2d8", "1d10+2d8", false]);
-  assert.deepEqual(dice("1d8", 9), ["1d8", "9d8", false]);
+  assert.deepEqual(dice("1d8", 9, { dice: null }), ["1d8", "9d8", false]); // only the kind of the die
+  assert.deepEqual(dice("1d8", 9), ["1d8", "9d8", true]); // written by a rest: one is left
   const unclear = plan("short", { hitDice: "1d10+2d8", classAndLevel: "Bard 3" }, { spent: [{ die: 8, count: 1, roll: 4 }] });
   assert.deepEqual(brief(of(unclear, "hitDice")), ["1d10+2d8", "1d10+2d8", false]);
   const asked = plan("long", { hitDice: " 0/9", classAndLevel: "Bard 9" });
@@ -154,4 +155,27 @@ test("what isn't known is said", () => {
   const p = plan("short", { currentHitPoints: "40", currentHitPointsMaximum: "38(40)", classAndLevel: "Bard 7" }, { spent: [{ die: 8, count: 1, roll: 5 }] });
   assert.deepEqual(brief(of(p, "currentHitPoints")), ["40", "45", true]);
   assert.match(of(p, "currentHitPoints").note, /maximum/i);
+});
+
+test("death saves end only when HP really rise", () => {
+  const values = { currentHitPoints: "0", currentHitPointsMaximum: "20", classAndLevel: "Bard 5", deathSavesCheckboxFailure1: "1.0" };
+  for (const p of [plan("short", values, { spent: [{ die: 8, count: 2, roll: 9 }] }), plan("long", values)]) {
+    const saves = (part) => Boolean(chosenLines(p, { currentHitPoints: { before: "0", ...part } }).find((l) => l.key === "deathSaves"));
+    assert.deepEqual([saves({}), saves({ ticked: false }), saves({ after: "0" }), saves({ after: "5" })], [true, false, false, true]);
+  }
+  const stands = plan("long", { ...values, currentHitPoints: "20" });
+  assert.ok(chosenLines(stands, {}).some((l) => l.key === "deathSaves"));
+});
+
+test("a correction counts only for the value it was made on", () => {
+  const p = plan("long", { currentHitPoints: "39", currentHitPointsMaximum: "48" });
+  const line = (own) => brief(chosenLines(p, { currentHitPoints: own })[0]);
+  assert.deepEqual(line({ before: "39", after: "45" }), ["39", "45", true]);
+  assert.deepEqual(line({ before: "40", after: "45", ticked: false }), ["39", "48", true]);
+});
+
+test("spent dice that can't be counted are mentioned", () => {
+  const p = plan("short", { currentHitPoints: "5", currentHitPointsMaximum: "40" }, { spent: [{ die: null, count: 2, roll: 9 }] });
+  assert.deepEqual(brief(of(p, "hitDice")), ["", "", false]);
+  assert.match(of(p, "hitDice").note, /level/);
 });

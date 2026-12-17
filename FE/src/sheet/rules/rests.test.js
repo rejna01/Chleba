@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { changedLabels, readRest, restChange, restDone, undoRest } from "./rests.js";
+import { changedLabels, readRest, rememberDice, restChange, restDone, undoRest } from "./rests.js";
 
 const line = (more) => ({ ticked: true, ...more });
 const VALUES = {
@@ -64,4 +64,24 @@ test("a rest that can't be read is none", () => {
   for (const raw of [undefined, "", "5", "[]", '{"last":{}}', '{"last":{"at":"x","kind":"long","changes":{"a":[1,2]}}}'])
     assert.deepEqual(readRest({ _rest: raw }), { dice: null, last: null });
   assert.equal(undoRest({}), null);
+});
+
+test("HP, death saves and the modifier return together or not at all", () => {
+  const before = { currentHitPoints: "0", deathSavesCheckboxFailure1: "1.0", deathSavesCheckboxFailure2: "1.0", _hpMaxMod: "-10", hitDice: "5/5" };
+  const lines = [
+    line({ field: "currentHitPoints", after: "10" }), line({ field: "_hpMaxMod", after: "" }), line({ field: "hitDice", after: "3/5" }),
+    line({ fields: { deathSavesCheckboxFailure1: "0.0", deathSavesCheckboxFailure2: "0.0" } }),
+  ];
+  const after = { ...before, ...restChange(before, lines, REST)(before) };
+  const back = (changed) => undoRest({ ...after, ...changed }).back.map((b) => b.field);
+  assert.equal(back({}).length, 5);
+  assert.deepEqual(back({ currentHitPoints: "7" }), ["hitDice"]);
+  assert.deepEqual(back({ deathSavesCheckboxFailure1: "1.0" }), ["hitDice"]);
+});
+
+test("what Hit Dice mean is remembered without a rest", () => {
+  assert.deepEqual(rememberDice("left")({}), { _rest: '{"dice":"left"}' });
+  const now = rememberDice("used")(rested);
+  assert.deepEqual([readRest(now).dice, readRest(now).last.at], ["used", REST.at]);
+  assert.deepEqual(rememberDice("left")(rested), {});
 });

@@ -66,7 +66,8 @@ function diceLines({ kind, values, half, spent }, { read, total }, meaning) {
     const after = kind === "long" && onlyDie && total ? `${total}${onlyDie[1]}` : line.before;
     return [{ ...line, after, ticked: false, note: "Tohle neumím spočítat, napiš to." }];
   }
-  if (read ? read.left === null : kind === "long" || !total) return [];
+  if (!read && kind === "short" && !total) return [{ ...line, after: "", ticked: false, note: "Neznám tvůj level, zapiš si je ručně." }];
+  if (read ? read.left === null : kind === "long") return [];
   const now = read ? read.left : total;
   const left = kind === "short" ? Math.max(0, now - used) : half ? Math.min(total, now + Math.max(1, Math.floor(total / 2))) : total;
   if (left === now) return [];
@@ -158,4 +159,17 @@ export function restPlan({ spent = [], half = false, resources = [], companions 
     stay: readConditions(values).map((c) => c.n),
     zero,
   };
+}
+
+// The lines with what the player changed on them: `own` is { key: { before, ticked, after } } and
+// counts only for the value it was made on (the DM may change HP meanwhile). Death saves of a
+// character at 0 HP end only when HP rise.
+export function chosenLines({ lines, zero }, own) {
+  const chosen = lines.map((l) => {
+    const mine = own[l.key]?.before === l.before ? own[l.key] : {};
+    const after = mine.after ?? l.after;
+    return { ...l, after, ticked: mine.ticked ?? (mine.after !== undefined ? after.trim() !== l.before : l.ticked) };
+  });
+  const rises = chosen.some((l) => l.key === HP && l.ticked && !/^0*$/.test(l.after.trim()));
+  return zero && !rises ? chosen.filter((l) => l.key !== "deathSaves") : chosen;
 }

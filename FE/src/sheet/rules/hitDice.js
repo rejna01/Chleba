@@ -18,8 +18,8 @@ export function readDice(text, total, meaning) {
   const unclear = { total: all, unclear: true };
   if (!all || (!pair && !dice && !NUMBER.test(t))) return unclear;
   const n = Number((pair || dice)?.[1] ?? t);
-  // "1d8" is mostly only the kind of the die
-  if (n > all || (dice && n === 1 && all > 1)) return unclear;
+  // "1d8" is mostly only the kind of the die, unless a rest wrote it (see diceMeaning)
+  if (n > all || (dice && n === 1 && all > 1 && meaning !== "left")) return unclear;
   if (dice) return { total: all, left: n, form: "dice" };
   return { total: all, left: meaning === "left" ? n : meaning === "used" ? all - n : null, form: pair ? "pair" : "number" };
 }
@@ -31,6 +31,10 @@ export function writeDice(text, total, meaning, left) {
   const n = String(meaning === "used" ? total - left : left);
   return NUMBER.test(t) ? n : `${n}/${total}`;
 }
+
+// What the text means after the sheet stored it: a count of dice is always what is left, and so is
+// the first text in an empty field.
+export const diceMeaning = (before, after, meaning) => (DICE.test(str(after)) ? "left" : meaning ?? (str(before) ? null : "left"));
 
 // HP from dice of one kind. `roll`: the sum of the player's, null = the average; `least` per die.
 export function diceHp({ count, die, roll, con, least }) {

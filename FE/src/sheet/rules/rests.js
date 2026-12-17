@@ -3,9 +3,11 @@
 
 import { restCompanion } from "./companionList.js";
 import { setUsed } from "./counters.js";
+import { DEATH_SAVES } from "../state/hp.js";
 
 const FIELD = "_rest";
-const TOGETHER = [["_conditions", "_exh"]]; // one thing in two fields
+// what belongs together returns together, or not at all
+const TOGETHER = [["_conditions", "_exh"], ["currentHitPoints", "_hpMaxMod", ...DEATH_SAVES]];
 
 export const REST_LABELS = {
   currentHitPoints: "HP",
@@ -38,6 +40,12 @@ export function readRest(values) {
 }
 
 const written = ({ dice, last }) => (dice || last ? JSON.stringify({ ...(dice && { dice }), ...(last && { last }) }) : "");
+
+// the answer to what Hit Dice mean, asked once
+export const rememberDice = (dice) => (values) => {
+  const now = readRest(values);
+  return now.dice === dice ? {} : { [FIELD]: written({ ...now, dice }) };
+};
 
 // what the ticked lines store, as { field: new text }
 function storedBy(values, lines) {
