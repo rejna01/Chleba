@@ -137,6 +137,7 @@ Tests sit beside each frontend file as `*.test.js`; backend ones in `BE_dnd/test
 | Moon 2014 level 10 | elementals for two uses; Moon 2024 none |
 | Moon of 2014 on a druid of 2024 | CR of Moon, elementals from 10; temp HP = level, no AC of 13 + Wisdom; HP stays the druid's |
 | `castsFrom` at level 17 / 18, either edition | `null` / 18, from the feature "Beast Spells" |
+| Druid of 2014 with a second class of 2024 | 2014 Wild Shape: the edition of the Druid class counts |
 | Druid 4 / Monk 3 | limits of level 4; no druid in the classes: `null` |
 | CR ½ at limit ¼; CR "0"; a line without `cr`; a swarm; CR ¼ with fly 60 at level 4 | reason; fits; "neznámé CR"; reason; "létá" |
 | take Wolf, 2024 level 9, temp empty / 4 / 12 | temp 9 / 9 / no change of temp; `_used` one more; `form` with `ac` and `speed` |
