@@ -43,7 +43,7 @@ export default function FormTab({ form, block, druid, onState, onForms }) {
       ) : (
         <RulesState rules={block} />
       )}
-      {form.kind === "beast" && <p>Tvoje INT, WIS, CHA a proficiencies jsou už započítané. Čísla v deníku zůstávají tvoje.</p>}
+      {block.statblock && <p>Tvoje INT, WIS, CHA a proficiencies jsou už započítané. Čísla v deníku zůstávají tvoje.</p>}
     </>
   );
 }

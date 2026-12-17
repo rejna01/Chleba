@@ -31,7 +31,7 @@ export function FormLine({ name, info, warning, children, buttons }) {
         </summary>
         {open && children()}
       </details>
-      {buttons}
+      {buttons && <span className={Styles.buttons}>{buttons}</span>}
     </li>
   );
 }
@@ -91,7 +91,7 @@ export default function FormsContent({ values, druid, resource, bookName, onStat
     const enough = left >= cost;
     const now = form && form.name === line.name && form.source === line.source;
     return (
-      <span className={Styles.buttons}>
+      <>
         <button type="button" className="sheet-add" disabled={working || !enough} onClick={() => take(line, kind)} aria-label={`Proměnit se: ${line.name}`}>
           {now ? "Znovu" : "Proměnit se"}
         </button>
@@ -100,7 +100,7 @@ export default function FormsContent({ values, druid, resource, bookName, onStat
             Přesto
           </button>
         )}
-      </span>
+      </>
     );
   };
 

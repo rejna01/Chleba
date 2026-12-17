@@ -125,10 +125,11 @@ const isChange = (c) =>
 /**
  * PUT /fields/many
  * Body: { id, changes: [{ nameOfField, value, expected }] }. Stores all of them or none: each only
- * over the text it was based on (`expected`).
+ * over the text it was based on (`expected`). What already has the new text is taken for the same
+ * request sent again, except with `first: true`: then somebody else stored it.
  */
 router.put("/many", (req, res) => {
-  const { id, changes } = req.body;
+  const { id, changes, first } = req.body;
   const valid = id && Array.isArray(changes) && changes.length > 0 && changes.length <= MOST_CHANGES && changes.every(isChange);
   if (!valid || new Set(changes.map((c) => c.nameOfField)).size !== changes.length) {
     return res.status(400).json({ error: "Neplatné změny" });
@@ -141,7 +142,7 @@ router.put("/many", (req, res) => {
     for (const { nameOfField, value, expected } of changes) {
       const stored = String(read.get(id, nameOfField)?.value ?? "");
       if (stored !== expected) differs[nameOfField] = stored;
-      if (stored !== expected && stored !== value) conflict = true;
+      if (stored !== expected && (first === true || stored !== value)) conflict = true;
     }
     if (conflict) return differs;
     for (const c of changes) write.run(id, c.nameOfField, c.value);

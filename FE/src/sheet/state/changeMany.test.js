@@ -10,9 +10,9 @@ function server(stored, { before = () => {}, lose = () => false } = {}) {
   const fetchFn = async (url, { body }) => {
     n += 1;
     await before(n, stored);
-    const { changes } = JSON.parse(body);
+    const { changes, first } = JSON.parse(body);
     const differs = changes.filter((c) => (stored[c.nameOfField] ?? "") !== c.expected);
-    const conflict = differs.some((c) => stored[c.nameOfField] !== c.value);
+    const conflict = differs.some((c) => first || stored[c.nameOfField] !== c.value);
     if (!conflict) changes.forEach((c) => (stored[c.nameOfField] = c.value));
     if (lose(n)) throw new Error("lost");
     if (!conflict) return { ok: true, status: 200 };
@@ -67,4 +67,10 @@ test("nothing to change sends nothing; nothing left after a conflict is fine", a
   const list = '[{"n":"Prone"},{"n":"Blinded"}]';
   const r = await changeMany({ char: "t1", values: {}, change: addCondition("Prone"), fetchFn: server({ _conditions: list }).fetchFn });
   assert.deepEqual([r.ok, r.stored], [true, { _conditions: list }]);
+});
+
+test("another change that ended at the same number counts too", async () => {
+  const s = server({ ...HP, currentHitPoints: "34" }); // the DM also took 5
+  const r = await hit(s);
+  assert.deepEqual([r.ok, s.stored.currentHitPoints], [true, "29"]);
 });

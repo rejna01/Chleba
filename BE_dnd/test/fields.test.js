@@ -252,3 +252,18 @@ test("conditions and the rest of the state are read and compared like other list
   const body = await (await fetch(app.url + "/api/fields/t1/values")).json();
   assert.deepEqual([body._conditions, body._exh, body._hpMaxMod], ["1", "1", "5"]);
 });
+
+test("many: the first sending of a change doesn't take the same text from elsewhere for its own", async () => {
+  await start();
+  const changes = [change("currentHitPoints", "60", "57")];
+  const send = (more) =>
+    fetch(app.url + "/api/fields/many", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "t1", changes, ...more }),
+    });
+  const res = await send({ first: true });
+  assert.equal(res.status, 409);
+  assert.deepEqual((await res.json()).current, { currentHitPoints: "57" });
+  assert.equal((await send()).status, 200);
+});

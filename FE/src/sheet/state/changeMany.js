@@ -22,8 +22,8 @@ export async function changeMany({ char, values, change, fetchFn = fetch }) {
       answered = res.status < 500; // a proxy answers so when the server didn't
       return res;
     };
-    const send = () => saveMany({ char, changes, fetchFn: listening });
-    let result = await send();
+    const send = (first) => saveMany({ char, changes, first, fetchFn: listening });
+    let result = await send(true);
     if (!result.ok && !answered) {
       lost = true;
       result = await send(); // what is already stored is no conflict, so it counts once
