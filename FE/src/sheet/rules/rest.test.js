@@ -146,3 +146,12 @@ test("exhaustion, concentration, forms; conditions stay", () => {
   assert.deepEqual([form("long", "beast"), form("short", "beast"), form("long", "star"), form("short", "star")], [true, false, true, true]);
   assert.equal(of(plan("long", shape("beast", "Wolf")), "form").fields._wildShape, '{"known":[],"form":null}');
 });
+
+test("what isn't known is said", () => {
+  // how many are left of "1d10+2d8" isn't; an empty field means all of them
+  const left = (text) => restDice({ values: { hitDice: text, classAndLevel: "Bard 7" }, picks: [], details: [], dice: null }).left;
+  assert.deepEqual([left("1d10+2d8"), left(""), left("5d8")], [null, 7, 5]);
+  const p = plan("short", { currentHitPoints: "40", currentHitPointsMaximum: "38(40)", classAndLevel: "Bard 7" }, { spent: [{ die: 8, count: 1, roll: 5 }] });
+  assert.deepEqual(brief(of(p, "currentHitPoints")), ["40", "45", true]);
+  assert.match(of(p, "currentHitPoints").note, /maximum/i);
+});

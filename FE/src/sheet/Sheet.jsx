@@ -563,6 +563,12 @@ export default function Sheet() {
       <Tools
         key={draft ? "layout" : cheatTab ? "cheat" : "sheet"} // closes the menu when its entries change or the cheat sheet opens
         tools={[
+          ...(onState
+            ? [
+                { label: RESTED.short, icon: "☕", onClick: () => setRest("short") },
+                { label: RESTED.long, icon: "🌙", onClick: () => setRest("long") },
+              ]
+            : []),
           {
             label: "Dopočítat",
             icon: "📟",
@@ -577,12 +583,6 @@ export default function Sheet() {
           ...(draft
             ? []
             : [
-                ...(onState
-                  ? [
-                      { label: RESTED.short, icon: "☕", onClick: () => setRest("short") },
-                      { label: RESTED.long, icon: "🌙", onClick: () => setRest("long") },
-                    ]
-                  : []),
                 { label: "Tahák", icon: "⚔️", onClick: () => openCheat(Object.hasOwn(TABS, remembered("tab") ?? "") ? remembered("tab") : "turn") },
                 ...(druid ? [{ label: "Wild Shape", icon: "🐺", onClick: onForms }] : []),
                 { label: "Povolání", icon: "🛡️", onClick: () => setClassOpen(true) },
@@ -714,7 +714,10 @@ export default function Sheet() {
             setRest(null);
             onForms();
           }}
-          onClose={() => setRest(null)}
+          onClose={() => {
+            setRest(null);
+            state.clearError(); // it was said in the window
+          }}
         />
       )}
       {stateOpen && <StatePanel {...stateProps} error={stateError} reminder={reminder} onClose={() => setStateOpen(false)} />}

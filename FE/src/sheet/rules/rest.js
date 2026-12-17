@@ -23,12 +23,11 @@ export function restDice({ values, picks, details, dice }) {
   const level = characterLevel(values);
   const read = readDice(values.hitDice, level, dice);
   const total = read?.total ?? level;
-  const left = read && !read.unclear ? read.left : total;
   const con = numberIn(values.constitution, 30);
   return {
     read,
     total,
-    left,
+    left: read ? (read.left ?? null) : total, // an empty field means all of them
     kinds: diceOf(picks, details, total, values),
     con: con === null ? null : Math.floor((con - 10) / 2),
     ask: read && !read.unclear && read.left === null ? str(values.hitDice) : null,
@@ -55,7 +54,7 @@ function hpLines({ kind, values, gain, clearMod }) {
   // a removed bonus takes the HP over the maximum with it
   const next = kind === "long" && hp > target && !(clear && mod > 0) ? hp : target;
   if (next === hp) return lines;
-  return [...lines, { ...line, after: String(next), ticked: true, note: gained }];
+  return [...lines, { ...line, after: String(next), ticked: true, note: gained && top === null ? `${gained} Maximum neumím přečíst, zkontroluj to.` : gained }];
 }
 
 function diceLines({ kind, values, half, spent }, { read, total }, meaning) {

@@ -57,7 +57,7 @@ function Dice({ rows, left, con, gain, rolled, onRolled, onCount, onRoll }) {
               −
             </button>
             <b>
-              {r.count} {r.die ? "×" : ""} {name}
+              {r.die ? `${r.count} × ${name}` : `Kostky: ${r.count}`}
             </b>
             <button type="button" aria-label={`Více ${name}`} disabled={r.count >= r.most} onClick={() => onCount(r, r.count + 1)}>
               +
@@ -164,8 +164,8 @@ function Undo({ values, onState }) {
 }
 
 // the dice to spend, with what the player chose so far
-function diceRows({ kinds, left }, { counts, rolls, rolled }) {
-  let free = left ?? MOST_DICE;
+function diceRows({ kinds, left, total }, { counts, rolls, rolled }) {
+  let free = left ?? total ?? MOST_DICE;
   return (kinds.length ? kinds : [{ die: null, count: free }]).map(({ die, count }) => {
     const n = Math.min(counts[die] || 0, count, free);
     free -= n;
@@ -227,12 +227,14 @@ function Rest({ kind, values, automatic, companions, at, onState, onRested, onTo
     (wrong && `Napiš součet hodů od ${wrong.count} do ${wrong.count * (wrong.die || 12)}.`) ||
     (rules.state === "loading" && "Načítám schopnosti povolání…");
 
+  // the first text in an empty field is the sheet's, so it's known what it means
+  const written = !dice.read && toStore.some((l) => l.key === "hitDice") ? "left" : null;
   const save = async () => {
     if (busy.current) return; // a second click before the answer
     busy.current = true;
     setSaving(true);
     setProblem("");
-    const r = await onState(restChange(values, toStore, { at, kind, dice: meaning }));
+    const r = await onState(restChange(values, toStore, { at, kind, dice: meaning ?? written }));
     busy.current = false;
     setSaving(false);
     if (!r.ok) return; // said by `error`
@@ -325,7 +327,7 @@ export default function RestPanel({ kind, values, automatic, companions, druid, 
   };
   return (
     <Panel title={RESTED[kind]} onClose={onClose} keepOpen={touched && !done}>
-      {error}
+      {!done && error}
       {reminder}
       {done ? (
         <>
