@@ -10,7 +10,7 @@ const MAX = "currentHitPointsMaximum";
 const TEMP = "temporaryHitPoints";
 const MOD = "_hpMaxMod";
 const FORMS = "_wildShape";
-const DEATH_SAVES = ["Success", "Failure"].flatMap((kind) => [1, 2, 3].map((n) => `deathSavesCheckbox${kind}${n}`));
+export const DEATH_SAVES = ["Success", "Failure"].flatMap((kind) => [1, 2, 3].map((n) => `deathSavesCheckbox${kind}${n}`));
 
 const textIn = (values, id) => String(values[id] ?? "").trim();
 const whole = (text) => (/^\d{1,5}$/.test(text) ? Number(text) : null);
