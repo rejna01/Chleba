@@ -84,12 +84,18 @@ function needed(entry, old2014) {
   return (right.length ? right : entry.items).find((item) => item.reqAttune) || null;
 }
 
+// the item a row is about: one that needs attunement before another it also names
+function rowItem(row, items, old2014) {
+  const entries = itemsIn(row, items);
+  return entries.find((entry) => needed(entry, old2014)) || entries[0];
+}
+
 // What to say beside each row, null for nothing. `classes`: names of the picked classes.
 export function remarks(rows, { items, classes, ignores, old2014 }) {
   const before = new Set();
   return rows.map((row) => {
     if (!filled(row)) return null;
-    const [entry] = itemsIn(row, items);
+    const entry = rowItem(row, items, old2014);
     const key = entry?.key ?? keyOf(row);
     if (before.has(key)) return { text: "na dvě kopie se naladit nejde", warn: true };
     before.add(key);
@@ -106,15 +112,17 @@ export function remarks(rows, { items, classes, ignores, old2014 }) {
 
 export const attunedRows = (values) => ROWS.filter((id) => filled(values[id]));
 
-// Names of items that need attunement in the player's texts and notes, without those in a row.
-export function offered(values, { items, old2014 }) {
-  const attuned = new Set(attunedRows(values).map((id) => itemsIn(values[id], items)[0]?.key));
+// Names of items that need attunement in the player's texts and notes, without those in a row. `feats`:
+// a name that is also a feat's ("Piercer") means the feat.
+export function offered(values, { items, old2014, feats = [] }) {
+  const featKeys = new Set(feats.map((feat) => keyOf(feat.name)));
+  const attuned = new Set(attunedRows(values).map((id) => rowItem(values[id], items, old2014)?.key));
   const texts = Object.entries(values).flatMap(([id, v]) => (typeof v === "string" && !id.startsWith("_") && !ROWS.includes(id) ? [v] : []));
   const found = new Map();
   for (const text of [...texts, ...Object.values(readChoices(values))])
     for (const entry of itemsIn(text, items)) {
       const item = needed(entry, old2014);
-      if (item && item.reqAttune !== "optional" && !attuned.has(entry.key)) found.set(entry.key, entry.name);
+      if (item && item.reqAttune !== "optional" && !attuned.has(entry.key) && !featKeys.has(entry.key)) found.set(entry.key, entry.name);
     }
   return [...found.values()].sort((a, b) => a.localeCompare(b));
 }

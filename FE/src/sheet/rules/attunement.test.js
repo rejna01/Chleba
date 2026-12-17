@@ -83,3 +83,13 @@ test("attuning takes the first empty row and never writes over another", () => {
   assert.deepEqual(add({ attunement1: "staff of lamps" }), {});
   assert.deepEqual(add({ attunement1: "---" }), { attunement2: "Staff of Lamps" });
 });
+
+test("a row naming two items is about the one that needs attunement", () => {
+  assert.equal(one("Torch of Night (Ring of Walls)"), null);
+  assert.deepEqual(offered({ attunement1: "Torch of Night (Ring of Walls)", equipment: "Ring of Walls" }, options()), []);
+});
+
+test("a feat isn't an item of the same name", () => {
+  const values = { featuresAndTraits: "Lamp\nRing of Walls" };
+  assert.deepEqual(offered(values, options({ feats: [{ name: "Lamp" }] })), ["Ring of Walls"]);
+});

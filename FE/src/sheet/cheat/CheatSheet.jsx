@@ -33,10 +33,11 @@ function LineText({ line, old2014, onLeave }) {
   return <Entries entries={line.entries} />;
 }
 
-function Line({ line, pinned, hidden, old2014, save, onLeave }) {
+function Line({ line, pinned, hidden, noSpells, old2014, save, onLeave }) {
   const [open, setOpen] = useState(false);
+  const off = line.spell && noSpells;
   return (
-    <li>
+    <li className={off ? Styles.offLine : undefined}>
       <button type="button" className={Styles.line} aria-expanded={open} onClick={() => setOpen(!open)}>
         {pinned && <span aria-label="Připnuté">★ </span>}
         {line.name}
@@ -47,6 +48,7 @@ function Line({ line, pinned, hidden, old2014, save, onLeave }) {
           </b>
         )}
         {line.from && <small> {line.from}</small>}
+        {off && <small> {off}</small>}
         {line.mine && line.note && !open && <small> {line.note}</small>}
       </button>
       {open && (
@@ -99,7 +101,7 @@ function Group({ kind, lines, reason, noSpells, used, onUsed, ...rest }) {
           Použito
         </button>
       </h3>
-      <Lines list={pinned} pinned {...rest} />
+      <Lines list={pinned} pinned noSpells={noSpells} {...rest} />
       <Lines list={own} {...rest} />
       <Folded title="Kouzla" off={noSpells} list={spells} {...rest} />
       <Folded title="Základní akce" list={basic} {...rest} />

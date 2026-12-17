@@ -15,11 +15,10 @@ export function useChanges({ char, field, raw, onStored, failed }) {
     newest.current = raw;
   }, [raw]);
 
-  const save = useCallback(
-    (change) => {
-      waiting.current = [...waiting.current, change];
-      setPending(waiting.current);
-      queue.current = queue.current.then(async () => {
+  // sends what waits; resolves when it is stored or failed
+  const settled = useCallback(
+    () =>
+      (queue.current = queue.current.then(async () => {
         const sent = waiting.current;
         if (!sent.length) return;
         const r = await saveCompared({ char, field, raw: newest.current, change: (stored) => applied(sent, stored) });
@@ -30,12 +29,18 @@ export function useChanges({ char, field, raw, onStored, failed }) {
           setPending(waiting.current);
         }
         setError(r.ok ? "" : failed);
-      });
-    },
+      })),
     [char, field, onStored, failed],
+  );
+  const save = useCallback(
+    (change) => {
+      waiting.current = [...waiting.current, change];
+      setPending(waiting.current);
+      settled();
+    },
+    [settled],
   );
   const clearError = useCallback(() => setError(""), []);
   const text = useMemo(() => applied(pending, raw), [pending, raw]);
-  const settled = useCallback(() => queue.current, []); // when what was clicked so far is stored
   return { text, save, settled, error, clearError };
 }

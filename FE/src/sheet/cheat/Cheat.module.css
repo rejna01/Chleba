@@ -170,7 +170,8 @@
 .group[data-off] h3 span {
   text-decoration: line-through;
 }
-.off ul {
+.off ul,
+.offLine > button {
   opacity: 0.45;
 }
 .off em {

@@ -102,13 +102,13 @@ test("of a list to pick from only what the player wrote down", () => {
 });
 
 test("a form comes first, spells are off in it and the pinned lines stay", () => {
-  const statblock = { sections: [{ title: "Traits", entries: [{ name: "Smell", entries: [] }] }, { title: "Actions", entries: ["Choose.", { name: "Bite {@recharge 5|x}", entries: ["It bites."] }] }, { title: "Reactions", entries: [{ name: "Dodge", entries: [] }] }] };
+  const statblock = { sections: [{ title: "Traits", entries: [{ name: "Smell", entries: [] }] }, { title: "Actions", entries: ["Choose.", { name: "Bite {@recharge 5}", entries: ["It bites."] }] }, { title: "Reactions", entries: [{ name: "Dodge", entries: [] }] }] };
   const form = { kind: "beast", name: "Wolf" };
   const without = lines({ spells: [spell("A", "action")] });
   const pinned = [without.action.own[0].id];
   const of = (druid, f = form, block = statblock) => lines({ spells: [spell("A", "action")], cheat: { pinned, hidden: [], own: [] }, form: turnForm({ form: f, statblock: block, druid }) });
   const t = of({ casts: false });
-  assert.deepEqual([names(t.action.pinned), t.action.own[0].name, t.action.own[0].entries], [["Burst"], "Bite 5", ["It bites."]]);
+  assert.deepEqual([names(t.action.pinned), t.action.own[0].name, t.action.own[0].entries], [["Burst"], "Bite (Recharge 5–6)", ["It bites."]]);
   assert.deepEqual([t.reaction.own[0].name, t.bonus.own[0].name, t.bonus.own[0].leave, names(t.action.spells)], ["Dodge", "Vrátit se", true, ["A"]]);
   assert.deepEqual([without.noSpells, t.noSpells, of({ circleSpells: true }).noSpells, of({ casts: true, circleSpells: true }).noSpells], [null, "v této formě nekouzlíš", "jen z Circle of the Moon", null]);
   assert.equal(of(null, form, null).bonus.own[0].id, LEAVE); // without the data it can still be left

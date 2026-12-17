@@ -434,6 +434,7 @@ export default function Sheet() {
     </p>
   );
   const formEnd = form && formEnds(values, druid ? druid.old2014 : automatic.old2014);
+  if (keptForm && !formEnd) setKeptForm(""); // it passed, so the next time counts again
   const formKey = `${form?.id || form?.name}|${formEnd}`;
   const reminder = (
     <>

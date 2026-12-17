@@ -9,7 +9,7 @@ const ITEMS = ITEM_MATCHERS.map((m) => m.entity);
 // What the character is attuned to, with what the rules say to it. Nothing is forbidden.
 export function AttunementSection(p) {
   const { values, rawValues, turn, state, offers } = p;
-  const { picks, details } = turn;
+  const { picks, details, index } = turn;
   const { old2014, onState } = state;
   const max = maxAttuned(picks, details);
   const count = attunedRows(values).length;
@@ -18,7 +18,7 @@ export function AttunementSection(p) {
     rows.map((id) => values[id]),
     { items: ITEMS, classes: picks.map((c) => c.name), ignores: ignoresClasses(picks, details), old2014 },
   );
-  const others = useMemo(() => (offers ? offered(rawValues, { items: ITEMS, old2014 }) : []), [offers, rawValues, old2014]);
+  const others = useMemo(() => (offers ? offered(rawValues, { items: ITEMS, old2014, feats: index?.feats }) : []), [offers, rawValues, old2014, index]);
   const full = ROWS.slice(0, max).every((id) => (values[id] || "").trim());
 
   const box = useRef(null);

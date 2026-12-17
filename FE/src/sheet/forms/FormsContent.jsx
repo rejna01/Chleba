@@ -45,6 +45,8 @@ function beastText(druid, values) {
   return `Dá ti ${druid.temp} Temp HP${temp >= druid.temp ? ` (máš ${temp}, ta zůstanou)` : ""}, ${hours}.`;
 }
 
+const PAUSE_MS = 700; // the second click of a double click isn't a second form, however fast the first was stored
+
 // Where the druid is now, what they can turn into, and the buttons for it. Used by the window and
 // by the box on a page. `onState` is missing when nothing may be changed.
 export default function FormsContent({ values, druid, resource, bookName, onState, onAdd, onTaken }) {
@@ -82,7 +84,8 @@ export default function FormsContent({ values, druid, resource, bookName, onStat
       const r = await onState(takeForm(next, { temp: kind === "beast" ? druid.temp : 0, uses }));
       if (!r.ok) return undefined; // its message shows by itself
       if (readForms({ ...r.from, ...r.stored }._wildShape).form?.id !== next.id) return setSaid("Na tuhle formu už nezbývá dost použití.");
-      return onTaken?.(next);
+      onTaken?.(next);
+      return new Promise((done) => setTimeout(done, PAUSE_MS));
     });
 
   const buttonsFor = (line, kind) => {

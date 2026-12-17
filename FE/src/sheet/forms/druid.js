@@ -24,8 +24,8 @@ export function druidOf(picks, details) {
   const gained = [...detail.features, ...(detail.subclass?.features || [])].filter((f) => f.level <= level);
   const has = (name) => gained.some((f) => f.name === name);
   const starry = gained.find((f) => f.name === "Starry Form");
-  const circle = has("Circle Forms"); // of the Moon
-  const newMoon = circle && detail.subclass.source === "XPHB";
+  const circle = gained.find((f) => f.name === "Circle Forms"); // of the Moon
+  const newMoon = Boolean(circle) && (circle.source || detail.subclass.source) === "XPHB"; // also reprinted elsewhere
   return {
     level,
     old2014,
@@ -46,7 +46,8 @@ export function druidOf(picks, details) {
   };
 }
 
-const isElemental = (line, druid) => druid.elementals && ELEMENTALS.includes(line.name) && line.type === "elemental";
+// a known form has no type until the list of creatures is there
+const isElemental = (line, druid) => druid.elementals && ELEMENTALS.includes(line.name) && (line.type ?? "elemental") === "elemental";
 export const usesOf = (line, druid) => (isElemental(line, druid) ? 2 : 1);
 
 // why the druid can't take it yet, null when they can; `line` as in the list of creatures

@@ -1,6 +1,8 @@
 // What a form brings to the cheat sheet's turn: { name, lines, noSpells }, null without a form.
 // `noSpells` says why spells are off, null when the druid can cast.
 
+import { parseText } from "../rules/text.js";
+
 const KINDS = { Actions: "action", "Bonus Actions": "bonus", Reactions: "reaction" };
 
 export const LEAVE = "form:leave";
@@ -14,7 +16,7 @@ export function turnForm({ form, statblock, druid }) {
     const of = KINDS[title];
     if (!of) return [];
     const named = entries.filter((e) => e && typeof e === "object" && e.name);
-    return named.map((e) => ({ kind: of, id: `form:${name}:${e.name}:${of}`, name: String(e.name).replace(/\{@\w+ ([^|{}]+)[^{}]*\}/g, "$1"), from: name, entries: e.entries || [] }));
+    return named.map((e) => ({ kind: of, id: `form:${name}:${e.name}:${of}`, name: parseText(e.name).map((part) => part.text).join(""), from: name, entries: e.entries || [] }));
   });
   return {
     name,

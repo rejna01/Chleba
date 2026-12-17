@@ -40,6 +40,12 @@ test("the Circle of the Moon", () => {
   const old = at(10, "2024", moon("PHB")); // the old circle of a druid of 2024
   assert.deepEqual([old.temp, old.circleAc, old.elementals], [10, false, true]);
   assert.equal(at(9, "2014", moon("PHB")).elementals, false);
+  // another book with the new feature in it
+  const reprint = { ...moon("XPHB"), source: "BBB" };
+  reprint.features = reprint.features.map((x) => ({ ...x, source: "XPHB" }));
+  assert.deepEqual([at(9, "2024", reprint).temp, at(9, "2024", reprint).circleAc], [27, true]);
+  // a known form before the list of creatures is there
+  assert.deepEqual([usesOf({ name: "Fire Elemental" }, old), usesOf({ name: "Mouse" }, old)], [2, 1]);
 });
 
 test("only the Druid class counts, whatever the others are", () => {
