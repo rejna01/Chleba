@@ -115,3 +115,6 @@ export const heal = (id, n, max) =>
 
 export const setHp = (id, n, max) => one(id, () => stored(n, max));
 export const setTempHp = (id, n) => one(id, () => ({ tempHp: Math.min(MOST, n) || null }));
+
+// after a long rest: what isn't stored is full
+export const restCompanion = (id) => one(id, () => ({ hp: null, tempHp: null }));

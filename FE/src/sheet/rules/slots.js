@@ -35,6 +35,14 @@ export function slotTotals(picks, details) {
   return { slots: { ...old, ...byLevel(row) }, pact: warlock ? { count, level } : null };
 }
 
+// The spell level whose slot fields hold the pact slots, so a short rest gives them back; null when
+// they are a resource, or when a class that may cast as well isn't known.
+export function pactFieldLevel(picks, details) {
+  const at = details.findIndex((d) => d?.pact);
+  const known = picks.every((_, i) => details[i] && typeof details[i] === "object");
+  return at < 0 || !known || slotTotals(picks, details).pact ? null : details[at].pact[picks[at].level - 1][1];
+}
+
 // The calculated number to offer beside what the player wrote; null when there is nothing to offer.
 export function offer(stored, calculated) {
   const text = String(stored ?? "").trim();

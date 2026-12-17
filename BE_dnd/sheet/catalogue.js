@@ -8,7 +8,7 @@ const patterns = CATALOGUE.patterns.map((p) => new RegExp(p.pattern));
 // used amounts, own counters, the last level ups, companions, the forms of a druid, the cheat sheet; and the state the DM changes
 // too: conditions, exhaustion, concentration, and the modifier of the maximum HP.
 // Other "_" names (the DM's data) stay server-only.
-const SHEET_DATA = new Set(["_layout", "_books", "_classes", "_choices", "_feats", "_used", "_counters", "_levelUps", "_companions", "_wildShape", "_cheatSheet", "_conditions", "_exh", "_conc", "_hpMaxMod"]);
+const SHEET_DATA = new Set(["_layout", "_books", "_classes", "_choices", "_feats", "_used", "_counters", "_levelUps", "_companions", "_wildShape", "_cheatSheet", "_conditions", "_exh", "_conc", "_hpMaxMod", "_rest"]);
 
 function isAllowedField(name) {
   if (typeof name !== "string") return false;

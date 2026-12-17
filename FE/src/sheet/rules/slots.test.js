@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { offer, slotTotals } from "./slots.js";
+import { pactFieldLevel, offer, slotTotals } from "./slots.js";
 
 // made-up tables: the level itself in the first column tells which row was used
 const table = (extra = []) => Array.from({ length: 20 }, (_, i) => [i + 1, ...extra]);
@@ -69,4 +69,11 @@ test("pact slots move to a higher level: the ones stored before are offered to g
   assert.deepEqual(totals([pact, 3]).slots, { 1: 0, 2: 2 });
   assert.deepEqual(totals([pact, 5]).slots, { 1: 0, 2: 0, 3: 2 });
   assert.deepEqual(totals([half, 3], [pact, 4]).slots, { 1: 3, 2: 0 });
+});
+
+test("which slot fields hold pact slots", () => {
+  const level = (...classes) => pactFieldLevel(classes.map(([, n]) => ({ level: n })), classes.map(([c]) => c));
+  const fighter = { name: "Fighter" };
+  assert.deepEqual([level([pact, 3]), level([fighter, 2], [pact, 3])], [2, 2]);
+  assert.deepEqual([level([half, 3], [pact, 4]), level([half, 3]), level(["failed", 3]), level()], [null, null, null, null]);
 });

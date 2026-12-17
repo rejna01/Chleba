@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addCompanion, changedParts, damage, editCompanion, heal, hpNow, readCompanions, removeCompanion, setHp, setTempHp } from "./companionList.js";
+import { addCompanion, changedParts, damage, editCompanion, heal, hpNow, readCompanions, removeCompanion, restCompanion, setHp, setTempHp } from "./companionList.js";
 
 const raw = (more = {}) => JSON.stringify([{ id: "a", name: "Drake", source: "FTD", ...more }]);
 const first = (text) => JSON.parse(text)[0];
@@ -87,4 +87,11 @@ test("what can't be read counts as none and stays until a change", () => {
   }
   const odd = JSON.stringify([null, 5, { id: "x" }, { id: "a", name: "Owl", hp: "many", tempHp: -3, typed: [1], spellLevel: 99, own: { ac: 5, hp: "7", scores: { str: 9, dex: "8" } } }, { id: "a", name: "Twin" }]);
   assert.deepEqual(readCompanions(odd), [{ id: "a", name: "Owl", own: { hp: "7", scores: { dex: "8" } } }]);
+});
+
+test("a rested companion is at full HP, the rest of it stays", () => {
+  const more = { label: "Rex", typed: { hp: 9 }, done: ["x"], odd: 1 };
+  const text = raw({ hp: 3, tempHp: 2, ...more });
+  assert.deepEqual(first(restCompanion("a")(text)), first(raw(more)));
+  assert.equal(restCompanion("b")(text), text);
 });
