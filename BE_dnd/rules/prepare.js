@@ -23,7 +23,7 @@ function classValues(classFiles) {
   return { all, value };
 }
 
-function prepareIndex({ classFiles, feats, books, adventures, creatures = [], spells = [] }) {
+function prepareIndex({ classFiles, feats, books, adventures, creatures = [], spells = [], species = [], backgrounds = [] }) {
   const { all, value } = classValues(classFiles);
   const subclasses = classFiles.flatMap((f) => f.subclass || []);
   const classes = all
@@ -49,7 +49,7 @@ function prepareIndex({ classFiles, feats, books, adventures, creatures = [], sp
   const counts = new Map();
   const count = (code, what) => {
     if (!counts.has(code)) counts.set(code, { classes: 0, subclasses: 0, feats: 0, spells: 0, creatures: 0 });
-    counts.get(code)[what] += 1;
+    counts.get(code)[what] = (counts.get(code)[what] || 0) + 1;
   };
   classes.forEach((c) => count(c.source, "classes"));
   // the same subclass listed for both editions of its class counts once
@@ -59,6 +59,8 @@ function prepareIndex({ classFiles, feats, books, adventures, creatures = [], sp
   (feats.feat || []).forEach((f) => count(f.source, "feats"));
   spells.forEach((s) => count(s.source, "spells"));
   creatures.forEach((c) => count(c.source, "creatures"));
+  species.forEach((s) => count(s.source, "species"));
+  backgrounds.forEach((b) => count(b.source, "backgrounds"));
 
   return {
     books: [...counts]

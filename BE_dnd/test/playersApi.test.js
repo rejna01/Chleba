@@ -107,3 +107,18 @@ test("any player's name works, in any capitals of the address", async () => {
   assert.equal((await call("POST", "/api/players/Nobody/characters/", { id: "Orin" }))[0], 404);
   assert.equal(db.prepare("SELECT count(*) n FROM player_characters WHERE player_id = 'nobody'").get().n, 0);
 });
+
+test("creating with fields over the API", async () => {
+  const events = await openEvents(app.url);
+  await call("POST", "/api/players/Sam");
+  const create = (fields) => call("POST", "/api/players/sam/characters", { id: "Wren", characterName: "Wren", fields });
+  assert.equal((await create({ equipment: "Sword" }))[0], 400);
+  assert.deepEqual(getFieldsMap(db, "Wren"), {});
+  const answers = await Promise.all([create({ strength: "12" }), create({ strength: "13" })]);
+  assert.deepEqual(answers.map((a) => a[0]).sort(), [200, 409]);
+  const stored = getFieldsMap(db, "Wren");
+  assert.equal(stored.strength, answers[0][0] === 200 ? "12" : "13");
+  const event = await events.next((e) => e.p === "chars/Wren");
+  assert.deepEqual(event.fields, stored);
+  events.close();
+});

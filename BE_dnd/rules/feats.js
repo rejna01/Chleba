@@ -111,4 +111,4 @@ function prepareFeats(feats) {
   return { list, texts: Object.fromEntries(feats.map((f) => [`${f.name}|${f.source}`, entries(f)])) };
 }
 
-module.exports = { prepareFeats };
+module.exports = { prepareFeats, CATEGORIES };

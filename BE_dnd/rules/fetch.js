@@ -10,6 +10,7 @@ const { prepareCreatures } = require("./creatures");
 const { prepareConditions, prepareActions } = require("./conditions");
 const { prepareWeapons } = require("./weapons");
 const { prepareSpells } = require("./spells");
+const { prepareOrigins } = require("./origins");
 const { rulesDir } = require("./dir");
 
 const COMMIT = "01b77a4f43acd1de2822250d1046f1a4d83334ec";
@@ -97,11 +98,13 @@ async function fetchRules({ dir = rulesDir(), get = download, local = false } = 
   const creatures = await ifThere(loadCreatures(load));
   const state = await ifThere(loadAll(["conditionsdiseases.json", "actions.json"], load));
   const items = await ifThere(load("items-base.json"));
+  const originFiles = await ifThere(loadAll(["races.json", "backgrounds.json"], load));
   const spells = await ifThere(loadSpells(load, { books: data["books.json"], adventures: data["adventures.json"] }));
 
   const classFiles = classNames.map((n) => data[`class/${n}`]);
   const details = prepareClasses({ classFiles, optionalFeatures: data["optionalfeatures.json"] });
   const feats = prepareFeats(data["feats.json"].feat || []);
+  const origins = originFiles && prepareOrigins({ races: originFiles["races.json"], backgrounds: originFiles["backgrounds.json"], feats: feats.list });
   const index = {
     commit: COMMIT,
     ...prepareIndex({
@@ -111,6 +114,8 @@ async function fetchRules({ dir = rulesDir(), get = download, local = false } = 
       adventures: data["adventures.json"],
       creatures: creatures?.list || before(dir, "creatures"),
       spells: spells?.list || before(dir, "spells"),
+      species: origins?.species,
+      backgrounds: origins?.backgrounds,
     }),
     feats: feats.list,
   };
@@ -134,6 +139,11 @@ async function fetchRules({ dir = rulesDir(), get = download, local = false } = 
     for (const [source, ones] of spells.texts) replaceFile(path.join(dir, "spell", classFile("spells", source)), ones);
     replaceFile(path.join(dir, "spells.json"), { spells: spells.list });
   }
+  if (origins) {
+    const { texts, ...lists } = origins;
+    replaceFile(path.join(dir, "originTexts.json"), texts);
+    replaceFile(path.join(dir, "origins.json"), lists);
+  }
   replaceFile(path.join(dir, "index.json"), index);
   return index;
 }
@@ -153,6 +163,8 @@ if (require.main === module) {
       console.log(`${rulesDir()}: index ${Math.round(size / 1024)} kB`);
       console.log(`${index.classes.length} classes, ${subs} subclasses, ${index.feats.length} feats, ${index.books.length} books`);
       const creatures = index.books.reduce((n, b) => n + b.creatures, 0);
+      const of = (what) => index.books.reduce((n, b) => n + (b[what] || 0), 0);
+      console.log(`${of("species")} species, ${of("backgrounds")} backgrounds`);
       console.log(creatures ? `${creatures} creatures` : "no creatures: run it once without --local");
     },
     (err) => {

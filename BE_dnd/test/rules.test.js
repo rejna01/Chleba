@@ -178,3 +178,19 @@ test("spells: the list without texts, one with its text, unknown ones", async ()
     assert.deepEqual(await res.json(), { error: "Kouzlo není v datech" });
   }
 });
+
+test("species and backgrounds: no data, the lists, one text, unknown ones", async () => {
+  const origin = (query) => fetch(`${app.url}/api/rules/origin?${new URLSearchParams(query)}`);
+  const elf = { kind: "species", name: "Elfkin (Wood)", source: "XPHB" };
+  for (const res of [await fetch(app.url + "/api/rules/origins"), await origin(elf)]) {
+    assert.equal(res.status, 404);
+    assert.deepEqual(await res.json(), { error: "Data pravidel nejsou nahraná" });
+  }
+  const lists = { species: [{ name: elf.name, source: "XPHB" }], backgrounds: [] };
+  fs.writeFileSync(path.join(dir, "origins.json"), JSON.stringify(lists));
+  fs.writeFileSync(path.join(dir, "originTexts.json"), JSON.stringify({ "species|Elfkin (Wood)|XPHB": ["Fast."] }));
+  assert.deepEqual(await (await fetch(app.url + "/api/rules/origins")).json(), lists);
+  assert.deepEqual(await (await origin(elf)).json(), { name: elf.name, source: "XPHB", entries: ["Fast."] });
+  for (const query of [{ ...elf, kind: "background" }, { ...elf, name: "Orc" }, { kind: "__proto__", name: "", source: "" }, [["kind", "species"], ["kind", "x"], ["name", "a"], ["source", "b"]], {}])
+    assert.equal((await origin(query)).status, 404, JSON.stringify(query));
+});

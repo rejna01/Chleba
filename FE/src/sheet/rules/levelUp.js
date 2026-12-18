@@ -23,7 +23,7 @@ const levelOf = (picks) => picks.reduce((sum, p) => sum + p.level, 0);
 export const proficiencyAt = (level) => 2 + Math.floor((level - 1) / 4);
 
 // levels 7 and 9 were stored with a lowercase "total" by the old sheet
-const slotField = (l) => (l === 7 || l === 9 ? `spellLevel${l}total` : `spellLevel${l}Total`);
+export const slotField = (l) => (l === 7 || l === 9 ? `spellLevel${l}total` : `spellLevel${l}Total`);
 
 const signed = (text) => (/^[+-]?\d+$/.test(text) ? Number(text) : null);
 const like = (text, n) => (text.startsWith("+") && n >= 0 ? `+${n}` : String(n));
@@ -72,7 +72,7 @@ export function choicesAt(detail, pick) {
 }
 
 // every number the sheet can calculate from scores and proficiency
-function numbers(values) {
+export function numbers(values) {
   const all = derived(values);
   const bonus = proficiencyOf(values);
   const written = str(values.spellcastingAbility).toLowerCase();

@@ -1,10 +1,19 @@
 // Lists of characters of the players, and the trash. Characters themselves stay in `fields`: the trash is
 // only a mark, so nothing is lost by it.
 
-const { isTrashed, writeFields } = require("../adapter/characters");
+const { getFieldsMap, isTrashed, writeFields } = require("../adapter/characters");
+const { isAllowedField } = require("../sheet/catalogue");
 const { PLAYER_LENGTH, RESERVED, addressProblem, oneLine, playerKey } = require("./names");
 
 const LABEL_LENGTH = 40;
+const MOST_FIELDS = 200;
+const FIELD_LENGTH = 20_000;
+// the player's things: a new character never starts with any
+const THINGS = new Set(["equipment", "cp", "sp", "ep", "gp", "pp", "_wallets"]);
+const isFields = (fields) =>
+  Boolean(fields && typeof fields === "object" && !Array.isArray(fields)) &&
+  Object.keys(fields).length <= MOST_FIELDS &&
+  Object.entries(fields).every(([name, value]) => isAllowedField(name) && !THINGS.has(name) && typeof value === "string" && value.length <= FIELD_LENGTH);
 const FILLED = "TRIM(COALESCE(value, ''), ' ' || CHAR(9, 10, 13)) <> ''";
 const cut = (text, length) => oneLine(text).slice(0, length).trim();
 
@@ -68,12 +77,13 @@ function createStore(db) {
     next.forEach((x, i) => setPosition.run(i + 1, key, x));
   });
 
-  const create = db.transaction(({ id, name, key }) => {
+  const create = db.transaction(({ id, name, key, fields = {} }) => {
+    if (!isFields(fields)) return { problem: "Takhle postavu vytvořit nejde.", bad: true };
     const characterName = cut(name, 200);
     if (!characterName) return { problem: "Napiš jméno postavy." };
     const problem = addressProblem(id) || (sameAddress(id).some((x) => exists(x) || isTrashed(db, x)) ? "Tuhle adresu už má jiná postava, zkus jinou." : "");
     if (problem) return { problem };
-    writeFields(db, id, { characterName, playerName: player(key).name });
+    writeFields(db, id, { ...fields, characterName, playerName: player(key).name });
     add(key, id);
     return { id };
   });
@@ -87,6 +97,7 @@ function createStore(db) {
     create,
     exists,
     about,
+    fields: (id) => getFieldsMap(db, id),
     isTrashed: (id) => isTrashed(db, id),
     createPlayer: (name) =>
       sql("INSERT OR IGNORE INTO players (id, name, new_sheet, created_at) VALUES (?, ?, 0, ?)").run(playerKey(name), cut(name, PLAYER_LENGTH), Date.now()),

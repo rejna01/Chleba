@@ -232,3 +232,25 @@ test("spells a class and a subclass always have prepared", () => {
   assert.deepEqual(subclasses[0].always, [{ level: 3, name: "lamp bolt" }, { level: 5, name: "dusk" }]);
   assert.ok(!("always" in casting({})));
 });
+
+test("what a class gives at level 1, also one copied from another", () => {
+  const base = {
+    name: "Ranger", source: "PHB", edition: "classic", proficiency: ["str", "dex"], classFeatures: [],
+    startingProficiencies: {
+      armor: ["light", { proficiency: "shield", full: "wooden shields" }], weapons: ["simple", "{@item dart|phb|darts}"],
+      tools: ["{@item herb kit|phb}"], skills: [{ choose: { from: ["animal handling", "stealth"], count: 2 } }],
+    },
+    startingEquipment: { default: ["(a) a {@item lamp|phb}"] },
+  };
+  const copy = {
+    name: "Scout", source: "TCE", edition: "one", _copy: { name: "Ranger", source: "PHB" }, startingEquipment: { entries: ["Choose A or B"] },
+    startingProficiencies: { skills: [{ any: 3 }] },
+  };
+  const made = prepareClasses({ classFiles: [{ class: [base, copy] }], optionalFeatures: {} });
+  assert.deepEqual(made.get("ranger-phb.json").start, {
+    saves: ["str", "dex"], skills: { fixed: [], choose: [{ from: ["animalHandling", "stealth"], count: 2 }] }, armor: ["light", "shield"],
+    weapons: ["Simple weapons", "Darts"], tools: ["Herb Kit"], equipment: [{ type: "list", items: ["(a) a {@item lamp|phb}"] }],
+  });
+  const { start } = made.get("scout-tce.json");
+  assert.deepEqual([start.saves, start.skills.choose[0].count, start.armor, start.equipment], [["str", "dex"], 3, [], ["Choose A or B"]]);
+});

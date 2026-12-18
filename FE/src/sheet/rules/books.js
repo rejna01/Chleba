@@ -42,6 +42,8 @@ export const bookContents = (book) =>
     counted(book.classes, "třída", "třídy", "tříd"),
     counted(book.subclasses, "podtřída", "podtřídy", "podtříd"),
     counted(book.feats, "feat", "featy", "featů"),
+    counted(book.species, "druh", "druhy", "druhů"),
+    counted(book.backgrounds, "background", "backgroundy", "backgroundů"),
     counted(book.spells, "kouzlo", "kouzla", "kouzel"),
     counted(book.creatures, "příšera", "příšery", "příšer"),
   ]

@@ -5,6 +5,7 @@ const { EDITIONS, classValues } = require("./prepare");
 const { tablesOf, countedFeatures, featureUses } = require("./uses");
 const { kindsOf } = require("./kinds");
 const { spellsByLevel } = require("./additional");
+const { startOf } = require("./origins");
 
 const lower = (parts) => parts.map((p) => String(p ?? "").toLowerCase()).join("|");
 const part = (ref, i, otherwise) => ref.split("|")[i] || otherwise;
@@ -181,6 +182,7 @@ function prepareClasses({ classFiles, optionalFeatures }) {
       hd: value(c, "hd")?.faces ?? null,
       ...tables,
       ...spellsOf((name) => value(c, name), edition),
+      start: startOf((name) => value(c, name)),
       subclassLevel: gain ? classRef(gain.classFeature).level : null,
       features: withUses(byLevel(
         refs.flatMap((f) => {

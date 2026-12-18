@@ -3,7 +3,7 @@ import { foundFeats, hasSameName } from "./feats.js";
 
 const mod = (score) => Math.floor((score - 10) / 2);
 const DWARF = /\bdwar(f|ves|ven)\b|trpasl[ií]/i;
-const OTHER_DWARF = /mountain|shield|duergar|gr[ae]y/i; // these don't have it
+const OTHER_DWARF = /mountain|shield|duergar|gr[ae]y|warding/i; // these don't have it
 
 // What gives HP besides the dice and Con: [{ name, total }], the total for all levels so far.
 export function hpExtras({ values, feats, index, picks, details, level }) {

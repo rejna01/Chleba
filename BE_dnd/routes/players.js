@@ -41,14 +41,14 @@ function createPlayersRouter({ db, hub, friendUrl }) {
     answer(req, res);
   });
 
-  // { id } adds a character, { id, characterName } makes a new one
+  // { id } adds a character, { id, characterName, fields } makes a new one
   router.post("/players/:name/characters", known, async (req, res) => {
-    const { id, characterName } = req.body ?? {};
+    const { id, characterName, fields } = req.body ?? {};
     if (characterName !== undefined) {
       if (typeof id === "string" && (await friendHas(id))) return res.status(409).json({ error: "Tuhle adresu už má jiná postava, zkus jinou." });
-      const made = store.create({ id, name: characterName, key: req.key });
-      if (made.problem) return res.status(409).json({ error: made.problem });
-      hub.broadcast({ p: "chars/" + id, source: "player", fields: { characterName: store.about(id).name } });
+      const made = store.create({ id, name: characterName, key: req.key, fields });
+      if (made.problem) return res.status(made.bad ? 400 : 409).json({ error: made.problem });
+      hub.broadcast({ p: "chars/" + id, source: "player", fields: store.fields(id) });
       return answer(req, res);
     }
     const found = store.find(id);

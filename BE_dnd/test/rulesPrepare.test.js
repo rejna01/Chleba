@@ -101,6 +101,8 @@ const FILES = {
   "bestiary/bestiary-empty.json": { monster: [{ name: "Cat", source: "EMPTY", type: "beast", hp: { average: 2 } }] },
   "conditionsdiseases.json": { condition: [{ name: "Dizzy", source: "XPHB", entries: ["You spin."] }] },
   "actions.json": { action: [{ name: "Hop", source: "XPHB", time: [{ number: 1, unit: "action" }], entries: ["You hop."] }] },
+  "races.json": { race: [{ name: "Mothling", source: "XPHB", edition: "one", speed: 30 }], subrace: [] },
+  "backgrounds.json": { background: [{ name: "Keeper", source: "XPHB", edition: "one" }] },
   "items-base.json": { baseitem: [{ name: "Stick", source: "XPHB", type: "M", weapon: true, dmg1: "1d4", dmgType: "B" }] },
   "spells/index.json": { EMPTY: "spells-empty.json" },
   "spells/sources.json": { EMPTY: { Glow: { class: [{ name: "Ranger", source: "XPHB" }] } } },

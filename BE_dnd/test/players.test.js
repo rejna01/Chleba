@@ -111,3 +111,20 @@ test("an address with only empty fields can be used, one with accents is found",
   writeFields(db, "jméno", { characterName: "Someone" });
   assert.deepEqual(store.find("JMÉNO".normalize("NFD")), { id: "jméno" });
 });
+
+test("a new character with its fields: all of them or nothing", () => {
+  const made = (id, fields) => store.create({ id, name: "Mira", key: "alex", fields });
+  assert.deepEqual(made("Mira", { strength: "12", stealthCheckbox: "1.0", _classes: "[]", characterName: "Other", playerName: "Other" }), { id: "Mira" });
+  assert.deepEqual(getFieldsMap(db, "Mira"), { strength: "12", stealthCheckbox: "1.0", _classes: "[]", characterName: "Mira", playerName: store.player("alex").name });
+  const many = Object.fromEntries(Array.from({ length: 201 }, (_, i) => [`spellLevel1Spells${i}`, "x"]));
+  const bad = [{ equipment: "Sword" }, { _inventory: "[]" }, { _dm: "{}" }, { gp: "5" }, { _wallets: "[]" }, { nonsense: "1" }, { strength: 12 }, { strength: null }, ["x"], "text", null, { feats: "x".repeat(20001) }, many];
+  for (const fields of bad) {
+    const r = made("Nope", fields);
+    assert.deepEqual([r.bad, Boolean(r.problem)], [true, true], JSON.stringify(fields)?.slice(0, 60));
+  }
+  assert.deepEqual(getFieldsMap(db, "Nope"), {});
+  assert.equal(store.list("alex").characters.some((c) => c.id === "Nope"), false);
+  const before = getFieldsMap(db, "Mira");
+  assert.ok(made("MIRA", { strength: "1" }).problem);
+  assert.deepEqual([getFieldsMap(db, "Mira"), getFieldsMap(db, "MIRA")], [before, {}]);
+});

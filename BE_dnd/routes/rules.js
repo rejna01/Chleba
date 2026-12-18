@@ -56,6 +56,20 @@ router.get("/feat", async (req, res) => {
   res.set("Cache-Control", "no-cache").json({ name, source, entries: texts[id] });
 });
 
+// What species and backgrounds give, without their texts; then the text of one.
+router.get("/origins", (req, res, next) => {
+  sendPrepared("origins.json", res, next);
+});
+
+router.get("/origin", async (req, res) => {
+  const { kind, name, source } = req.query;
+  const texts = await readPrepared("originTexts.json");
+  if (!texts) return res.status(404).json(NO_DATA);
+  const id = [kind, name, source].every((x) => typeof x === "string") ? `${kind}|${name}|${source}` : "";
+  if (!Object.hasOwn(texts, id)) return res.status(404).json({ error: "Není v datech" });
+  res.set("Cache-Control", "no-cache").json({ name, source, entries: texts[id] });
+});
+
 // Rules texts of conditions and of the actions everyone has.
 router.get("/conditions", (req, res, next) => {
   sendPrepared("conditions.json", res, next);
