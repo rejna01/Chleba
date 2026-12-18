@@ -1,7 +1,9 @@
+import { useSearchParams } from "react-router-dom";
 import DND_Denik from "../dnd/DND_Denik.jsx";
 import Sheet from "./Sheet.jsx";
-import { useSheetChoice } from "./useSheetChoice.js";
+import { sheetChoice } from "./sheetChoice.js";
 
 export default function SheetSwitch() {
-  return useSheetChoice() === "new" ? <Sheet /> : <DND_Denik />;
+  const [params] = useSearchParams();
+  return sheetChoice(params) === "new" ? <Sheet /> : <DND_Denik />;
 }
