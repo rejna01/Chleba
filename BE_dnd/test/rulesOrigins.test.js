@@ -181,3 +181,30 @@ test("books with only species or backgrounds are listed", () => {
   });
   assert.deepEqual(index.books.map((b) => [b.code, b.name, b.species, b.backgrounds, b.classes]), [["AAG", "Stars", 2, 1, 0]]);
 });
+
+test("names with brackets of their own", () => {
+  const race = [
+    { name: "Scalekin (Bright)", source: "PHB", _versions: [{ name: "Scalekin (Bright; Red)", source: "PHB" }, { name: "Scalekin (Bright; Blue)", source: "PHB" }] },
+    { name: "Elfkin (Far)", source: "PHB" },
+  ];
+  const { species, texts } = prepare({ race, subrace: [{ name: "Hill Nation", source: "PHB", raceName: "Elfkin (Far)", raceSource: "PHB" }] });
+  assert.deepEqual(species.map((s) => s.name), ["Elfkin (Far; Hill Nation)", "Scalekin (Bright; Blue)", "Scalekin (Bright; Red)"]);
+  assert.ok("species|Elfkin (Far; Hill Nation)|PHB" in texts);
+});
+
+test("a version that replaces what replaced a trait of the race", () => {
+  const { species } = prepare({
+    race: [{ name: "Halfkin", source: "PHB", skillProficiencies: [{ any: 2 }], traitTags: ["Skill Proficiency"], entries: [trait("Skilled", "Two.")] }],
+    subrace: [{
+      name: "Variant", source: "SCAG", raceName: "Halfkin", raceSource: "PHB", entries: [trait("Choose 1", "One.", { overwrite: "Skilled" })],
+      _versions: ["Swim", "Climb"].map((n) => ({ name: `Variant; ${n}`, source: "SCAG", skillProficiencies: null, overwrite: { skillProficiencies: true }, _mod: { entries: { mode: "replaceArr", replace: "Choose 1", items: trait(n, "Yes.") } } })),
+    }],
+  });
+  assert.deepEqual(species.map((s) => [s.traits, s.skills.choose, s.unknown]), [[["Climb"], [], undefined], [["Swim"], [], undefined]]);
+});
+
+test("a skill that is only in the text, and a language without a name", () => {
+  assert.deepEqual(one({ traitTags: ["Skill Proficiency"] }).unknown, ["skills"]);
+  assert.equal(one({ traitTags: ["Skill Proficiency"], skillProficiencies: [{ stealth: true }] }).unknown, undefined);
+  assert.deepEqual(one({ languageProficiencies: [{ common: true, other: true }] }).languages, ["Common", "another one (see the text)"]);
+});

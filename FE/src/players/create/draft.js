@@ -20,6 +20,7 @@ export const EMPTY = {
   feats: {}, // { group: { name, source } }
   profText: null, // null follows the rules
   books: null,
+  tried: null, // the address of an attempt whose answer never came
 };
 
 const without = (choices, part) => Object.fromEntries(Object.entries(choices).filter(([id]) => !id.startsWith(`${part}:`)));
@@ -108,16 +109,24 @@ export function toggleSkill(draft, group, skill) {
 
 // ---- feats: { fixed: [{ name, source, note }], groups: [{ id, part, category, picked }] }
 
-export function featChoices(draft, data) {
+// Only a feat the index says can be taken again is there twice.
+export function featChoices(draft, data, index) {
   const parts = ["species", "background"];
-  return {
-    fixed: parts.flatMap((part) => data[part]?.feats?.fixed || []),
-    groups: parts.flatMap((part) =>
-      (data[part]?.feats?.choose || [])
-        .flatMap(({ category, count }) => Array(count).fill(category))
-        .map((category, i) => ({ id: `${part}:${i}`, part, category, picked: draft.feats[`${part}:${i}`] || null })),
-    ),
-  };
+  const fixed = parts.flatMap((part) => data[part]?.feats?.fixed || []);
+  const taken = new Set(fixed.map((f) => f.name));
+  const again = (f) => index?.feats.some((x) => x.name === f.name && x.source === f.source && x.repeatable);
+  const groups = parts.flatMap((part) =>
+    (data[part]?.feats?.choose || [])
+      .flatMap(({ category, count }) => Array(count).fill(category))
+      .map((category, i) => {
+        const id = `${part}:${i}`;
+        const wanted = draft.feats[id];
+        const picked = wanted && (!taken.has(wanted.name) || again(wanted)) ? wanted : null;
+        if (picked) taken.add(picked.name);
+        return { id, part, category, picked };
+      }),
+  );
+  return { fixed, groups };
 }
 
 // ---- the draft kept in the browser
@@ -141,6 +150,7 @@ const CHECKS = {
   feats: (v) => allAre(v, (f) => isObject(f) && isPick(f) && !f.own),
   profText: (v) => v === null || isText(v),
   books: (v) => v === null || isText(v),
+  tried: (v) => v === null || isText(v),
 };
 
 // null when it isn't whole: a new one starts instead
@@ -154,4 +164,8 @@ export function readDraft(text) {
   }
 }
 
-export const isEmpty = (draft) => JSON.stringify({ ...draft, edition: "", method: "", scores: draft.method === "points" ? {} : draft.scores }) === JSON.stringify({ ...EMPTY, edition: "", method: "" });
+// nothing chosen yet; which rules and method are switched on doesn't count
+export function isEmpty(draft) {
+  const { edition, method } = draft;
+  return JSON.stringify(draft) === JSON.stringify({ ...EMPTY, edition, method, scores: startScores(method, {}) });
+}

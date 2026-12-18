@@ -12,7 +12,12 @@ const LEVEL_UP = "ability score improvement"; // a feat in the 2024 data, but a 
 
 // "Fey Touched" and "Fey-Touched" are the same feat in two editions
 const key = (name) => name.toLowerCase().replace(/’/g, "'").replace(/[\s-]+/g, " ").trim();
-const textOf = (values) => TEXTS.map((id) => values[id] || "").join("\n").replace(/’/g, "'");
+// "Halfling: Lucky, Brave" says what the species (or background) gives: a trait, not the feat of that name
+const textOf = (values) => {
+  const givers = [values.race, values.background].map((v) => String(v ?? "").trim()).filter(Boolean);
+  const lines = TEXTS.map((id) => values[id] || "").join("\n").split("\n");
+  return lines.filter((line) => !givers.some((name) => line.trim().startsWith(`${name}: `))).join("\n").replace(/’/g, "'");
+};
 const allTextOf = (values) => [textOf(values), ...Object.values(readChoices(values))].join("\n");
 
 export function featOptions(index, ticked, search, category) {

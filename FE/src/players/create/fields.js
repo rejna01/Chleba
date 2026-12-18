@@ -18,13 +18,21 @@ const abilityOf = (short) => ABILITIES.find((a) => a.id.startsWith(short));
 const unique = (list) => [...new Set(list)];
 const given = ({ species, background, detail }, what) => unique([detail?.start?.[what], species?.[what], background?.[what]].flatMap((l) => l || []));
 
+// The 2024 species, and the later 2014 ones, don't name any: the rules give them to everyone.
+function languagesOf(draft, data) {
+  const { species } = data;
+  const languages = given(data, "languages");
+  const common = languages.includes("Common") ? [] : ["Common"];
+  if (draft.edition === "2024") return [...common, ...(languages.length ? languages : ["2 standard languages of your choice"])];
+  const silent = species && !species.own && !species.languages?.length;
+  return silent ? [...common, "1 language of your choice", ...languages] : languages;
+}
+
 // What "Jazyky a proficiencies" says until the player edits it.
 export function proficiencyText(draft, data) {
   if (!data.detail && !data.species && !data.background) return "";
-  // the 2024 species don't name languages: everyone has these
-  const languages = given(data, "languages");
   const lines = [
-    ["Languages", languages.length || draft.edition === "2014" ? languages : ["Common", "2 standard languages of your choice"]],
+    ["Languages", languagesOf(draft, data)],
     ["Armor", given(data, "armor").map((a) => ARMOR_WORDS[a])],
     ["Weapons", given(data, "weapons")],
     ["Tools", given(data, "tools")],
@@ -73,7 +81,7 @@ export function createFields({ draft, index, data }) {
   if (detail || known.length) set("proeficiencyBonus", `+${proficiencyAt(LEVEL)}`);
 
   // feats
-  const { fixed, groups } = featChoices(draft, data);
+  const { fixed, groups } = featChoices(draft, data, index);
   const feats = [...fixed, ...groups.map((g) => g.picked).filter(Boolean)];
   const list = feats.reduce((raw, { name, source, note }, i) => addFeat({ id: `start${i + 1}`, name, source, level: LEVEL, ...(note && { note }) })(raw), "");
   set("_feats", list);
@@ -126,10 +134,11 @@ export function createFields({ draft, index, data }) {
   const todo = [
     Object.keys(fields).length > 0 && "Armor Class podle zbroje",
     detail && !detail.start && "Saves, skills a proficiencies povolání (data pravidel na serveru jsou starší)",
+    detail?.subclassLevel && detail.subclassLevel <= LEVEL && "Subclass: vybírá se už na levelu 1, i s tím, co dává (proficiencies, HP, kouzla)",
     (casts || species?.spells || background?.spells) && "Kouzla",
     ...feats.map((f) => `Feat ${featName(f)}: volby, které dává`),
     ...gains.map((f) => `Feat ${f.name}: zvýšení ability`),
-    /of your choice/.test(fields.otherProficienciesAndLanguages || "") && "Jazyky a proficiencies, kde je „of your choice“",
+    /of your choice|see the text/.test(fields.otherProficienciesAndLanguages || "") && "Jazyky a proficiencies, kde je „of your choice“ nebo „see the text“",
     ...unclear.map((text) => `${text} (tohle z dat neumím přečíst)`),
   ].filter(Boolean);
 

@@ -28,7 +28,9 @@ function changed(entries, mods) {
   for (const mod of list(mods)) {
     const items = list(mod.items);
     const at = Number.isInteger(mod.replace?.index) ? mod.replace.index : out.findIndex((e) => e?.name === mod.replace);
-    if (mod.mode === "replaceArr" && at >= 0) out.splice(at, 1, ...items);
+    // what took the place of a race's trait still does
+    const data = out[at]?.data?.overwrite && items.length === 1 && typeof items[0] === "object" ? { data: out[at].data } : null;
+    if (mod.mode === "replaceArr" && at >= 0) out.splice(at, 1, ...(data ? [{ ...data, ...items[0] }] : items));
     else if (mod.mode === "appendArr") out.push(...items);
     else if (mod.mode === "prependArr") out.unshift(...items);
     else if (mod.mode === "insertArr") out.splice(mod.index, 0, ...items);
@@ -61,9 +63,12 @@ function versions(x) {
   return made.length > 1 ? made : [base, ...made]; // a single one is only a possible extra
 }
 
-// "Elf; Wood Elf Lineage" of the race Elf, "High" of its subrace, "Dragonborn (Black)" already whole
+// "Elf; Wood Elf Lineage" of the race Elf, "High" of its subrace, "Dragonborn (Black)" already whole;
+// a race with brackets of its own, "Elf (Far)", gets it inside them
 function fullName(race, name) {
-  if (!name || name === race || name.startsWith(`${race} (`)) return name || race;
+  const open = race.endsWith(")") && `${race.slice(0, -1)}; `;
+  if (!name || name === race || name.startsWith(`${race} (`) || (open && name.startsWith(open))) return name || race;
+  if (open) return `${open}${name})`;
   return `${race} (${name.startsWith(`${race}; `) ? name.slice(race.length + 2) : name})`;
 }
 
@@ -151,7 +156,8 @@ const ANY = {
   anyGamingSet: (n) => some(n, "gaming set", "gaming sets"),
   anyMusicalInstrument: (n) => some(n, "musical instrument", "musical instruments"),
 };
-const thing = (name) => (name === "anyArtisansTool" ? "Artisan's Tools" : title(name.split("|")[0]));
+const SAID = { anyArtisansTool: "Artisan's Tools", other: "another one (see the text)" };
+const thing = (name) => SAID[name] || title(name.split("|")[0]);
 
 // languages, tools or weapons in words
 function proficiencyOf(alternatives, kind) {
@@ -226,6 +232,9 @@ function origin(x, feats, isBackground) {
     speed: speedOf(x.speed),
   };
   const unknown = [...Object.values(read).flatMap((r) => r.unknown), ...(of("skillToolLanguageProficiencies").length ? ["skills or tools"] : [])];
+  const { fixed, choose } = read.skills.value;
+  const inText = of("traitTags").flat().includes("Skill Proficiency") && !x.overwrite?.skillProficiencies;
+  if (inText && !fixed.length && !choose.length && !unknown.some((u) => u.startsWith("skills"))) unknown.push("skills");
   const entries = x.entries || [];
   const traits = isBackground ? entries.map(featureName) : entries.map((e) => e?.name).filter((n) => n && !NO_TRAIT.has(n.toLowerCase()));
   const equipment = isBackground && equipmentText(entries);

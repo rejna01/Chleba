@@ -137,3 +137,10 @@ test("choices are offered with the names from the texts, once", () => {
   assert.deepEqual(foundFeats(index, values, []).map((f) => [f.name, f.level]), [["Lucky", 4], ["Healer", undefined]]);
   assert.equal(unmet(needs({ text: "Lucky", feats: ["lucky"] }), withNotes({ "Ranger:4:X": "Lucky" }), []), null);
 });
+
+test("traits of the species and background aren't feats, other lines are", () => {
+  const values = { race: " Halfkin (Light) ", background: "Scholar", featuresAndTraits: "Halfkin (Light): Lucky, Brave\nScholar: Healer\nFeats: Crossbow Expert" };
+  assert.deepEqual(names(foundFeats(index, values, [])), ["Crossbow Expert|XPHB"]);
+  assert.equal(foundFeats(index, { ...values, race: "Halfkin", background: "" }, []).length, 3);
+  assert.equal(foundFeats(index, { race: "", featuresAndTraits: ": Lucky" }, []).length, 1);
+});

@@ -59,10 +59,13 @@ function Create({ player }) {
   const [problem, setProblem] = useState(null); // { text, created?, address? }
   const [list, setList] = useState(null); // the answer about the player
   const busy = useRef(false);
-  const lost = useRef(false); // an attempt whose answer never came
   const address = useRef(null);
   const set = (part, value) => setDraft((d) => change(d, part, value));
 
+  // the address it came with is in the draft now; after a reload the player's own one stays
+  useEffect(() => {
+    if (state?.id) navigate(".", { replace: true, state: null });
+  }, [state, navigate]);
   useEffect(() => keep(player, draft), [player, draft]);
   useEffect(() => {
     let current = true;
@@ -74,8 +77,8 @@ function Create({ player }) {
 
   // only once the page isn't locked any more: nothing in a locked one takes the focus
   useEffect(() => {
-    if (problem?.address) address.current?.focus();
-  }, [problem]);
+    if (problem?.address && !saving) address.current?.focus();
+  }, [problem, saving]);
 
   const rules = useRules(true);
   const { index } = rules;
@@ -113,30 +116,39 @@ function Create({ player }) {
   const classReady = !draft.cls || Boolean(detail);
   const ready = draft.name.trim() && isAddress(id) && !scoresProblem(draft.method, draft.scores) && classReady;
   const speciesTitle = draft.edition === "2014" ? "Race" : "Species";
-  const feats = featChoices(draft, data);
+  const feats = featChoices(draft, data, index);
 
-  const finish = () => {
+  const finish = (made) => {
     keep(player, null);
-    navigate(openLink(id, list?.data?.newSheet));
+    navigate(openLink(made, list?.data?.newSheet));
+  };
+  // whether an attempt without an answer created it after all
+  const arrived = async (tried) => {
+    const now = await ask("GET", playerPath(player));
+    const there = now.ok && now.data.characters.some((c) => c.id === tried);
+    if (there) setProblem({ text: `Postava ${tried} už je vytvořená, jen nepřišla odpověď.`, created: tried });
+    return there;
   };
   const create = async () => {
     if (busy.current || !ready) return;
     busy.current = true;
     setSaving(true);
+    const known = problem?.created && problem.created !== id; // told already: this one is another character
     setProblem(null);
-    const r = await ask("POST", `${playerPath(player)}/characters`, { id, characterName: draft.name, fields: made.fields });
-    if (r.status === 0) lost.current = true;
-    const now = lost.current && !r.ok ? await ask("GET", playerPath(player)) : null;
-    busy.current = false;
-    setSaving(false);
-    if (r.ok) {
+    const r = draft.tried && !known && (await arrived(draft.tried)) ? null : await ask("POST", `${playerPath(player)}/characters`, { id, characterName: draft.name, fields: made.fields });
+    if (r?.ok) {
       keep(player, null);
       navigate(openLink(id, r.data.newSheet));
       return;
     }
-    const has = (answer) => answer?.data?.characters?.some((c) => c.id === id);
-    if (has(now) && !has(list)) setProblem({ text: "Postava už je vytvořená, jen nepřišla odpověď.", created: true });
-    else setProblem({ text: r.error, address: r.status === 409 });
+    if (r) {
+      // one that was in the list before isn't from this attempt
+      const ours = r.status === 0 && list?.ok && !list.data.characters.some((c) => c.id === id);
+      if (ours) set("tried", id);
+      if (!ours || !(await arrived(id))) setProblem({ text: r.error, address: r.status === 409 });
+    }
+    busy.current = false;
+    setSaving(false);
   };
 
   const step = (n, title, pick, kind) => (
@@ -233,7 +245,7 @@ function Create({ player }) {
         <div role="alert">
           <p className={problem.created ? undefined : Page.error}>{problem.text}</p>
           {problem.created && (
-            <button type="button" className={Page.main} onClick={finish}>
+            <button type="button" className={Page.main} onClick={() => finish(problem.created)}>
               Otevřít deník
             </button>
           )}

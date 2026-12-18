@@ -186,3 +186,40 @@ test("a draft kept in the browser", () => {
   for (const text of bad) assert.equal(readDraft(text), null, text);
   assert.deepEqual([isEmpty(EMPTY), isEmpty(draft), isEmpty(change(EMPTY, "method", "points")), isEmpty({ ...EMPTY, edition: "2014" })], [true, false, true, true]);
 });
+
+test("a subclass chosen at level 1 already is named", () => {
+  const says = (subclassLevel) => make({}, { detail: { ...scout, subclassLevel } }).todo.some((t) => t.startsWith("Subclass"));
+  assert.deepEqual([1, 3, null, undefined].map(says), [true, false, false, false]);
+});
+
+test("the same feat isn't there twice, unless it can be", () => {
+  const human = { ...elf, feats: some({ choose: [{ category: "Origin", count: 2 }] }) };
+  const pick = (name) => ({ name, source: "XPHB" });
+  const feats = (draft, data, again) => {
+    const list = index.feats.map((f) => (again ? { ...f, repeatable: true } : f));
+    const made = createFields({ draft: { ...EMPTY, feats: draft }, index: { ...index, feats: list }, data: { ...NOTHING, species: human, ...data } });
+    return [JSON.parse(made.fields._feats).map((f) => f.name), made.skipped.includes("Feat")];
+  };
+  const twice = { "species:0": pick("Quick"), "species:1": pick("Quick") };
+  assert.deepEqual(feats(twice, {}), [["Quick"], true]);
+  assert.deepEqual(feats(twice, {}, true), [["Quick", "Quick"], false]);
+  assert.deepEqual(feats({ "species:0": pick("Tough"), "species:1": pick("Quick") }, { background: guide }), [["Tough", "Quick"], true]); // the background gives it
+});
+
+test("everyone speaks Common, whatever the data leaves out", () => {
+  const languages = (edition, data) => proficiencyText({ ...EMPTY, edition }, { ...NOTHING, ...data }).split("\n").find((l) => l.startsWith("Languages"));
+  const priest = { ...guide, languages: ["2 standard languages of your choice"] };
+  const silent = { ...elf, edition: "2014" };
+  assert.equal(languages("2024", { species: elf, background: priest }), "Languages: Common, 2 standard languages of your choice");
+  assert.equal(languages("2024", { species: dwarf }), "Languages: Common, Dwarvish");
+  assert.equal(languages("2014", { species: silent }), "Languages: Common, 1 language of your choice");
+  assert.equal(languages("2014", { species: silent, background: priest }), "Languages: Common, 1 language of your choice, 2 standard languages of your choice");
+  assert.equal(languages("2014", { species: { name: "Mine", own: true } }), undefined);
+});
+
+test("point buy is kept once a score is changed, and an attempt without an answer is remembered", () => {
+  const points = change(EMPTY, "method", "points");
+  assert.deepEqual([isEmpty(points), isEmpty(change(points, "scores", { ...points.scores, str: "15" }))], [true, false]);
+  const tried = { ...EMPTY, name: "Mira", tried: "Mira" };
+  assert.deepEqual([readDraft(JSON.stringify(tried)), readDraft(JSON.stringify({ ...tried, tried: 5 }))], [tried, null]);
+});

@@ -31,6 +31,7 @@ test("Tough, dwarves and Draconic Resilience", () => {
   assert.deepEqual(extras({ feats: [{ id: "1", name: "Tough" }] }), { Tough: 8 });
   for (const race of ["Dwarf", "Hill Dwarf", "trpaslík"]) assert.deepEqual(extras({ values: { race } }), { Dwarf: 4 }, race);
   for (const race of ["Mountain Dwarf", "Duergar", "Gray dwarf", "Elf", ""]) assert.deepEqual(extras({ values: { race } }), {}, race);
+  assert.deepEqual(extras({ values: { race: "Human (Innistrad; Stensia)" } }), { Tough: 8 });
   const details = [{ name: "Sorcerer", features: [], subclass: { name: "Dragon", features: [{ name: "Draconic Resilience", level: 3 }] } }];
   assert.deepEqual(extras({ details, picks: [{ level: 2 }] }), {});
   assert.deepEqual(extras({ details, picks: [{ level: 3 }] }), { "Draconic Resilience": 3 });
