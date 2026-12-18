@@ -445,6 +445,7 @@ export default function Sheet() {
     onWeapon: draft ? undefined : setWeapon,
     spells: {
       book: spellData.book,
+      lines: spellData.lines,
       matchers: spellData.matchers.rows,
       count: prepared,
       ...(!draft && { onOpen: (name) => setSpellWindow({ name }), onCount: () => setSpellWindow({ count: true }) }),
@@ -743,6 +744,7 @@ export default function Sheet() {
           turn={automatic.turn}
           old2014={automatic.old2014}
           feats={feats.feats}
+          spells={spellData}
           rules={rules}
           error={stateError}
           reminder={reminder}

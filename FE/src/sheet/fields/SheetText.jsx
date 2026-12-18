@@ -98,6 +98,7 @@ export default function SheetText({
     className: cls,
     value: draft,
     placeholder,
+    title: draft.trim() ? undefined : placeholder, // a longer one doesn't fit
     readOnly: !editable,
     autoFocus: editing,
     "aria-label": id,

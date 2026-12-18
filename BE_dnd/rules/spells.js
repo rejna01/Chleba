@@ -4,8 +4,10 @@ const KEPT = ["name", "source", "level", "school", "time", "range", "components"
 const NEW_RULES = "2024-09"; // when the 2024 Player's Handbook came out
 
 function damageOf(spell) {
-  const dice = /\{@damage (\d+d\d+)/.exec(JSON.stringify(spell.entries ?? ""))?.[1];
-  return dice && spell.damageInflict?.length ? { dice, type: spell.damageInflict[0] } : null;
+  const [, dice, after] = /\{@damage (\d+d\d+)[^}]*\}([^.]*)/.exec(JSON.stringify(spell.entries ?? "")) || [];
+  if (!dice || !spell.damageInflict?.length) return null;
+  const modifier = /^[^{]*(\+|plus) your spellcasting ability modifier/.test(after);
+  return { dice, type: spell.damageInflict[0], ...(modifier && { modifier }) };
 }
 
 function prepareSpells({ files, sources, books = {}, adventures = {} }) {

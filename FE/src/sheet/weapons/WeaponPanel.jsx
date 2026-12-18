@@ -7,9 +7,9 @@ import Panel from "../ui/Panel.jsx";
 import Panels from "../ViewsPanel.module.css";
 import Rules from "../rules/Rules.module.css";
 import Styles from "./Weapon.module.css";
-import { attack, knowsMasteries } from "./attack.js";
+import { knowsMasteries } from "./attack.js";
 import { recognise } from "./names.js";
-import { addWeapon, damageText, isDice, notesText, readWeapons, rowCells, sameRow, setRow, tidy, weaponRow, writeHit } from "./rows.js";
+import { addWeapon, damageText, isDice, notesText, numbersOf, readWeapons, rowCells, sameRow, setRow, tidy, weaponRow, writeHit } from "./rows.js";
 import { useWeapons } from "./useWeapons.js";
 import WeaponChoice from "./WeaponChoice.jsx";
 
@@ -57,7 +57,7 @@ function Weapon({ row: { row, notes }, data, texts, turn, ticked, bookName, onSt
   const { values, old2014 } = data;
   const [seen] = useState(() => (row ? rowCells(row, values) : { name: "", hit: "", damage: "", notes: "" }));
   const [start] = useState(() => (row ? startOf(row, data) : null));
-  const [base, setBase] = useState(start?.found ? { name: start.found.item ?? start.found.base.name, source: start.found.source } : null);
+  const [base, setBase] = useState(start?.found ? { name: start.found.item ?? start.found.base.name, source: start.found.source, ...(start.found.spell && { spell: true }) } : null);
   const [choosing, setChoosing] = useState(!base);
   const [picked, setPicked] = useState(false); // the search had the focus and is gone
   const [name, setName] = useState(seen.name.trim());
@@ -76,7 +76,7 @@ function Weapon({ row: { row, notes }, data, texts, turn, ticked, bookName, onSt
         bookName={bookName}
         onPick={(weapon, bonus) => {
           // a row keeps the name the player gave it; settings of another weapon don't fit
-          if (base && (base.name !== weapon.name || base.source !== weapon.source)) setForm({ magic: "", hit: "", damage: "", dice: "", extra: "" });
+          if (base && (base.name !== weapon.name || base.source !== weapon.source || base.spell !== weapon.spell)) setForm({ magic: "", hit: "", damage: "", dice: "", extra: "" });
           setBase(weapon);
           setPicked(true);
           if (!row) setName(bonus ? `${weapon.name} +${bonus}` : weapon.name);
@@ -87,23 +87,23 @@ function Weapon({ row: { row, notes }, data, texts, turn, ticked, bookName, onSt
       />
     );
   const found = base && recognise(name, { ...data, base });
-  if (!found) return <p className={Panels.note}>Tahle zbraň v datech není.</p>;
+  if (!found) return <p className={Panels.note}>V datech to není.</p>;
 
   const settings = tidy({ ...form, base, magic: numberOf(form.magic), hit: numberOf(form.hit), damage: numberOf(form.damage), as: name.trim() });
-  const of = (s) => attack({ base: found.base, magic: found.magic, settings: s, values, monk: data.monk, styles: data.styles });
+  const of = (s) => numbersOf(found, s, data);
   const result = of(settings);
   const automatic = of({});
-  const hit = writeHit(result.hit.total, seen.hit);
+  const hit = writeHit(result.hit, seen.hit);
   const damage = damageText(result.damage);
   const masteryByRules = knowsMasteries(turn);
   const mastery = settings.mastery ?? masteryByRules;
   const withMastery = found.base.mastery && !old2014;
-  const note = notes && !seen.notes.trim() ? notesText(found.base, withMastery && mastery) : undefined;
+  const note = notes && !found.spell && !seen.notes.trim() ? notesText(found.base, withMastery && mastery) : undefined;
 
   const problems = [
     ...(validNumber(form.magic) && validNumber(form.hit) && validNumber(form.damage) ? [] : ["Bonus je celé číslo od −99 do 99."]),
     ...(form.dice.trim() && !isDice(form.dice.trim()) ? ["Kostku napiš jako 1d10."] : []),
-    ...(name.trim() ? [] : ["Zbraň potřebuje název."]),
+    ...(name.trim() ? [] : ["Řádek potřebuje název."]),
   ];
   const replaced = [
     ["Atk", seen.hit, hit],
@@ -167,7 +167,7 @@ function Weapon({ row: { row, notes }, data, texts, turn, ticked, bookName, onSt
         )}
       </div>
       <div aria-live="polite">
-        <Result label="Atk" text={hit} parts={result.hit.parts} />
+        <Result label={result.hit.save ? "Save" : "Atk"} text={hit} parts={result.hit.parts} />
         {result.damage ? <Result label="Damage" text={damage} parts={result.damage.parts} /> : <p className={Panels.note}>Tahle zbraň nemá damage.</p>}
       </div>
       {onState && (
@@ -195,17 +195,17 @@ function Weapon({ row: { row, notes }, data, texts, turn, ticked, bookName, onSt
             </select>
           </label>
           <div className={Styles.ticks}>
-            {tick("Proficiency", settings.proficient !== false, (on) => set({ proficient: on ? undefined : false }))}
+            {!found.spell && tick("Proficiency", settings.proficient !== false, (on) => set({ proficient: on ? undefined : false }))}
             {result.versatile && tick(`Obouruč (${result.versatile})`, Boolean(settings.twoHands), (on) => set({ twoHands: on || undefined }))}
             {found.base.properties.includes("Light") && tick("Druhá ruka (bez modifikátoru do damage)", Boolean(settings.offHand), (on) => set({ offHand: on || undefined }))}
             {result.styles.map(style)}
             {withMastery && tick(`Umím mastery ${found.base.mastery}`, mastery, (on) => set({ mastery: on === masteryByRules ? undefined : on }))}
           </div>
           <div className={Rules.numbers}>
-            {field("Magic", "magic", String(found.magic), { inputMode: "numeric" })}
-            {field("Navíc Atk", "hit", "0", { inputMode: "numeric" })}
+            {!found.spell && field("Magic", "magic", String(found.magic), { inputMode: "numeric" })}
+            {field(result.hit.save ? "Navíc DC" : "Navíc Atk", "hit", "0", { inputMode: "numeric" })}
             {field("Navíc Damage", "damage", "0", { inputMode: "numeric" })}
-            {field("Vlastní kostka", "dice", found.base.dice ?? "")}
+            {!found.spell && field("Vlastní kostka", "dice", found.base.dice ?? "")}
           </div>
           {field("Další damage", "extra", "1d8 fire", { maxLength: 100 })}
         </>
@@ -249,8 +249,8 @@ function Weapon({ row: { row, notes }, data, texts, turn, ticked, bookName, onSt
 
 // What a weapon row is calculated from, and the search for a new one. Nothing is stored before the
 // button. `weapon`: see Weapon.
-export default function WeaponPanel({ weapon, values, turn, old2014, feats, rules, error, reminder, onState, onClose }) {
-  const { state, retry, data, properties, masteries } = useWeapons({ needed: true, values, old2014, feats, index: turn.index });
+export default function WeaponPanel({ weapon, values, turn, old2014, feats, spells, rules, error, reminder, onState, onClose }) {
+  const { state, retry, data, properties, masteries } = useWeapons({ needed: true, values, old2014, feats, turn, spells });
   const [again, setAgain] = useState(0); // opens the row anew after a conflict
   const index = rules.index;
   const name = weapon.row ? String(values[`weaponName${weapon.row}`] ?? "").trim() : "";

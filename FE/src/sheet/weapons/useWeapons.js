@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { ITEM_MATCHERS } from "../../dnd/fields/itemMatcher";
-import { SPELL_MATCHERS } from "../../dnd/fields/spellMatcher";
 import { monkOf, stylesOf } from "./attack.js";
 
 const ITEMS = ITEM_MATCHERS.map((m) => m.entity);
-const SPELLS = new Set(SPELL_MATCHERS.map((m) => m.entity.name)); // "Thorn Whip" is no whip
 
 // Ordinary weapons of the rules data, the same for every character: kept once loaded.
 let cached = null;
@@ -22,8 +20,8 @@ async function load() {
 }
 
 // What weapon rows are calculated from (see weaponRow); `data` is null until the rules are there.
-// Loads only when `needed`.
-export function useWeapons({ needed, values, old2014, feats, index }) {
+// Loads only when `needed`. `spells` from useSpells, `turn`: the picked classes with their details.
+export function useWeapons({ needed, values, old2014, feats, turn, spells }) {
   const [result, setResult] = useState(cached || { state: "loading", rules: null });
   const [attempt, setAttempt] = useState(0);
   const ready = result.state === "ready";
@@ -40,12 +38,15 @@ export function useWeapons({ needed, values, old2014, feats, index }) {
     setAttempt((n) => n + 1);
   };
   const { rules } = result;
+  const { picks, details, index } = turn;
+  const { lines, book } = spells;
+  const names = useMemo(() => new Set(lines.map((s) => s.name)), [lines]); // "Thorn Whip" is no whip
   const data = useMemo(
     () =>
       needed && rules
-        ? { values, weapons: rules.weapons, items: ITEMS, spells: SPELLS, old2014, monk: monkOf(values, old2014), styles: stylesOf({ values, feats, index }) }
+        ? { values, weapons: rules.weapons, items: ITEMS, spells: names, lines, book, picks, details, old2014, monk: monkOf(values, old2014), styles: stylesOf({ values, feats, index }) }
         : null,
-    [needed, rules, values, old2014, feats, index],
+    [needed, rules, values, old2014, feats, index, names, lines, book, picks, details],
   );
   return { state: result.state, retry, data, properties: rules?.properties, masteries: rules?.masteries };
 }

@@ -28,6 +28,9 @@ test("spells with their classes and edition, without texts", () => {
 test("the first damage of a spell", () => {
   assert.deepEqual(list[2].damage, { dice: "2d4", type: "fire" });
   assert.ok(!("damage" in list[0]));
+  const damage = (text) => prepareSpells({ files: [{ spell: [bolt("PHB", { entries: [text] })] }], sources: {} }).list[0].damage;
+  assert.deepEqual(damage("It deals {@damage 1d8} force damage plus your spellcasting ability modifier."), { dice: "1d8", type: "fire", modifier: true });
+  assert.deepEqual(damage("It deals {@damage 1d8}. It heals {@dice 1d4} + your spellcasting ability modifier."), { dice: "1d8", type: "fire" });
 });
 
 test("texts by book", () => {

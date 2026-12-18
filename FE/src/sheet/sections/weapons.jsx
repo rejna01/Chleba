@@ -35,7 +35,7 @@ export function WeaponsSection(p) {
   const after = p.section.props?.after;
   const list = useRows(p.values, columns.map((c) => c.prefix), p.section.props?.minRows ?? 3);
   const nameOf = (i) => (values[cellId("name", i)] ?? "").toString().trim();
-  const { data } = useWeapons({ needed: list.rows.some(nameOf), values, old2014, feats, index: turn.index });
+  const { data } = useWeapons({ needed: list.rows.some(nameOf), values, old2014, feats, turn, spells: p.spells });
   const last = list.rows.length;
   const rows = useMemo(() => (data ? Array.from({ length: last }, (_, at) => weaponRow(at + 1, data)) : []), [data, last]);
   const notes = names.includes("notes");

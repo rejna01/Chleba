@@ -3,7 +3,7 @@ import { freeCasts } from "../spells/rows.js";
 import { Amount } from "./resources.jsx";
 import { Text } from "./parts.jsx";
 
-// `p.spells`: { book, matchers, count, onOpen, onSearch, onCount }; the last three are missing while
+// `p.spells`: { book, lines, matchers, count, onOpen, onSearch, onCount }; the last three are missing while
 // arranging boxes, and without editing there is no search.
 
 // The name in a spell row, with the free casts of the spell and the button of its window.

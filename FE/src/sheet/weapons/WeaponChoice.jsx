@@ -3,8 +3,8 @@ import Panels from "../ViewsPanel.module.css";
 import Rules from "../rules/Rules.module.css";
 import { splitBonus, weaponOptions } from "./names.js";
 
-// Searches ordinary and magic weapons. "+1 longsword" finds the longsword and keeps the +1:
-// onPick({ name, source }, bonus).
+// Searches ordinary and magic weapons and spells that attack. "+1 longsword" finds the longsword and keeps the +1:
+// onPick({ name, source, spell? }, bonus).
 export default function WeaponChoice({ data, ticked, bookName, start = "", onPick, onCancel }) {
   const [search, setSearch] = useState(start);
   const [everything, setEverything] = useState(false);
@@ -16,11 +16,11 @@ export default function WeaponChoice({ data, ticked, bookName, start = "", onPic
     () => weaponOptions({ ...data, ticked: everything ? null : ticked, search: splitBonus(search).text }),
     [data, ticked, everything, search],
   );
-  const pick = ({ name, source, magic }) => onPick({ name, source }, magic ? 0 : bonus);
+  const pick = ({ name, source, magic, spell }) => onPick({ name, source, ...(spell && { spell }) }, magic || spell ? 0 : bonus);
   return (
     <>
       <div className={`${Panels.row} ${Rules.search}`}>
-        <input ref={first} className={Panels.grow} type="search" placeholder="Hledat zbraň" aria-label="Hledat zbraň" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <input ref={first} className={Panels.grow} type="search" placeholder="Hledat zbraň nebo kouzlo" aria-label="Hledat zbraň nebo kouzlo" value={search} onChange={(e) => setSearch(e.target.value)} />
         {onCancel && (
           <button type="button" onClick={onCancel}>
             Zpět
@@ -29,7 +29,7 @@ export default function WeaponChoice({ data, ticked, bookName, start = "", onPic
       </div>
       <ul className={Rules.list}>
         {lines.map((l) => (
-          <li key={`${l.name}|${l.source}`}>
+          <li key={`${l.name}|${l.source}|${l.spell ?? ""}`}>
             <button type="button" className={Rules.option} onClick={() => pick(l)}>
               {l.name}
               {l.magic ? ` (+${l.magic})` : ""}

@@ -1,11 +1,12 @@
 // Weapon rows: what the cells say, what they would say by the rules, and the hidden field `_weapons`:
-// { [row]: { base: { name, source }, as, ability?, proficient?, twoHands?, offHand?, styles?, magic?,
+// { [row]: { base: { name, source, spell? }, as, ability?, proficient?, twoHands?, offHand?, styles?, magic?,
 // hit?, damage?, dice?, extra?, mastery? } }, only what differs from the automatic. `as`: the
 // name the row had then. What isn't understood stays there.
 
 import { ABILITIES } from "../abilities.js";
 import { attack } from "./attack.js";
 import { recognise } from "./names.js";
+import { spellAttack } from "./spellAttack.js";
 
 const FIELD = "_weapons";
 const CELLS = { name: "weaponName", hit: "weaponAttackBonus", damage: "weaponDamage", notes: "weaponNotes" };
@@ -33,7 +34,7 @@ export function tidy(s) {
   if (!object(s) || !object(s.base) || !text(s.base.name) || typeof s.base.source !== "string") return null;
   const styles = Object.fromEntries(Object.entries(object(s.styles) || {}).filter(([, on]) => typeof on === "boolean"));
   return {
-    base: { name: s.base.name, source: s.base.source },
+    base: { name: s.base.name, source: s.base.source, ...(s.base.spell === true && { spell: true }) },
     ...(text(s.as) && { as: s.as }),
     ...(ABILITIES.some((a) => a.id === s.ability) && { ability: s.ability }),
     ...(s.proficient === false && { proficient: false }),
@@ -63,11 +64,16 @@ export function readNumber(cell) {
   return found ? Number(found[2]) * (found[1] === "-" || found[1] === "−" ? -1 : 1) : null;
 }
 
+// "DC 15" or "DC 15 dex"; null for everything else
+const DC = /^\s*DC\s*(\d{1,2})(?:\s+\p{L}+)?\s*$/iu;
+export const readDc = (cell) => Number(DC.exec(str(cell))?.[1] ?? NaN) || null;
+
 const signed = (n) => (n < 0 ? `-${-n}` : `+${n}`);
 
-// the number in the form the cell had before
-export function writeHit(total, before) {
+// the number in the form the cell had before; `hit` from attack() or spellAttack()
+export function writeHit({ total, save }, before) {
   if (total === null) return null;
+  if (save) return readDc(before) === null ? `DC ${total} ${save}` : str(before).trim().replace(/\d+/, total);
   if (readNumber(before) !== null && /d/i.test(before)) return `1d20${signed(total)}`;
   return /^\s*\d+\s*$/.test(str(before)) ? String(total) : signed(total);
 }
@@ -94,7 +100,7 @@ function readDamage(cell, extra) {
   return found ? `${found[1]}${Number(found[3]) ? found[2] + found[3] : ""}` : null;
 }
 
-const sameWeapon = (a, b) => (a.item ?? a.base.name) === (b.item ?? b.base.name);
+const sameWeapon = (a, b) => !a.spell === !b.spell && (a.item ?? a.base.name) === (b.item ?? b.base.name);
 const sameName = (a, b) => str(a).trim().toLowerCase() === str(b).trim().toLowerCase();
 
 // The weapon of a row: by its settings while it has the name they were made for, or one that means
@@ -107,19 +113,23 @@ function weaponOf(name, settings, data) {
   return { found: linked ? chosen : byName, linked };
 }
 
-// `data`: { values, weapons, items, old2014, monk, styles }. `hit` and `damage` are the texts by the
+// The numbers of a weapon or a spell that recognise() found.
+export const numbersOf = (found, settings, data) =>
+  found.spell ? spellAttack({ ...data, spell: found.spell, settings }) : attack({ ...data, base: found.base, magic: found.magic, settings });
+
+// `data`: see useWeapons.js. `hit` and `damage` are the texts by the
 // rules, `offers` the ones that differ from what a row set in the window says.
 export function weaponRow(i, data) {
-  const { values, monk, styles } = data;
+  const { values } = data;
   const cell = (name) => str(values[cellId(name, i)]);
   const all = readWeapons(values[FIELD])[i];
   const { found, linked } = weaponOf(cell("name"), all, data);
   const settings = linked ? all : {};
   if (!found) return { name: cell("name"), found, linked, settings, hit: null, damage: null, offers: { hit: null, damage: null } };
-  const result = attack({ base: found.base, magic: found.magic, settings, values, monk, styles });
-  const hit = writeHit(result.hit.total, cell("hit"));
+  const result = numbersOf(found, settings, data);
+  const hit = writeHit(result.hit, cell("hit"));
   const damage = damageText(result.damage);
-  const written = { hit: readNumber(cell("hit")), damage: readDamage(cell("damage"), settings.extra) };
+  const written = { hit: (result.hit.save ? readDc : readNumber)(cell("hit")), damage: readDamage(cell("damage"), settings.extra) };
   return {
     name: cell("name"),
     found,

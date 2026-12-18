@@ -2,6 +2,9 @@
 // recognised in the name the player wrote.
 
 import { matches } from "../rules/classes.js";
+import { levelText } from "../spells/details.js";
+import { recogniseSpell } from "../spells/names.js";
+import { isAttackSpell } from "./spellAttack.js";
 
 export const UNARMED = { name: "Unarmed Strike", source: "", edition: null, ranged: false, simple: true, dice: "1", type: "Bludgeoning", properties: [] };
 
@@ -119,14 +122,18 @@ const named = (text, name) => (plain(name).includes(" ") ? ` ${plain(text)} `.in
 const isWeapon = (item) => Boolean(item?.name && item.dmg1);
 
 // { base, magic, item: name | null, source } or null. `base`: the one the player picked for the row.
-// `spells`: names that are no weapons.
-export function recognise(text, { weapons, items, old2014, base, spells }) {
+// `spells`: names that are no weapons. `book` and `lines`: the spells, see useSpells.js; the ones with an
+// attack or a save and damage give { spell, base, … }.
+export function recognise(text, { weapons, items, old2014, base, spells, book, lines }) {
+  if (base?.spell) return asWeapon(lines?.find((s) => s.name === base.name && s.source === base.source));
   if (base) {
     const item = items.find((x) => isWeapon(x) && x.name === base.name && x.source === base.source);
     if (item) return withBonus(magicWeapon(item, weapons), text);
     const found = [UNARMED, ...weapons].find((w) => w.name === base.name && w.source === base.source);
     return found ? { base: found, magic: writtenBonus(text), item: null, source: found.source } : null;
   }
+  const spell = asWeapon(recogniseSpell(text, book));
+  if (spell) return spell;
   if (isSpell(text, spells)) return null;
   const magic = items.filter((x) => isWeapon(x) && named(text, x.name));
   if (magic.length) {
@@ -138,11 +145,16 @@ export function recognise(text, { weapons, items, old2014, base, spells }) {
   return found ? { base: found, magic: writtenBonus(text), item: null, source: found.source } : null;
 }
 
+const asWeapon = (spell) =>
+  spell && isAttackSpell(spell)
+    ? { spell, base: { name: spell.name, source: spell.source, spell: true, edition: spell.edition, properties: [] }, magic: 0, item: null, source: spell.source }
+    : null;
+
 const withBonus = (found, text) => ({ ...found, magic: found.magic || writtenBonus(text) });
 
-// Lines to pick from: ordinary weapons, then magic ones, of the ticked books and the character's
+// Lines to pick from: ordinary weapons, magic ones, then spells, of the ticked books and the character's
 // edition (a weapon without one stays). `ticked` null: everything.
-export function weaponOptions({ weapons, items, ticked, old2014, search }) {
+export function weaponOptions({ weapons, items, lines: spells = [], ticked, old2014, search }) {
   const czech = czechName(search);
   const order = (a, b) => a.name.localeCompare(b.name) || a.source.localeCompare(b.source);
   const lines = [
@@ -151,6 +163,7 @@ export function weaponOptions({ weapons, items, ticked, old2014, search }) {
       const { base, magic } = magicWeapon(x, weapons);
       return { name: x.name, source: x.source, edition: base.edition, base, magic, dice: base.dice, type: base.type };
     }),
+    ...spells.filter(isAttackSpell).sort(order).map((s) => ({ name: s.name, source: s.source, edition: s.edition, magic: 0, dice: levelText(s.level), spell: true })),
   ].filter((l) => matches(l.name, search) || l.name === czech);
   const inBooks = lines.filter((l) => !ticked || !l.source || ticked.has(l.source));
   const mine = old2014 ? "2014" : "2024";

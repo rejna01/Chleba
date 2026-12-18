@@ -13,8 +13,8 @@ const row = (values, i = 1) => weaponRow(i, { values: { ...SCORES, ...values }, 
 test("numbers in the players' own forms", () => {
   assert.deepEqual(["8", "+8", "1d20+8", " 1d20 + 8 ", "1d20-1", "−1"].map(readNumber), [8, 8, 8, 8, -1, -1]);
   for (const text of ["1d20+prof+str", "DC 16 dex", "4/7", "MAD+3", "1d6+3", "+7\n+2", "7 (10)", "", undefined]) assert.equal(readNumber(text), null, text);
-  assert.deepEqual([writeHit(8, "1d20+7"), writeHit(8, "7"), writeHit(8, "+7"), writeHit(8, ""), writeHit(-1, "1d20+3"), writeHit(-1, "3"), writeHit(0, "")], ["1d20+8", "8", "+8", "+8", "1d20-1", "-1", "+0"]);
-  assert.equal(writeHit(null, ""), null);
+  assert.deepEqual([writeHit({ total: 8 }, "1d20+7"), writeHit({ total: 8 }, "7"), writeHit({ total: 8 }, "+7"), writeHit({ total: 8 }, ""), writeHit({ total: -1 }, "1d20+3"), writeHit({ total: -1 }, "3"), writeHit({ total: 0 }, "")], ["1d20+8", "8", "+8", "+8", "1d20-1", "-1", "+0"]);
+  assert.equal(writeHit({ total: null }, ""), null);
 });
 
 test("damage in words", () => {
