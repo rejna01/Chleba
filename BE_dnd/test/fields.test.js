@@ -267,3 +267,15 @@ test("many: the first sending of a change doesn't take the same text from elsewh
   assert.deepEqual((await res.json()).current, { currentHitPoints: "57" });
   assert.equal((await send()).status, 200);
 });
+
+test("a request sent again counts as stored only when all of it is", async () => {
+  await start();
+  await putMany([change("sp", "", "10"), change("_wallets", "", "a")]);
+  await put("sp", "15"); // another device, the same amount by chance
+  const again = await putMany([change("sp", "10", "15"), change("_wallets", "a", "b")]);
+  assert.equal(again.status, 409);
+  assert.deepEqual([(await again.json()).current, stored("_wallets")], [{ sp: "15" }, "a"]);
+  assert.equal((await putMany([change("sp", "15", "20"), change("_wallets", "a", "b")])).status, 200);
+  assert.equal((await putMany([change("sp", "15", "20"), change("_wallets", "a", "b")])).status, 200); // really the same one
+  assert.deepEqual([stored("sp"), stored("_wallets")], ["20", "b"]);
+});

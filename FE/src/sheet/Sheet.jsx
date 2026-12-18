@@ -802,6 +802,7 @@ export default function Sheet() {
           error={stateError}
           reminder={reminder}
           onState={onState}
+          onFresh={() => settled().then(load)} // what is typed first, or the old number would come back
           onClose={() => {
             setCoins(null);
             state.clearError(); // it was said in the window

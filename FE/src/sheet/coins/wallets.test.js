@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { worth } from "./money.js";
-import { addWallet, book, booked, plan, readWallets, removeWallet, renameWallet, undo, undoProblem } from "./wallets.js";
+import { addWallet, book, booked, plan, readWallets, removeProblem, removeWallet, renameWallet, undo, undoProblem } from "./wallets.js";
 
 const START = { gp: "222", sp: "17", ep: "-", _wallets: '{"list":[{"id":"a","name":"Truhla","coins":{"gp":300},"x":1}],"y":2}' };
 const spend = (coins, more) => book({ id: "1", at: "T", kind: "spend", from: "main", coins, note: "potion", ...more });
@@ -17,7 +17,7 @@ test("reading", () => {
   assert.deepEqual(readWallets({}).wallets.length, 1);
   // what isn't a wallet or an amount
   const odd = readWallets({ _wallets: '{"list":[null,{"id":"main","name":"x"},{"id":"b"},{"id":"c","name":"C","coins":{"gp":-5,"sp":"2"}}],"log":[null,{"id":"z"}]}' });
-  assert.deepEqual([odd.wallets.map((w) => w.id), odd.wallets[1].coins.gp, odd.wallets[1].coins.sp, odd.log], [["main", "c"], 0, 0, []]);
+  assert.deepEqual([odd.wallets.map((w) => w.id), odd.wallets[1].coins.gp, odd.wallets[1].coins.sp, odd.log], [["main", "c"], null, null, []]); // not 0: something is there
 });
 
 test("spending writes only the changed boxes and the log", () => {
@@ -116,4 +116,30 @@ test("a stored text that can't be read is never overwritten", () => {
     assert.deepEqual([readWallets(odd).broken, readWallets(odd).wallets.length], [true, 1], _wallets);
     for (const change of [spend({ gp: 1 }), addWallet({ id: "b", name: "B" }), renameWallet("a", "B"), undo("1")]) assert.deepEqual(change(odd), {});
   }
+});
+
+test("a wallet that can't be removed says why", () => {
+  assert.equal(removeProblem(START, "a"), "");
+  assert.equal(removeProblem({ ...START, gp: "asi 20" }, "a"), "Políčko GP neumím přečíst, nejdřív ho oprav.");
+  assert.equal(removeProblem({ ...START, gp: "999998" }, "a"), "Nejvíc je 999999.");
+  assert.equal(removeProblem(START, "gone"), "Peněženka už neexistuje.");
+});
+
+test("amounts that can't be read aren't thrown away", () => {
+  for (const coins of ['{"gp":"300"}', '{"gp":2.5}', '{"gp":-1}', '{"gp":1,"sp":"5"}', '{"gp":1000000}']) {
+    const odd = { gp: "1", _wallets: `{"list":[{"id":"a","name":"Truhla","coins":${coins}}]}` };
+    assert.equal(removeProblem(odd, "a"), "V peněžence Truhla je něco, co neumím přečíst.", coins);
+    assert.deepEqual(removeWallet("a", { id: "9", at: "T" })(odd), {}, coins);
+  }
+});
+
+test("two wallets of one id can't be told apart, so nothing is changed", () => {
+  const odd = { ...START, _wallets: '{"list":[{"id":"a","name":"A","coins":{"gp":5}},{"id":"a","name":"B","coins":{"gp":50}}]}' };
+  assert.equal(readWallets(odd).broken, true);
+  assert.deepEqual(spend({ gp: 1 }, { from: "a" })(odd), {});
+});
+
+test("undo writes only coins", () => {
+  const odd = { equipment: "ropes", gp: "5", _wallets: '{"log":[{"id":"1","asked":{},"parts":[{"wallet":"main","delta":{"equipment":1}}]}]}' };
+  assert.deepEqual([readWallets(odd).log, undo("1")(odd)], [[], {}]);
 });

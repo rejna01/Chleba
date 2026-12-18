@@ -125,8 +125,8 @@ const isChange = (c) =>
 /**
  * PUT /fields/many
  * Body: { id, changes: [{ nameOfField, value, expected }] }. Stores all of them or none: each only
- * over the text it was based on (`expected`). What already has the new text is taken for the same
- * request sent again, except with `first: true`: then somebody else stored it.
+ * over the text it was based on (`expected`). When all of them already have the new text, it is taken for
+ * the same request sent again, except with `first: true`: then somebody else stored it.
  */
 router.put("/many", (req, res) => {
   const { id, changes, first } = req.body;
@@ -138,13 +138,13 @@ router.put("/many", (req, res) => {
   const write = db.prepare("INSERT OR REPLACE INTO fields (entity_id, field_name, value) VALUES (?, ?, ?)");
   const current = db.transaction(() => {
     const differs = {}; // all of them, so the caller never mixes new and old values
-    let conflict = false;
+    let same = first !== true;
     for (const { nameOfField, value, expected } of changes) {
       const stored = String(read.get(id, nameOfField)?.value ?? "");
       if (stored !== expected) differs[nameOfField] = stored;
-      if (stored !== expected && (first === true || stored !== value)) conflict = true;
+      if (stored !== value) same = false;
     }
-    if (conflict) return differs;
+    if (Object.keys(differs).length && !same) return differs;
     for (const c of changes) write.run(id, c.nameOfField, c.value);
     return null;
   })();

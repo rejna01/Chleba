@@ -13,9 +13,10 @@ const LOG = 10;
 const GONE = "Peněženka už neexistuje.";
 
 const object = (v) => Boolean(v && typeof v === "object" && !Array.isArray(v));
-const amount = (n) => (Number.isInteger(n) && n > 0 ? Math.min(n, MOST) : 0);
+// null: something this code didn't write
+const amount = (n) => (n === undefined ? 0 : Number.isInteger(n) && n >= 0 && n <= MOST ? n : null);
 const isWallet = (w) => object(w) && typeof w.id === "string" && w.id !== MAIN && typeof w.name === "string";
-const isPart = (p) => object(p) && typeof p.wallet === "string" && object(p.delta) && Object.values(p.delta).every(Number.isInteger);
+const isPart = (p) => object(p) && typeof p.wallet === "string" && object(p.delta) && Object.entries(p.delta).every(([c, n]) => COINS.includes(c) && Number.isInteger(n));
 const isEntry = (e) => object(e) && typeof e.id === "string" && object(e.asked) && Array.isArray(e.parts) && e.parts.every(isPart);
 
 // what is stored, with everything this code doesn't know; null when it can't be read
@@ -24,13 +25,15 @@ function stored(values) {
   try {
     const all = JSON.parse(values[FIELD]);
     const { list = [], log = [], ...rest } = all;
-    return object(all) && Array.isArray(list) && Array.isArray(log) ? { ...rest, list, log } : null;
+    const fits = object(all) && Array.isArray(list) && Array.isArray(log);
+    const ids = fits ? list.filter(isWallet).map((w) => w.id) : [];
+    return fits && new Set(ids).size === ids.length ? { ...rest, list, log } : null;
   } catch {
     return null;
   }
 }
 
-// { wallets: [{ id, name, coins }], log, broken }; a coin of "U sebe" is null when its box can't be read
+// { wallets: [{ id, name, coins }], log, broken }; a coin is null when it can't be read
 export function readWallets(values) {
   const raw = stored(values);
   const main = { id: MAIN, name: MAIN_NAME, coins: Object.fromEntries(COINS.map((c) => [c, readBox(values[c], c)])) };
@@ -138,15 +141,23 @@ export const renameWallet = (id, name) =>
     return next && list.some((w) => isWallet(w) && w.id === id && w.name !== next) ? list.map((w) => (w?.id === id ? { ...w, name: next } : w)) : list;
   });
 
-// what is left in it goes to "U sebe"
+const removal = (values, wallet) => plan(values, { kind: "move", from: wallet.id, to: MAIN, coins: wallet.coins });
+
+// Why a wallet can't be removed, "" when it can: what is in it goes to "U sebe".
+export function removeProblem(values, id) {
+  const wallet = readWallets(values).wallets.find((w) => w.id === id && id !== MAIN);
+  if (!wallet) return GONE;
+  if (COINS.some((c) => wallet.coins[c] === null)) return `V peněžence ${wallet.name} je něco, co neumím přečíst.`;
+  return worth(wallet.coins) ? (removal(values, wallet).problem ?? "") : "";
+}
+
 export const removeWallet = (id, { id: entry, at }) => (values) => {
   const { wallets, broken } = readWallets(values);
   const wallet = wallets.find((w) => w.id === id);
-  if (broken || !wallet || id === MAIN) return {};
+  if (broken || removeProblem(values, id)) return {};
   const without = (raw) => ({ ...raw, list: raw.list.filter((w) => w?.id !== id) });
   if (!worth(wallet.coins)) return editing((list) => without({ list }).list)(values);
-  const { parts } = plan(values, { kind: "move", from: id, to: MAIN, coins: wallet.coins });
-  if (!parts) return {};
+  const { parts } = removal(values, wallet);
   // the list of changes can't look the name up any more
   const named = parts.map((p) => (p.wallet === id ? { ...p, name: wallet.name } : p));
   return applied(values, parts, (raw) => logged({ id: entry, at, kind: "move", asked: askedOf(wallet.coins), parts: named })(without(raw)));

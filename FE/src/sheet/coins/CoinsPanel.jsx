@@ -5,7 +5,7 @@ import Styles from "./Coins.module.css";
 import Panel from "../ui/Panel.jsx";
 import { newId } from "../rules/newId.js";
 import { COINS, coinsText, goldText, worth } from "./money.js";
-import { MAIN, NAME_LENGTH, addWallet, book, booked, plan, readWallets, removeWallet, renameWallet, undo, undoProblem } from "./wallets.js";
+import { MAIN, NAME_LENGTH, addWallet, book, booked, plan, readWallets, removeProblem, removeWallet, renameWallet, undo, undoProblem } from "./wallets.js";
 
 const BOXES = [...COINS].reverse(); // the order of the boxes on the sheet
 const KINDS = { add: "Přidat", spend: "Utratit", move: "Přesunout" };
@@ -74,8 +74,8 @@ function History({ values, wallets, log, onUndo }) {
 }
 
 // Adds, spends and moves coins of the wallets; nothing is stored before the main button. `start`: the id of
-// the wallet to open. `onState(change)` as in useSheetState.
-export default function CoinsPanel({ values, start = MAIN, error, reminder, onState, onClose }) {
+// the wallet to open. `onState(change)` as in useSheetState; `onFresh` loads what other devices changed.
+export default function CoinsPanel({ values, start = MAIN, error, reminder, onState, onFresh, onClose }) {
   const { wallets, log, broken } = readWallets(values);
   const [open, setOpen] = useState(start);
   const [kind, setKind] = useState("spend");
@@ -90,12 +90,18 @@ export default function CoinsPanel({ values, start = MAIN, error, reminder, onSt
     if (!saving) first.current?.focus(); // also after saving, for the next change
   }, [saving]);
 
+  const fresh = useRef(onFresh);
+  useEffect(() => {
+    fresh.current = onFresh;
+  }, [onFresh]);
+  useEffect(() => void fresh.current(), []);
+
+  const exists = (id) => wallets.some((w) => w.id === id);
   const wallet = wallets.find((w) => w.id === open) || wallets[0];
   // another device removed the chosen one: the coins must not go elsewhere by themselves
-  const gone = [open, ...(kind === "move" && target ? [target] : [])].some((id) => !wallets.some((w) => w.id === id));
+  const gone = !exists(open) || (kind === "move" && !exists(target));
   const others = wallets.filter((w) => w !== wallet);
-  const mode = kind === "move" && !others.length ? "spend" : kind;
-  const to = others.find((w) => w.id === target) || others[0];
+  const already = !saving && booked(values, form.id); // its answer got lost, but it is stored
   const unreadable = COINS.filter((c) => wallets[0].coins[c] === null);
 
   // another change is meant, so it is no repeat of the one before
@@ -108,11 +114,25 @@ export default function CoinsPanel({ values, start = MAIN, error, reminder, onSt
     setAsking(null);
     edit({});
   };
-  const openWallet = choose(setOpen);
+  const firstBut = (id) => wallets.find((w) => w.id !== id)?.id ?? null;
+  const pickKind = choose((next) => {
+    setKind(next);
+    if (next === "move") setTarget(firstBut(open));
+  });
+  const pickTarget = choose(setTarget);
+  const openWallet = (id) => {
+    choose(setOpen)(id);
+    if (kind !== "move" || (target !== id && exists(target))) return;
+    setTarget(firstBut(id));
+    if (firstBut(id)) return;
+    setKind("spend"); // nowhere to move, and what was typed wasn't meant to be spent
+    edit({ amounts: {} });
+  };
+  const another = () => setForm({ ...EMPTY, id: newId() });
 
   const typed = BOXES.filter((c) => (form.amounts[c] ?? "").trim());
   const wrong = typed.some((c) => !/^\d+$/.test(form.amounts[c].trim()));
-  const what = { kind: mode, from: wallet.id, ...(mode === "move" && { to: to.id }), coins: Object.fromEntries(typed.map((c) => [c, Number(form.amounts[c])])) };
+  const what = { kind, from: open, ...(kind === "move" && { to: target }), coins: Object.fromEntries(typed.map((c) => [c, Number(form.amounts[c])])) };
   const planned = gone ? { problem: "Peněženka už neexistuje, vyber znovu." } : wrong ? { problem: "Piš jen celá čísla." } : plan(values, what);
 
   // resolves to whether `done` is true about what is stored now
@@ -124,7 +144,8 @@ export default function CoinsPanel({ values, start = MAIN, error, reminder, onSt
     const r = await onState(change);
     busy.current = false;
     setSaving(false);
-    if (!r.ok) return false; // said by `error`
+    if (!r.ok) return false; // said by `error`, and the values are loaded again
+    fresh.current();
     const stored = done({ ...r.from, ...r.stored });
     if (!stored) setProblem(CHANGED);
     return stored;
@@ -132,9 +153,9 @@ export default function CoinsPanel({ values, start = MAIN, error, reminder, onSt
   const has = (id, fits = () => true) => (after) => readWallets(after).wallets.some((w) => w.id === id && fits(w));
   const save = async (e) => {
     e.preventDefault();
-    if (!planned.parts) return;
+    if (!planned.parts || already) return;
     const change = book({ id: form.id, at: new Date().toISOString(), note: form.note, ...what });
-    if (await send(change, (after) => booked(after, form.id))) setForm({ ...EMPTY, id: newId() });
+    if (await send(change, (after) => booked(after, form.id))) another();
   };
   const add = async (name) => {
     const id = newId();
@@ -143,10 +164,13 @@ export default function CoinsPanel({ values, start = MAIN, error, reminder, onSt
   const rename = async (name) => {
     if (await send(renameWallet(wallet.id, name), has(wallet.id))) setAsking(null);
   };
+  const stuck = asking === "remove" ? removeProblem(values, wallet.id) : "";
   const remove = async () => {
     if (await send(removeWallet(wallet.id, { id: newId(), at: new Date().toISOString() }), (after) => !has(wallet.id)(after))) {
-      setTarget(null);
-      openWallet(MAIN);
+      setOpen(MAIN);
+      setKind("spend");
+      setAsking(null);
+      another();
     }
   };
 
@@ -179,7 +203,7 @@ export default function CoinsPanel({ values, start = MAIN, error, reminder, onSt
               <span className={`${Panels.grow} ${Styles.text}`}>
                 <b>{wallet.name}:</b> {coinsText(wallet.coins)}
               </span>
-              {wallet.id !== MAIN && (
+              {wallet.id !== MAIN && !gone && (
                 <>
                   <button type="button" onClick={() => setAsking("rename")}>
                     Přejmenovat
@@ -190,24 +214,26 @@ export default function CoinsPanel({ values, start = MAIN, error, reminder, onSt
                 </>
               )}
             </div>
-            {asking === "rename" && <NameForm key={wallet.id} label="Nový název" button="Uložit" start={wallet.name} onSave={rename} onCancel={() => setAsking(null)} />}
-            {asking === "remove" && (
+            {asking === "rename" && wallet.id !== MAIN && <NameForm key={wallet.id} label="Nový název" button="Uložit" start={wallet.name} onSave={rename} onCancel={() => setAsking(null)} />}
+            {asking === "remove" && wallet.id !== MAIN && (
               <div role="alert" className={Panels.confirm}>
-                Opravdu odebrat?{worth(wallet.coins) > 0 && ` ${coinsText(wallet.coins)} se přesune do U sebe.`}
-                <button type="button" onClick={remove}>
-                  Ano
-                </button>
+                {stuck ? `Nejde odebrat. ${stuck}` : `Opravdu odebrat?${worth(wallet.coins) > 0 ? ` ${coinsText(wallet.coins)} se přesune do U sebe.` : ""}`}
+                {!stuck && (
+                  <button type="button" onClick={remove}>
+                    Ano
+                  </button>
+                )}
                 <button type="button" onClick={() => setAsking(null)}>
-                  Ne
+                  {stuck ? "Rozumím" : "Ne"}
                 </button>
               </div>
             )}
             <form className={Styles.form} onSubmit={save}>
               <div className={Panels.actions}>
                 {Object.entries(KINDS)
-                  .filter(([k]) => k !== "move" || others.length)
+                  .filter(([k]) => k !== "move" || others.length || kind === "move")
                   .map(([k, label]) => (
-                    <button key={k} type="button" aria-pressed={k === mode} onClick={() => choose(setKind)(k)}>
+                    <button key={k} type="button" aria-pressed={k === kind} disabled={k === "move" && !others.length} onClick={() => pickKind(k)}>
                       {label}
                     </button>
                   ))}
@@ -228,11 +254,12 @@ export default function CoinsPanel({ values, start = MAIN, error, reminder, onSt
                   </label>
                 ))}
               </div>
-              {mode === "move" && (
+              {kind === "move" && (
                 <div className={Panels.actions}>
                   <label className={Styles.target}>
                     Kam{" "}
-                    <select value={to.id} onChange={(e) => choose(setTarget)(e.target.value)}>
+                    <select value={exists(target) ? target : ""} onChange={(e) => pickTarget(e.target.value)}>
+                      {!exists(target) && <option value="">vyber</option>}
                       {others.map((w) => (
                         <option key={w.id} value={w.id}>
                           {w.name}
@@ -250,16 +277,17 @@ export default function CoinsPanel({ values, start = MAIN, error, reminder, onSt
                 <input className={Styles.note} autoComplete="off" placeholder="nemusíš vyplnit" maxLength={80} value={form.note} onChange={(e) => edit({ note: e.target.value })} />
               </label>
               <div role="status" className={Styles.text}>
-                {planned.parts?.map(({ wallet: id, delta }) => {
+                {already && "Tahle změna už je uložená."}
+                {!already && planned.parts?.map(({ wallet: id, delta }) => {
                   const changed = wallets.find((w) => w.id === id);
                   return (
                     <div key={id}>
-                      {mode === "move" && `${changed.name}: `}
+                      {kind === "move" && `${changed.name}: `}
                       {previewOf(changed, delta)}
                     </div>
                   );
                 })}
-                {typed.length > 0 && planned.problem}
+                {!already && typed.length > 0 && planned.problem}
               </div>
               {problem && (
                 <p role="alert" className={Panels.error}>
@@ -267,9 +295,15 @@ export default function CoinsPanel({ values, start = MAIN, error, reminder, onSt
                 </p>
               )}
               <div className={Panels.actions}>
-                <button type="submit" className={Panels.main} disabled={saving || !planned.parts}>
-                  {saving ? "Ukládám…" : KINDS[mode]}
-                </button>
+                {already ? (
+                  <button type="button" className={Panels.main} onClick={another}>
+                    Další
+                  </button>
+                ) : (
+                  <button type="submit" className={Panels.main} disabled={saving || !planned.parts}>
+                    {saving ? "Ukládám…" : KINDS[kind]}
+                  </button>
+                )}
               </div>
             </form>
             <History values={values} wallets={wallets} log={log} onUndo={(id) => send(undo(id), (after) => !booked(after, id))} />
