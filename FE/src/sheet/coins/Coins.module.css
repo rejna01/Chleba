@@ -22,10 +22,10 @@
 }
 .amounts {
   display: grid;
-  grid-template-columns: repeat(var(--coins, 5), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--coins, 5), 1fr);
   align-items: end;
   gap: 6px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .ep {
   display: grid;

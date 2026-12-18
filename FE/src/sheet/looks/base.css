@@ -358,7 +358,7 @@
 }
 .sheet-coins {
   display: grid;
-  grid-template-columns: repeat(var(--coins, 5), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--coins, 5), 1fr);
   gap: 6px;
 }
 .sheet-coin {
@@ -366,7 +366,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: space-between; /* the numbers in one line, also under a longer name */
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-align: center;
 }
 .sheet-wallet {

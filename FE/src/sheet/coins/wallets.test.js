@@ -162,7 +162,7 @@ test("choosing what EP is changes nothing else", () => {
   assert.deepEqual(stored(setEp({ kind: "off" })(OWN)).ep, { kind: "off" });
   assert.equal("ep" in stored(setEp({ kind: "normal" })(OWN)), false);
   assert.deepEqual([setEp({ kind: "normal" })({}), setEp({ kind: "own", name: " " })(START), own({ _wallets: "[oops" })], [{}, {}, {}]);
-  assert.equal(stored(setEp({ kind: "own", name: "x".repeat(50) })(START)).ep.name.length, 16);
+  assert.equal(stored(setEp({ kind: "own", name: "x".repeat(50) })(START)).ep.name.length, 12);
 });
 
 test("an own currency never pays for other coins and the other way round", () => {

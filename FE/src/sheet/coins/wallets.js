@@ -9,7 +9,7 @@ import { COINS, MOST, NORMAL_EP, coinName, coinsText, goldText, pay, readBox, wo
 export const MAIN = "main";
 export const MAIN_NAME = "U sebe";
 export const NAME_LENGTH = 40;
-export const EP_LENGTH = 16;
+export const EP_LENGTH = 12;
 const FIELD = "_wallets";
 const LOG = 10;
 const GONE = "Peněženka už neexistuje.";

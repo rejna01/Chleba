@@ -5,7 +5,7 @@
 **What:** each character says in the coins window (Nastavení) what EP is:
 
 - *Normální* (default): 1 EP = 1/2 gp, as before.
-- *Vlastní měna* with a name (16 characters): the name replaces EP in the Coins box and the window. It never pays
+- *Vlastní měna* with a name (12 characters): the name replaces EP in the Coins box and the window. It never pays
   a price in other coins, never comes back as change and isn't in the gold total ("223.7 gp + 15 Underdark").
   It can be added, spent and moved. There is no exchange rate: spend one, add the other.
 - *Nepoužíváme*: the EP box is hidden. While any wallet has EP (or a text that can't be read), it stays visible,
