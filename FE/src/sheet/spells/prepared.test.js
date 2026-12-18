@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spellBook } from "./names.js";
-import { preparedCount, speciesSpells } from "./prepared.js";
+import { alwaysBy, preparedCount, speciesSpells } from "./prepared.js";
 
 const spell = (name) => ({ name, source: "XPHB", edition: "2024", level: 1 });
 const book = spellBook(["Lamp Mark", "Dark Lamp", "Lamp Bolt", "Glow", "Drake Lamp"].map(spell), false);
@@ -65,4 +65,29 @@ test("spells of the species", () => {
   assert.deepEqual(of("Lampling"), { from: "Lampling", names: ["glow"] });
   assert.deepEqual(["elf", "Drowned One", "Human", "", undefined].map((t) => of(t).names), [[], [], [], [], []]);
   assert.deepEqual(of("Drow", null).names, []);
+});
+
+test("species whose spells are with their lineages", () => {
+  const races = [{
+    name: "Tiefling",
+    additionalSpells: [{ known: { 1: ["spark|xphb#c"] } }],
+    _versions: [
+      { name: "Tiefling; Infernal Legacy", additionalSpells: [{ innate: { 3: { daily: { 1: ["glow"] } } } }] },
+      { name: "Tiefling; Old Legacy", additionalSpells: null },
+    ],
+  }, { name: "Gnome", _versions: [{ name: "Gnome; Forest Gnome Lineage", additionalSpells: [{ innate: { 3: { daily: { pb: ["step"] } } } }] }] }];
+  const of = (text) => speciesSpells(text, races, 5);
+  for (const text of ["Infernal Tiefling", "Tiefling (Infernal)"]) assert.deepEqual(of(text), { from: "Infernal Tiefling", names: ["glow"] });
+  assert.deepEqual(of("Forest Gnome"), { from: "Forest Gnome", names: ["step"] });
+  assert.deepEqual(["Tiefling", "Infernal", "Gnome", "Forest"].map((t) => of(t).names), [[], [], [], []]);
+});
+
+test("a warlock's spells above level 5 are Mystic Arcanum", () => {
+  const warlock = { name: "Warlock", pact: Array(20).fill([1, 1]), prepared: Array(20).fill(11) };
+  const values = { spellLevel6Spells1: "Lamp Bolt", spellLevel6Spells1Prepared: "1.0", spellLevel5Spells1: "Glow", spellLevel5Spells1Prepared: "1.0" };
+  const one = { values, picks: [{ name: "Warlock", level: 11 }], details: [warlock] };
+  assert.deepEqual([count(one).counted, count(one).always], [["Glow"], [{ name: "Lamp Bolt", from: "Mystic Arcanum" }]]);
+  assert.equal(alwaysBy("Lamp Bolt", { ...one, book, feats: [], index: null, races: [], resources: [] }), "Mystic Arcanum");
+  assert.deepEqual(count({ ...one, values: { ...values, _spells: '{"always":{"lamp bolt":false}}' } }).always, []);
+  assert.deepEqual(count({ ...one, picks: [...one.picks, { name: "Cleric", level: 3 }], details: [warlock, CLERIC] }).always, []);
 });

@@ -16,20 +16,44 @@ function namesIn(x) {
   return x && typeof x === "object" && !("choose" in x) ? Object.values(x).flatMap(namesIn) : [];
 }
 
-// { from, names }: what the written species gives; "Drow" is a part of Elf
+// The sets of spells of a species: { set, from, words }, a text is about it when it has all the words.
+// Lineages ("Tiefling; Infernal Legacy") come first, "Drow" of Elf is a set with its own name.
+function setsOf({ name, additionalSpells, _versions }) {
+  const lineages = (_versions || []).flatMap((v) => {
+    const own = v.name?.split("; ")[1]?.replace(/ (Lineage|Legacy|Ancestry)$/, "");
+    const from = own?.includes(name) ? own : `${own} ${name}`;
+    return own ? (v.additionalSpells || []).map((set) => ({ set, from, words: [own, name] })) : [];
+  });
+  return [...lineages, ...(additionalSpells || []).map((set) => ({ set, from: set.name || name, words: [set.name || name] }))];
+}
+
+// { from, names }: what the written species gives
 export function speciesSpells(text, races, level) {
   const hasWords = (name) => ` ${spellKey(text)} `.includes(` ${spellKey(name)} `);
   const found = races
-    .flatMap((r) => (r.additionalSpells || []).map((set) => ({ set, from: set.name || r.name })))
-    .filter(({ from }) => hasWords(from))
-    .sort((a, b) => b.from.length - a.from.length)[0];
+    .flatMap(setsOf)
+    .filter(({ words }) => words.every(hasWords))
+    .sort((a, b) => b.words.length - a.words.length || b.from.length - a.from.length)[0];
   if (!found || !level) return { from: "", names: [] };
   const given = [found.set.known, found.set.innate, found.set.prepared].flatMap((g) => Object.entries(g || {}));
   return { from: found.from, names: given.filter(([from]) => !(Number(from) > level)).flatMap(([, g]) => namesIn(g)) };
 }
 
+const casts = (part) => Boolean(part?.slots || part?.pact);
+
+// [{ name, level }] of the ticked rows, in the order of the sheet
+function tickedSpells(values, book) {
+  return Object.keys(values)
+    .flatMap((id) => {
+      const row = ROW.exec(id);
+      return row && isChecked(values[`${id}Prepared`]) && String(values[id] ?? "").trim() ? [{ id, level: Number(row[1]), n: Number(row[2]) }] : [];
+    })
+    .sort((a, b) => a.level - b.level || a.n - b.n)
+    .map(({ id, level }) => ({ name: recogniseSpell(values[id], book)?.name ?? String(values[id]).trim(), level }));
+}
+
 // key of a spell -> why it is always prepared
-function alwaysPrepared({ values, picks, details, feats, index, races, resources }) {
+function alwaysPrepared({ values, book, picks, details, feats, index, races, resources }) {
   const why = new Map();
   const give = (names, from) => names.forEach((n) => why.has(spellKey(n)) || why.set(spellKey(n), from));
   picks.forEach((pick, i) => {
@@ -39,6 +63,8 @@ function alwaysPrepared({ values, picks, details, feats, index, races, resources
   const species = speciesSpells(values.race, races, characterLevel(values));
   give(species.names, species.from);
   for (const feat of feats) give(index?.feats?.find((f) => f.name === feat.name && f.source === feat.source)?.always || [], feat.name);
+  const casters = details.flatMap((d) => [d, d?.subclass]).filter(casts);
+  if (casters.length && casters.every((c) => c.pact)) give(tickedSpells(values, book).filter((s) => s.level > 5).map((s) => s.name), "Mystic Arcanum");
   give(resources.filter((r) => r.own && r.spell).map((r) => r.spell), "zdarma");
   return why;
 }
@@ -70,17 +96,10 @@ export function preparedCount(p) {
     else if (!why.has(key)) why.set(key, "označeno");
   }
   const ticked = new Map(); // key -> name, in the order of the sheet
-  Object.keys(values)
-    .flatMap((id) => {
-      const row = ROW.exec(id);
-      return row && isChecked(values[`${id}Prepared`]) && String(values[id] ?? "").trim() ? [{ id, level: Number(row[1]), n: Number(row[2]) }] : [];
-    })
-    .sort((a, b) => a.level - b.level || a.n - b.n)
-    .forEach(({ id }) => {
-      const name = recogniseSpell(values[id], book)?.name ?? String(values[id]).trim();
-      const key = spellKey(name) || name;
-      if (!ticked.has(key)) ticked.set(key, name);
-    });
+  for (const { name } of tickedSpells(values, book)) {
+    const key = spellKey(name) || name;
+    if (!ticked.has(key)) ticked.set(key, name);
+  }
   return {
     counted: [...ticked].filter(([key]) => !why.has(key)).map(([, name]) => name),
     always: [...ticked].filter(([key]) => why.has(key)).map(([key, name]) => ({ name, from: why.get(key) })),

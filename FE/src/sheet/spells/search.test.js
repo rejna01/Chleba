@@ -18,6 +18,8 @@ test("by level and name, each once, other books only counted", () => {
 
 test("class, level, school and text", () => {
   assert.deepEqual([names({ classes: ["Bard"] }), names({ classes: ["Bard", "Druid"], level: 1 }), names({ level: 0 }), names({ school: "A" })], [["Glow", "Lamp Bolt"], ["Bolt", "Lamp Bolt"], ["Glow"], ["Glow"]]);
+  assert.deepEqual(names({ lines: [{ ...LINES[3], alias: ["Shine on"] }], search: "shineon" }), []);
+  assert.deepEqual(names({ lines: [{ ...LINES[3], alias: ["Shine on"] }], search: "shine" }), ["Glow"]);
   assert.deepEqual(names({ search: " BOLT" }), ["Bolt", "Lamp Bolt", "Boltless"]);
   assert.deepEqual(names({ search: "l", level: 1 }), ["Lamp Bolt", "Bolt"]);
   assert.equal(find({ classes: ["Druid"] }).hidden, 1);

@@ -254,7 +254,8 @@ export default function WeaponPanel({ weapon, values, turn, old2014, feats, spel
   const [again, setAgain] = useState(0); // opens the row anew after a conflict
   const index = rules.index;
   const name = weapon.row ? String(values[`weaponName${weapon.row}`] ?? "").trim() : "";
-  const ready = data && (index || rules.state !== "loading");
+  // a row with a spell can be read only with the spells
+  const ready = data && spells.state !== "loading" && (index || rules.state !== "loading");
   return (
     <Panel title={weapon.row ? name || "Zbraň" : "Přidat zbraň"} onClose={onClose} keepOpen={Boolean(onState)}>
       {error}
@@ -264,6 +265,8 @@ export default function WeaponPanel({ weapon, values, turn, old2014, feats, spel
           {CHANGED}
         </p>
       )}
+      {spells.state === "failed" && <RulesState rules={spells} />}
+      {spells.state === "missing" && <p className={Panels.note}>Kouzla nejsou nahraná, hledají se jen zbraně.</p>}
       {ready ? (
         <Weapon
           key={again}

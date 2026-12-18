@@ -226,6 +226,12 @@ const spellTexts = path.join(rulesDir(), "spell");
 const inBooks = fs.readdirSync(spellTexts).flatMap((f) => Object.values(JSON.parse(fs.readFileSync(path.join(spellTexts, f), "utf8"))));
 if (inBooks.length !== spells.length) problem(`${spells.length} spells, ${inBooks.length} texts`, "spells.json");
 for (const s of inBooks) if (!s.entries?.length) problem(`no text: ${s.name} ${s.source}`, s.name);
+// the type beside the first dice has to be the one in the list
+const written = new Map(inBooks.map((s) => [`${s.name}|${s.source}`, / (\w+) damage/.exec(/\{@damage [^}]*\}( \w+ damage)/.exec(JSON.stringify(s.entries))?.[1] ?? "")?.[1].toLowerCase()]));
+for (const s of spells) {
+  const type = written.get(`${s.name}|${s.source}`);
+  if (s.damage?.type && type && type !== s.damage.type) problem(`${s.name} ${s.source}: ${s.damage.type}, in the text ${type}`, s.name);
+}
 for (const f of feats) for (const name of f.always || []) if (!spellNames.has(name)) problem(`no spell ${name}`, `${f.name} ${f.source}`);
 for (const file of fs.readdirSync(dir)) {
   const { subclasses: subs, ...cls } = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));

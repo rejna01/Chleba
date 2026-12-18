@@ -6,7 +6,7 @@ const plain = (text) =>
 
 // from here on it is a note: "(1x free)", " - Elf", " + int mod", "! …", ", 60 ft", " 1x day"
 const NOTE = /[([!;:,+]|\s[-–—]\s|\s\d+\s*x\b/i;
-const MARKS = /\s+[CRM]$/; // concentration, ritual, material
+const MARKS = /(?:[\s/]+[CRM])+$/; // concentration, ritual, material
 
 export function nameIn(text) {
   const whole = String(text ?? "").replace(/\p{Cf}/gu, "");

@@ -88,3 +88,20 @@ test("spells to pick, under the weapons", () => {
   assert.deepEqual(weaponOptions({ ...data(), ticked: null, search: "lamp ba" }).lines.map((l) => l.dice), ["Level 3"]);
   assert.deepEqual(weaponOptions({ ...data(), ticked: null, search: "strike" }).lines.map((l) => l.name), ["Unarmed Strike"]);
 });
+
+test("a flat part of the damage, and a type that the player chooses", () => {
+  assert.deepEqual(of(spell("Ray", 6, { savingThrow: ["dexterity"], damage: { dice: "10d6", plus: 40, type: "force" } })), ["DC 14 Dex", "10d6+40 Force"]);
+  assert.deepEqual(of(spell("Orb", 1, { spellAttack: ["R"], damage: { dice: "3d8" } })), ["+6", "3d8"]);
+});
+
+test("another save takes the place of the old one, more of them stay readable", () => {
+  assert.deepEqual(["DC 14 Dex", "DC 14 wis", "DC 14 Wisdom", "DC 14"].map((before) => writeHit({ total: 15, save: "Wis" }, before)), ["DC 15 Wis", "DC 15 wis", "DC 15 Wisdom", "DC 15"]);
+  assert.equal(readDc("DC 13 Int/Con"), 13);
+  assert.equal(writeHit({ total: 14, save: "Int/Con" }, "DC 13 Int/Con"), "DC 14 Int/Con");
+});
+
+test("a spell is found by another spelling too", () => {
+  const lines = [{ name: "Lamp Bolt", alias: ["Lampbolt"], source: "XPHB", edition: "2024", level: 0, spellAttack: ["R"], damage: { dice: "1d8", type: "fire" } }];
+  const found = weaponOptions({ weapons: [], items: [], lines, ticked: null, old2014: false, search: "lampbolt" }).lines;
+  assert.deepEqual(found.map((l) => l.name), ["Lamp Bolt"]);
+});

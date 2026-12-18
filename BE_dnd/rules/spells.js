@@ -3,11 +3,19 @@
 const KEPT = ["name", "source", "level", "school", "time", "range", "components", "duration", "alias", "savingThrow", "spellAttack", "scalingLevelDice", "meta"];
 const NEW_RULES = "2024-09"; // when the 2024 Player's Handbook came out
 
+const DAMAGE = /\{@damage ([^}|]*)[^}]*\}([^.]*)/;
+const TYPE = /^ (acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder) damage/i;
+
+// The first damage in the text: { dice, plus?, type?, modifier? }. `type` is missing when the player
+// chooses it; `modifier` says the spellcasting one is added. Null when the dice aren't simple.
 function damageOf(spell) {
-  const [, dice, after] = /\{@damage (\d+d\d+)[^}]*\}([^.]*)/.exec(JSON.stringify(spell.entries ?? "")) || [];
-  if (!dice || !spell.damageInflict?.length) return null;
+  const kinds = spell.damageInflict ?? [];
+  const [, amount, after] = DAMAGE.exec(JSON.stringify(spell.entries ?? "")) || [];
+  const [, dice, plus] = /^(\d+d\d+)(?:\s*\+\s*(\d+))?$/.exec(amount ?? "") || [];
+  if (!dice || !kinds.length) return null;
+  const type = kinds.length === 1 ? kinds[0] : TYPE.exec(after)?.[1].toLowerCase();
   const modifier = /^[^{]*(\+|plus) your spellcasting ability modifier/.test(after);
-  return { dice, type: spell.damageInflict[0], ...(modifier && { modifier }) };
+  return { dice, ...(plus && { plus: Number(plus) }), ...(type && { type }), ...(modifier && { modifier }) };
 }
 
 function prepareSpells({ files, sources, books = {}, adventures = {} }) {

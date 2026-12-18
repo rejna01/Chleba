@@ -89,9 +89,12 @@ function entries(feat) {
   return gains.length ? [{ type: "entries", name: "Ability Score Increase", entries: gains }, ...text] : text;
 }
 
+// the player picks only some of the spells in their data
+const PICKED = new Set(["Rune Shaper"]);
+
 function prepareFeats(feats) {
   const list = feats
-    .map((f) => ({ ...f, uses: featUses(f), kinds: kindsOf(f.name, f.entries), always: spellsByName(f.additionalSpells) }))
+    .map((f) => ({ ...f, uses: featUses(f), kinds: kindsOf(f.name, f.entries), always: PICKED.has(f.name) ? [] : spellsByName(f.additionalSpells) }))
     .map((f) => ({
       name: f.name,
       source: f.source,

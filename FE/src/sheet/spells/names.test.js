@@ -9,7 +9,7 @@ const book = spellBook(LINES, false);
 const name = (text) => recogniseSpell(text, book)?.name ?? null;
 
 test("a spell with what players write behind it", () => {
-  for (const text of ["Lamp Bolt", "LAMP BOLT (2d8)", "lamp bolt + int mod", "Lamp Bolt +int", "Lamp Bolt! + x", "Lamp Bolt - Elf", "Lamp Bolt C,R", "Lamp Bolt C", "Lamp Bolt 1x day rea", "Lamp Bolt \u200eC\u200e (1/LR free)", "Lampbolt", "Lamp Bolt\n", " Lamp  Bolt [x]", "Lamp Bolt, 60 ft"])
+  for (const text of ["Lamp Bolt", "LAMP BOLT (2d8)", "lamp bolt + int mod", "Lamp Bolt +int", "Lamp Bolt! + x", "Lamp Bolt - Elf", "Lamp Bolt C,R", "Lamp Bolt C R", "Lamp Bolt C/R/M", "Lamp Bolt C", "Lamp Bolt 1x day rea", "Lamp Bolt \u200eC\u200e (1/LR free)", "Lampbolt", "Lamp Bolt\n", " Lamp  Bolt [x]", "Lamp Bolt, 60 ft"])
     assert.equal(name(text), "Lamp Bolt", JSON.stringify(text));
   assert.deepEqual([name("Hunter’s Lamp"), name("hunters lamp (3/4x free)"), name("glow/dark")], ["Hunter's Lamp", "Hunter's Lamp", "Glow/Dark"]);
 });

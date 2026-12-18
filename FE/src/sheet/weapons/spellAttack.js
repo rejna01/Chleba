@@ -40,8 +40,8 @@ export function spellAttack({ spell, settings, values, picks, details }) {
   const save = spell.spellAttack?.length ? null : spell.savingThrow.map(abilityShort).join("/");
   const hit = [...some("základ", save && BASE_DC), mod, { name: "PB", n: pb }, ...some("navíc", settings.hit)];
   const dice = diceOf(spell, characterLevel(values));
-  const parts = [...(dice ? [] : [{ name: "Level", n: null }]), ...(spell.damage.modifier ? [mod] : []), ...some("navíc", settings.damage)];
-  const type = spell.damage.type;
+  const parts = [...(dice ? [] : [{ name: "Level", n: null }]), ...some("základ", spell.damage.plus), ...(spell.damage.modifier ? [mod] : []), ...some("navíc", settings.damage)];
+  const type = spell.damage.type ?? ""; // none: the player chooses it
   return {
     ability,
     styles: [],

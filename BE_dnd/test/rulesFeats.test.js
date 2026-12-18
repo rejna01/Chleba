@@ -101,3 +101,9 @@ test("spells a feat gives by name", () => {
   assert.equal(always([{ name: "One", innate: { _: ["glow"] } }, { name: "Two", innate: { _: ["dusk"] } }]), undefined);
   assert.equal(always([{ expanded: { s1: ["glow"] } }]), undefined);
 });
+
+test("a feat whose player picks some of its spells says nothing about them", () => {
+  const additionalSpells = [{ innate: { _: { daily: { 1: ["glow|xphb", "dusk|xphb"] } } } }];
+  const always = (name) => prepareFeats([{ name, source: "X", entries: [], additionalSpells }]).list[0].always;
+  assert.deepEqual([always("Lamp Shaper"), always("Rune Shaper")], [["glow", "dusk"], undefined]);
+});

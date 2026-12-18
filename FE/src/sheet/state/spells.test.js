@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { spellBook } from "../spells/names.js";
 import assert from "node:assert/strict";
 import { concentrationSpells, spellsOnSheet } from "./spells.js";
 
@@ -25,4 +26,12 @@ test("spells of the sheet's rows, each once, with their marks", () => {
 test("the same spell twice is prepared when one of the rows is", () => {
   const values = { spellLevel1Spells1: "Glow", spellLevel2Spells1: "Glow", spellLevel2Spells1Prepared: "1.0" };
   assert.deepEqual(spellsOnSheet(values, MATCHERS).map((s) => [s.name, s.level, s.prepared]), [["Glow", 1, true]]);
+});
+
+test("a word in a note behind a known spell is no other spell", () => {
+  const spell = (name) => ({ name, source: "XPHB", edition: "2024" });
+  const all = ["Lamp Bolt", "Glow"].map(spell);
+  const matchers = all.map((s) => ({ type: "spell", entity: s, name: s.name, regex: new RegExp(`\\b${s.name}\\b`, "gi") }));
+  const names = (text) => spellsOnSheet({ spellLevel1Spells1: text }, matchers, spellBook(all, false)).map((s) => s.name);
+  assert.deepEqual([names("Lamp Bolt (glow, 60 ft)"), names("Lamp Bolt / Glow")], [["Lamp Bolt"], ["Lamp Bolt", "Glow"]]);
 });

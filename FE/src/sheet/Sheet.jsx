@@ -209,8 +209,8 @@ export default function Sheet() {
   const now = useMemo(() => ({ ...values, _used: used.text, _counters: counters.text }), [values, used.text, counters.text]);
   const automatic = useAutomatic(now, feats.feats);
   const hasSpells = useMemo(() => Object.entries(values || {}).some(([id, v]) => SPELL_OR_WEAPON.test(id) && String(v ?? "").trim()), [values]);
-  const spellData = useSpells({ needed: hasSpells || Boolean(spellWindow), old2014: automatic.old2014 });
-  const spells = useMemo(() => spellsOnSheet(values || {}, spellData.matchers.rows), [values, spellData.matchers]);
+  const spellData = useSpells({ needed: hasSpells || Boolean(spellWindow || weapon), old2014: automatic.old2014 });
+  const spells = useMemo(() => spellsOnSheet(values || {}, spellData.matchers.rows, spellData.book), [values, spellData.matchers, spellData.book]);
   const matchers = useMemo(() => [...MATCHERS, ...spellData.matchers.texts], [spellData.matchers]);
   const views = useViews(char, values?._layout, onViewsStored);
   const saved = useMemo(() => {

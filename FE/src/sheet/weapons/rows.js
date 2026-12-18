@@ -64,8 +64,8 @@ export function readNumber(cell) {
   return found ? Number(found[2]) * (found[1] === "-" || found[1] === "−" ? -1 : 1) : null;
 }
 
-// "DC 15" or "DC 15 dex"; null for everything else
-const DC = /^\s*DC\s*(\d{1,2})(?:\s+\p{L}+)?\s*$/iu;
+// "DC 15", "DC 15 dex" or "DC 15 Int/Con"; null for everything else
+const DC = /^\s*DC\s*(\d{1,2})(?:\s+(\p{L}+(?:\/\p{L}+)*))?\s*$/iu;
 export const readDc = (cell) => Number(DC.exec(str(cell))?.[1] ?? NaN) || null;
 
 const signed = (n) => (n < 0 ? `-${-n}` : `+${n}`);
@@ -73,7 +73,11 @@ const signed = (n) => (n < 0 ? `-${-n}` : `+${n}`);
 // the number in the form the cell had before; `hit` from attack() or spellAttack()
 export function writeHit({ total, save }, before) {
   if (total === null) return null;
-  if (save) return readDc(before) === null ? `DC ${total} ${save}` : str(before).trim().replace(/\d+/, total);
+  if (save) {
+    const ability = DC.exec(str(before))?.[2];
+    const another = ability && !ability.toLowerCase().startsWith(save.toLowerCase());
+    return readDc(before) === null || another ? `DC ${total} ${save}` : str(before).trim().replace(/\d+/, total);
+  }
   if (readNumber(before) !== null && /d/i.test(before)) return `1d20${signed(total)}`;
   return /^\s*\d+\s*$/.test(str(before)) ? String(total) : signed(total);
 }

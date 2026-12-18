@@ -163,8 +163,8 @@ export function weaponOptions({ weapons, items, lines: spells = [], ticked, old2
       const { base, magic } = magicWeapon(x, weapons);
       return { name: x.name, source: x.source, edition: base.edition, base, magic, dice: base.dice, type: base.type };
     }),
-    ...spells.filter(isAttackSpell).sort(order).map((s) => ({ name: s.name, source: s.source, edition: s.edition, magic: 0, dice: levelText(s.level), spell: true })),
-  ].filter((l) => matches(l.name, search) || l.name === czech);
+    ...spells.filter(isAttackSpell).sort(order).map((s) => ({ name: s.name, alias: s.alias, source: s.source, edition: s.edition, magic: 0, dice: levelText(s.level), spell: true })),
+  ].filter((l) => [l.name, ...(l.alias || [])].some((name) => matches(name, search)) || l.name === czech);
   const inBooks = lines.filter((l) => !ticked || !l.source || ticked.has(l.source));
   const mine = old2014 ? "2014" : "2024";
   const hasMine = new Set(inBooks.filter((l) => l.edition === mine).map((l) => l.name));

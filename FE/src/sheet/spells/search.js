@@ -24,7 +24,7 @@ export function spellLines({ lines, old2014, ticked, classes, level, school, sea
     (level === null || s.level === level) &&
     (!school || s.school === school) &&
     (!classes.length || s.classes?.some((c) => classes.includes(c))) &&
-    spellKey(s.name).includes(text);
+    [s.name, ...(s.alias || [])].some((name) => spellKey(name).includes(text));
   const asked = lines.filter(fits);
   const shown = once(ticked ? asked.filter((s) => ticked.has(s.source)) : asked);
   const later = (s) => (text && !spellKey(s.name).startsWith(text) ? 1 : 0);
