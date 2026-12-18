@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { maybeGone } from "../../players/gone.js";
 import { addNotice, removeNotice, expiredIds } from "./toastQueue.js";
 
 // Live DM changes for one character: calls onFields({ fieldId: value }) for DM
@@ -34,7 +35,10 @@ export function useLiveCharacter(charId, { onFields, onReconnect, onMessages } =
     es.onopen = () => {
       loadSticky();
       callbacks.current.onMessages?.();
-      if (!firstOpen) callbacks.current.onReconnect?.();
+      if (!firstOpen) {
+        callbacks.current.onReconnect?.();
+        maybeGone();
+      }
       firstOpen = false;
     };
     es.onmessage = (msg) => {
@@ -45,6 +49,7 @@ export function useLiveCharacter(charId, { onFields, onReconnect, onMessages } =
         return;
       }
       if (!ev || ev.p !== `chars/${charId}`) return;
+      if ("trashed" in ev) maybeGone();
       if (Array.isArray(ev.dismissed)) setNotices((prev) => ev.dismissed.reduce(removeNotice, prev));
       if (ev.messages) callbacks.current.onMessages?.();
       if (ev.source !== "dm") return;

@@ -10,6 +10,16 @@ export const suggestAddress = (name) =>
     .replace(/[^A-Za-z0-9_-]/g, "")
     .slice(0, 40);
 
+// "https://…/Obr?sheet=new" or just "Obr"
+export function addressFrom(text) {
+  const last = text.trim().replace(/[?#].*$/, "").split("/").filter(Boolean).at(-1) ?? "";
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    return last;
+  }
+}
+
 export const openLink = (id, newSheet) => `/${encodeURIComponent(id)}${newSheet ? "?sheet=new" : ""}`;
 export const playerLink = (name) => `/player/${encodeURIComponent(name)}`;
 

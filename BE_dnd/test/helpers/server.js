@@ -14,6 +14,10 @@ function stubFriend() {
         res.end(JSON.stringify([{ id: "shade", data: { s: "{}" } }]));
         return;
       }
+      if (req.method === "GET" && req.url === "/api/doc?p=chars/theirs") {
+        res.end(JSON.stringify({ exists: true, data: { s: "{}" } }));
+        return;
+      }
       res.end(
         JSON.stringify({ friend: true, method: req.method, url: req.url, bodyLength: body.length }),
       );

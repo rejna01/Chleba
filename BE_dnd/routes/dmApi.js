@@ -117,8 +117,9 @@ function createDmApiRouter({ db, hub, friendUrl, party = [] }) {
 
   router.all("/doc", raw, (req, res) => {
     const id = journalId(req);
-    // one in the trash is still ours: the friend's server would make another one of it
-    if (!id && askedId(req) && isTrashed(db, askedId(req))) {
+    // ours in the trash (the DM sees only those with a name): the friend's server would make another one of it
+    const asked = askedId(req);
+    if (!id && asked && isTrashed(db, asked) && getFieldsMap(db, asked).characterName?.trim()) {
       res.set("Cache-Control", "no-store");
       return req.method === "GET" ? res.json({ exists: false }) : res.status(410).json({ error: "character is in the trash" });
     }

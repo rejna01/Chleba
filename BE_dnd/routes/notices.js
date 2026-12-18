@@ -1,7 +1,7 @@
 // Sticky DM notices: the player's toasts that stay until closed, on every device.
 
 const express = require("express");
-const { getFieldsMap, writeFields } = require("../adapter/characters");
+const { getFieldsMap, isTrashed, writeFields } = require("../adapter/characters");
 const { markSeen, readMessages } = require("../adapter/messages");
 
 function createNoticesRouter({ db, hub }) {
@@ -29,6 +29,7 @@ function createNoticesRouter({ db, hub }) {
   router.post("/:noticeId/dismiss", (req, res) => {
     const row = db.prepare("SELECT * FROM notices WHERE id = ?").get(Number(req.params.noticeId));
     if (!row) return res.status(404).json({ error: "not found" });
+    if (isTrashed(db, row.entity_id)) return res.status(410).json({ error: "Postava je v koši" });
 
     let read = false; // a message became read
     db.transaction(() => {

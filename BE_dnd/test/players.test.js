@@ -42,7 +42,8 @@ test("a character is found by its address", () => {
   writeFields(db, "orin", { characterName: "Another" });
   assert.deepEqual(store.find("orin"), { id: "orin" });
   assert.ok(store.find("ORIN").problem.includes("Orin, orin"));
-  for (const id of ["nobody", "empty", "", null]) assert.ok(store.find(id).problem, String(id));
+  writeFields(db, "dummy", { characterName: "Test" });
+  for (const id of ["nobody", "empty", "dummy", "", null]) assert.ok(store.find(id).problem, String(id));
 });
 
 test("adding, order and taking off", () => {
@@ -83,7 +84,7 @@ test("suggestions are only for the same player name", () => {
 
 test("a new character never takes an address over", () => {
   store.trash("Lia");
-  for (const id of ["Orin", "ORIN", "lia", "ruda", "empty", "player", "a b"]) {
+  for (const id of ["Orin", "ORIN", "lia", "ruda", "player", "a b"]) {
     assert.ok(store.create({ id, name: "New", key: "alex" }).problem, id);
   }
   assert.ok(store.create({ id: "new", name: "  ", key: "alex" }).problem);
@@ -103,4 +104,10 @@ test("the trash only marks", () => {
   assert.equal(store.find("orin").trashed, "Orin");
   store.restore("Orin");
   assert.deepEqual([all(), ids(), isJournalCharacter(db, "Orin")], [before, ["Orin"], true]);
+});
+
+test("an address with only empty fields can be used, one with accents is found", () => {
+  assert.deepEqual(store.create({ id: "empty", name: "New", key: "alex" }), { id: "empty" });
+  writeFields(db, "jméno", { characterName: "Someone" });
+  assert.deepEqual(store.find("JMÉNO".normalize("NFD")), { id: "jméno" });
 });

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Styles from "./Players.module.css";
 import { NewForm, TextForm } from "./Forms.jsx";
-import { openLink, rememberPlayer } from "./address.js";
+import { addressFrom, openLink, rememberPlayer, suggestAddress } from "./address.js";
 import { ask, characterPath, listedPath, playerPath } from "./api.js";
 
 const plain = (text) => text.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
@@ -76,7 +76,8 @@ function PlayerList({ name }) {
     setOpen(null);
     setForm(null);
   };
-  const add = async (id) => {
+  const add = async (text) => {
+    const id = addressFrom(text);
     const r = await send("POST", `${playerPath(name)}/characters`, { id });
     if (r.data?.missing) setForm({ kind: "add", unknown: id });
     else done(r);
@@ -178,6 +179,7 @@ function PlayerList({ name }) {
                   label={`Pro smazání napiš jméno: ${c.name}`}
                   hint="Zmizí všem hráčům i DM. Dole v koši se dá obnovit."
                   button="Smazat"
+                  maxLength={undefined}
                   danger
                   ready={(text) => plain(text) === plain(c.name)}
                   onSend={async (confirm) => done(await send("POST", `${characterPath(c.id)}/trash`, { confirm }))}
@@ -202,7 +204,7 @@ function PlayerList({ name }) {
           <TextForm label="Adresa postavy" hint={`To, co je v adrese za ${window.location.host}/`} button="Přidat" placeholder="Třeba Obr" onSend={add} onCancel={() => setForm(null)} />
         )}
         {form?.unknown && (
-          <button type="button" onClick={() => setForm({ kind: "new", start: form.unknown.trim() })}>
+          <button type="button" onClick={() => setForm({ kind: "new", start: suggestAddress(form.unknown) })}>
             Vytvořit novou postavu na téhle adrese
           </button>
         )}

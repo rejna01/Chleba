@@ -19,6 +19,8 @@ function createApp() {
     .map((s) => s.trim())
     .filter(Boolean);
 
+  const friendUrl = process.env.FRIEND_API_URL || "http://127.0.0.1:8080";
+
   // DM Screen API first: it reads raw bodies (up to 6 MB) itself,
   // so it must come before express.json() and its 100 kB limit.
   app.use(
@@ -26,7 +28,7 @@ function createApp() {
     createDmApiRouter({
       db,
       hub,
-      friendUrl: process.env.FRIEND_API_URL || "http://127.0.0.1:8080",
+      friendUrl,
       party,
     }),
   );
@@ -44,7 +46,7 @@ function createApp() {
   app.use("/api/notices", createNoticesRouter({ db, hub }));
   app.use("/api/messages", createMessagesRouter({ db, hub, party }));
 
-  app.use("/api", createPlayersRouter({ db, hub }));
+  app.use("/api", createPlayersRouter({ db, hub, friendUrl }));
 
   app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 

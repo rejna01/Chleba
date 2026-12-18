@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { homeLink } from "../players/address.js";
+import { checkGone } from "../players/gone.js";
 import Styles from "./Sheet.module.css";
 import "./looks/index.js";
 import ViewsPanel from "./ViewsPanel.jsx";
@@ -264,7 +265,7 @@ export default function Sheet() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: char, nameOfField: id, value, ...more }),
-      });
+      }).then(checkGone);
       running.current.add(request);
       const done = () => running.current.delete(request);
       request.then(done, done);
@@ -632,11 +633,11 @@ export default function Sheet() {
             icon: "📝",
             onClick: () => setEditable(!editable),
           },
-          { label: "Postavy", icon: "🏠", onClick: () => navigate(homeLink()) },
           { label: "5e.tools", icon: "🔗", onClick: () => window.open("https://5e.tools", "_blank") },
           ...(draft
             ? []
             : [
+                { label: "Postavy", icon: "🏠", onClick: () => navigate(homeLink()) },
                 { label: chat.unread ? `Chat s DM (${chat.unread})` : "Chat s DM", icon: "💬", onClick: () => setChatOpen(true) },
                 { label: "Tahák", icon: "⚔️", onClick: () => openCheat(Object.hasOwn(TABS, remembered("tab") ?? "") ? remembered("tab") : "turn") },
                 ...(druid ? [{ label: "Wild Shape", icon: "🐺", onClick: onForms }] : []),

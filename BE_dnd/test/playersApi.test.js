@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const db = require("../db/db");
 const { writeFields, getFieldsMap } = require("../adapter/characters");
 const { createApp } = require("../app");
-const { stubFriend, listen } = require("./helpers/server");
+const { stubFriend, listen, openEvents } = require("./helpers/server");
 
 let app, friend;
 before(async () => {
@@ -75,4 +75,35 @@ test("nobody writes to a character in the trash", async () => {
   assert.equal((await call("PUT", "/api/fields", { id: "Orin", nameOfField: "strength", value: "12" }))[0], 200);
   assert.equal((await call("POST", "/api/characters/nobody/trash", { confirm: "nobody" }))[0], 404);
   assert.equal((await call("POST", "/api/characters/nobody/restore"))[0], 404);
+});
+
+test("other devices and the DM hear about the trash, and a toast changes nothing in it", async () => {
+  const events = await openEvents(app.url);
+  writeFields(db, "Lia", { _dmMessages: JSON.stringify([{ id: "abcdef1", from: "dm", tx: "Hi", ts: 1 }]) });
+  const notice = db.prepare("INSERT INTO notices (entity_id, kind, text, sticky, ref, created_at) VALUES ('Lia', 'msg', 'Hi', 1, 'abcdef1', 1)").run().lastInsertRowid;
+  await call("POST", "/api/characters/Lia/trash", { confirm: "Lia" });
+  await events.next((e) => e.p === "chars/Lia" && e.trashed === true);
+  const before = getFieldsMap(db, "Lia");
+  assert.equal((await call("POST", `/api/notices/${notice}/dismiss`))[0], 410);
+  assert.deepEqual(getFieldsMap(db, "Lia"), before);
+  assert.equal(db.prepare("SELECT dismissed_at FROM notices WHERE id = ?").get(notice).dismissed_at, null);
+  await call("POST", "/api/characters/Lia/restore");
+  await events.next((e) => e.p === "chars/Lia" && e.trashed === false);
+  events.close();
+});
+
+test("characters of the friend's server are left alone", async () => {
+  await call("POST", "/api/players/Sam");
+  const [status, body] = await call("POST", "/api/players/sam/characters", { id: "theirs", characterName: "Mine" });
+  assert.deepEqual([status, Boolean(body.error), getFieldsMap(db, "theirs")], [409, true, {}]);
+  writeFields(db, "noname", { strength: "10" }); // the DM never sees ours without a name
+  await call("POST", "/api/characters/noname/trash", { confirm: "noname" });
+  assert.equal((await call("GET", "/api/doc?p=chars/noname"))[1].friend, true);
+});
+
+test("any player's name works, in any capitals of the address", async () => {
+  assert.equal((await call("POST", "/api/players/characters"))[1].name, "characters");
+  assert.equal((await call("POST", "/api/players/Nobody/Characters", { id: "Orin" }))[0], 404);
+  assert.equal((await call("POST", "/api/players/Nobody/characters/", { id: "Orin" }))[0], 404);
+  assert.equal(db.prepare("SELECT count(*) n FROM player_characters WHERE player_id = 'nobody'").get().n, 0);
 });

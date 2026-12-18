@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { homeLink, openLink, playerLink, rememberPlayer, rememberedPlayer, suggestAddress } from "./address.js";
+import { addressFrom, homeLink, openLink, playerLink, rememberPlayer, rememberedPlayer, suggestAddress } from "./address.js";
 
 test("an address from a name", () => {
   const of = { "Beth Groß": "BethGross", "Žluťoučký Kůň": "ZlutouckyKun", "Kaz \"Tesák\" Volkan": "KazTesakVolkan", "Yllieth Va'athan": "YlliethVaathan", "a_b-c": "a_b-c", "🐉": "", "": "", "Łukasz Ørn": "LukaszOrn" };
   assert.deepEqual(Object.fromEntries(Object.keys(of).map((n) => [n, suggestAddress(n)])), of);
   assert.equal(suggestAddress("x".repeat(90)).length, 40);
+});
+
+test("an address as it is pasted", () => {
+  assert.deepEqual(["Obr", " Obr ", "https://x.cz/Obr?sheet=new&page=a", "x.cz/Obr/", "/jm%C3%A9no#a", "100%", ""].map(addressFrom), ["Obr", "Obr", "Obr", "Obr", "jméno", "100%", ""]);
 });
 
 test("links", () => {

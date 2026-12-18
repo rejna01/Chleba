@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import { createPortal } from "react-dom";
+import { checkGone } from "../../players/gone.js";
 import Styles from "./ImageField.module.css";
 
 const checkIsWebKitApple = () => {
@@ -43,6 +44,7 @@ export default function ImageField({ field, charId, editable }) {
         method: "POST",
         body: formData,
       });
+      checkGone(res);
       const data = await res.json();
       setImageUrl(data.url);
     } catch (err) {
@@ -54,7 +56,7 @@ export default function ImageField({ field, charId, editable }) {
 
   const handleDelete = async () => {
     try {
-      await fetch("/api/fileUpload/", {
+      const res = await fetch("/api/fileUpload/", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -63,6 +65,7 @@ export default function ImageField({ field, charId, editable }) {
           value: "",
         }),
       });
+      checkGone(res);
       setImageUrl(null);
     } catch (err) {
       console.error(err);

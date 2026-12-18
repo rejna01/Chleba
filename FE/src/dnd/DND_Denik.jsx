@@ -1,6 +1,7 @@
 import Styles from "./DND_Denik.module.css";
 import { useParams } from "react-router-dom";
 import { homeLink } from "../players/address.js";
+import { checkGone } from "../players/gone.js";
 import { useState, useEffect, useCallback, useRef } from "react";
 import Field from "./fields/Field.jsx";
 import Tools from "./Tools.jsx";
@@ -216,7 +217,7 @@ export default function DND_Denik() {
   }, []);
 
   const onReconnect = useCallback(() => {
-    fetch(`/api/fields/${char}`)
+    fetch(`/api/fields/${encodeURIComponent(char)}`)
       .then((res) => res.json())
       .then(setSheet)
       .catch(console.error);
@@ -283,7 +284,7 @@ export default function DND_Denik() {
   /* ---------------- FETCH ---------------- */
 
   useEffect(() => {
-    fetch(`/api/fields/${char}`)
+    fetch(`/api/fields/${encodeURIComponent(char)}`)
       .then((res) => res.json())
       .then(setSheet)
       .catch(console.error);
@@ -314,7 +315,9 @@ export default function DND_Denik() {
         nameOfField: fieldId,
         value: newValue,
       }),
-    }).catch(console.error);
+    })
+      .then(checkGone)
+      .catch(console.error);
   }
   /* ---------------- ZOOM ---------------- */
 

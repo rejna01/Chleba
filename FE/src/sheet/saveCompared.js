@@ -2,6 +2,8 @@
 // another device stored meanwhile. `change` gets the stored text and returns the new one; when
 // the server has something newer (409), it runs again on that, so both changes stay.
 
+import { checkGone } from "../players/gone.js";
+
 const TRIES = 5;
 const TIMEOUT_MS = 15000;
 
@@ -16,6 +18,7 @@ export async function saveCompared({ char, field, raw, change, fetchFn = fetch, 
         body: JSON.stringify({ id: char, nameOfField: field, value, expected: stored }),
         signal: AbortSignal.timeout(timeout),
       });
+      checkGone(res);
       if (res.ok) return { ok: true, raw: value };
       if (res.status !== 409) return { ok: false };
       stored = (await res.json()).current ?? "";

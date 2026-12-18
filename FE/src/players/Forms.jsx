@@ -3,7 +3,7 @@ import Styles from "./Players.module.css";
 import { suggestAddress } from "./address.js";
 
 // One box with a button. `ready(text)`: whether it can be sent.
-export function TextForm({ label, hint, button, start = "", placeholder, maxLength = 120, danger, ready = (text) => text.trim(), onSend, onCancel }) {
+export function TextForm({ label, hint, button, start = "", placeholder, maxLength, danger, ready = (text) => text.trim(), onSend, onCancel }) {
   const [text, setText] = useState(start);
   const first = useRef(null);
   useEffect(() => first.current?.focus(), []);

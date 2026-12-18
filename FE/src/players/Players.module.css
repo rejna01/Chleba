@@ -92,6 +92,15 @@
   padding: 4px 0;
   overflow-wrap: anywhere;
 }
+.open b {
+  text-decoration: underline;
+}
+.page .open {
+  text-decoration: none;
+}
+.page span.open b {
+  text-decoration: none;
+}
 .form {
   display: flex;
   flex-direction: column;

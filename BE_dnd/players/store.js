@@ -21,7 +21,8 @@ function createStore(db) {
   const exists = (id) => Boolean(getFilled.get(id));
   const field = (id, name) => oneLine(getField.get(id, name)?.value);
   const about = (id, label = "") => ({ id, name: field(id, "characterName") || id.trim(), label, classAndLevel: field(id, "classAndLevel") });
-  const sameAddress = (id) => getIds.all().map((r) => r.id).filter((x) => x.trim().toLowerCase() === id.toLowerCase());
+  const plain = (id) => oneLine(id).toLowerCase();
+  const sameAddress = (id) => getIds.all().map((r) => r.id).filter((x) => plain(x) === plain(id));
 
   const player = (key) => getPlayer.get(key) ?? null;
 
@@ -45,7 +46,7 @@ function createStore(db) {
     const asked = typeof address === "string" ? address.trim() : "";
     const exact = [address, asked].find((id) => typeof id === "string" && exists(id));
     const all = exact !== undefined ? [exact] : sameAddress(asked).filter(exists);
-    if (!all.length) return { problem: "Postava s touhle adresou neexistuje.", missing: true };
+    if (!all.length || RESERVED.has(all[0].toLowerCase())) return { problem: "Postava s touhle adresou neexistuje.", missing: true };
     if (all.length > 1) return { problem: `Takových adres je víc, napiš ji přesně: ${all.sort().join(", ")}.` };
     return isTrashed(db, all[0]) ? { problem: "Tahle postava je v koši. Otevři její adresu a obnov ji.", trashed: all[0] } : { id: all[0] };
   }
@@ -70,7 +71,7 @@ function createStore(db) {
   const create = db.transaction(({ id, name, key }) => {
     const characterName = cut(name, 200);
     if (!characterName) return { problem: "Napiš jméno postavy." };
-    const problem = addressProblem(id) || (sameAddress(id).length ? "Tuhle adresu už má jiná postava, zkus jinou." : "");
+    const problem = addressProblem(id) || (sameAddress(id).some((x) => exists(x) || isTrashed(db, x)) ? "Tuhle adresu už má jiná postava, zkus jinou." : "");
     if (problem) return { problem };
     writeFields(db, id, { characterName, playerName: player(key).name });
     add(key, id);
