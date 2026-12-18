@@ -4,6 +4,7 @@ import Portrait from "../fields/Portrait.jsx";
 import { Text, Tick, Labelled } from "./parts.jsx";
 import { labelOf } from "./labels.js";
 import { coinsText } from "../coins/money.js";
+import { coinsShown } from "../coins/wallets.js";
 
 export function LabelledSection(p) {
   const wide = p.section.props?.wide || [];
@@ -84,9 +85,11 @@ export function PortraitSection(p) {
   );
 }
 
-// `p.coins`: { wallets, onOpen }; onOpen is missing without editing and while arranging boxes.
+// `p.coins`: readWallets with onOpen, which is missing without editing and while arranging boxes.
 export function CoinsSection(p) {
-  const { wallets, onOpen } = p.coins;
+  const { wallets, ep, onOpen } = p.coins;
+  const shown = coinsShown(p.coins);
+  const fields = p.section.fields.filter((id) => shown.includes(id));
   const button = onOpen && (
     <button type="button" className="sheet-mini sheet-corner" aria-label="Přidat nebo utratit mince" title="Přidat nebo utratit mince, peněženky" onClick={() => onOpen()}>
       ±
@@ -94,10 +97,10 @@ export function CoinsSection(p) {
   );
   return (
     <Frame title={p.section.title} corner={button}>
-      <div className="sheet-coins">
-        {p.section.fields.map((id) => (
+      <div className="sheet-coins" style={{ "--coins": fields.length }}>
+        {fields.map((id) => (
           <label key={id} className="sheet-coin">
-            <span className="sheet-label">{labelOf(p, id).toUpperCase()}</span>
+            <span className="sheet-label">{(id === "ep" && ep.kind === "own" ? ep.name : labelOf(p, id)).toUpperCase()}</span>
             <Text p={p} id={id} className="sheet-number" />
           </label>
         ))}
@@ -106,7 +109,7 @@ export function CoinsSection(p) {
         const line = (
           <>
             <span>{w.name}</span>
-            <span>{coinsText(w.coins)}</span>
+            <span>{coinsText(w.coins, ep)}</span>
           </>
         );
         return onOpen ? (

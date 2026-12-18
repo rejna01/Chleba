@@ -49,5 +49,12 @@ export function pay(have, price) {
   return { coins: Object.fromEntries(COINS.filter((c) => changed[c]).map((c) => [c, changed[c]])) };
 }
 
-export const coinsText = (coins) => COINS.filter((c) => coins[c]).map((c) => `${coins[c]} ${c}`).join(", ") || "0 gp";
+// What EP is for a character: "normal" is half a gold; "own" is a currency with its own name and "off" isn't
+// used, neither has a price in other coins.
+export const NORMAL_EP = { kind: "normal", name: "ep" };
+export const coinName = (coin, ep) => (coin === "ep" && ep.kind === "own" ? ep.name : coin.toUpperCase());
+
+export const coinsText = (coins, ep = NORMAL_EP) => COINS.filter((c) => coins[c]).map((c) => `${coins[c]} ${c === "ep" ? ep.name : c}`).join(", ") || "0 gp";
 export const goldText = (cp) => `${cp / WORTH.gp} gp`;
+export const totalText = (coins, ep) =>
+  ep.kind === "normal" ? goldText(worth(coins)) : [goldText(worth({ ...coins, ep: 0 })), ...(coins.ep ? [`${coins.ep} ${ep.name}`] : [])].join(" + ");

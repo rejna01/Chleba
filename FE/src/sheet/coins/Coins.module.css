@@ -22,8 +22,20 @@
 }
 .amounts {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--coins, 5), minmax(0, 1fr));
+  align-items: end;
   gap: 6px;
+  overflow-wrap: anywhere;
+}
+.ep {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ep legend {
+  margin-bottom: 6px;
 }
 .amounts input,
 .note {

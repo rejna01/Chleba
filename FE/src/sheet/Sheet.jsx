@@ -454,7 +454,7 @@ export default function Sheet() {
       ...(!draft && { onOpen: (name) => setSpellWindow({ name }), onCount: () => setSpellWindow({ count: true }) }),
       ...(onState && { onSearch: (search) => setSpellWindow({ search }) }),
     },
-    coins: { wallets: readWallets(values).wallets, ...(onState && { onOpen: (start) => setCoins({ start }) }) },
+    coins: { ...readWallets(values), ...(onState && { onOpen: (start) => setCoins({ start }) }) },
     onHp: onState && (() => setHpOpen(true)),
     onRest: onState && setRest,
     values: withClassSplit(values),

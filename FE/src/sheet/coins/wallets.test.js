@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { worth } from "./money.js";
-import { addWallet, book, booked, plan, readWallets, removeProblem, removeWallet, renameWallet, undo, undoProblem } from "./wallets.js";
+import { coinsText, totalText, worth } from "./money.js";
+import { addWallet, book, booked, coinsShown, plan, readWallets, removeProblem, removeWallet, renameWallet, setEp, undo, undoProblem } from "./wallets.js";
 
 const START = { gp: "222", sp: "17", ep: "-", _wallets: '{"list":[{"id":"a","name":"Truhla","coins":{"gp":300},"x":1}],"y":2}' };
 const spend = (coins, more) => book({ id: "1", at: "T", kind: "spend", from: "main", coins, note: "potion", ...more });
@@ -142,4 +142,60 @@ test("two wallets of one id can't be told apart, so nothing is changed", () => {
 test("undo writes only coins", () => {
   const odd = { equipment: "ropes", gp: "5", _wallets: '{"log":[{"id":"1","asked":{},"parts":[{"wallet":"main","delta":{"equipment":1}}]}]}' };
   assert.deepEqual([readWallets(odd).log, undo("1")(odd)], [[], {}]);
+});
+
+const OWN = { gp: "222", ep: "15", sp: "17", _wallets: '{"list":[{"id":"a","name":"Truhla","coins":{"ep":4}}],"ep":{"kind":"own","name":"Underdark"},"y":2}' };
+
+test("what EP is", () => {
+  const epOf = (ep) => readWallets({ _wallets: JSON.stringify({ ep }) }).ep;
+  const normal = { kind: "normal", name: "ep" };
+  for (const odd of [undefined, null, 5, {}, { kind: "x" }, { kind: "own" }, { kind: "own", name: " " }]) assert.deepEqual(epOf(odd), normal);
+  assert.deepEqual([readWallets({}).ep, readWallets({ _wallets: "[oops" }).ep], [normal, normal]);
+  assert.deepEqual([readWallets(OWN).ep, epOf({ kind: "off" })], [{ kind: "own", name: "Underdark" }, { kind: "off", name: "ep" }]);
+});
+
+test("choosing what EP is changes nothing else", () => {
+  const own = setEp({ kind: "own", name: "  Underdark  " });
+  const next = own(START);
+  assert.deepEqual([Object.keys(next), stored(next)], [["_wallets"], { ...stored(START), log: [], ep: { kind: "own", name: "Underdark" } }]);
+  assert.deepEqual(own({ ...START, ...next }), {});
+  assert.deepEqual(stored(setEp({ kind: "off" })(OWN)).ep, { kind: "off" });
+  assert.equal("ep" in stored(setEp({ kind: "normal" })(OWN)), false);
+  assert.deepEqual([setEp({ kind: "normal" })({}), setEp({ kind: "own", name: " " })(START), own({ _wallets: "[oops" })], [{}, {}, {}]);
+  assert.equal(stored(setEp({ kind: "own", name: "x".repeat(50) })(START)).ep.name.length, 16);
+});
+
+test("an own currency never pays for other coins and the other way round", () => {
+  const of = (coins, values = OWN) => plan(values, { kind: "spend", from: "main", coins });
+  assert.deepEqual(of({ sp: 20 }).parts[0].delta, { gp: -1, sp: -10 }); // not 1 EP
+  assert.deepEqual(plan({ ...OWN, _wallets: "" }, { kind: "spend", from: "main", coins: { sp: 20 } }).parts[0].delta, { ep: -1, sp: -15 });
+  assert.deepEqual(of({ ep: 5 }).parts[0].delta, { ep: -5 });
+  assert.deepEqual(of({ ep: 15, gp: 2 }).parts[0].delta, { gp: -2, ep: -15 });
+  assert.equal(of({ ep: 16 }).problem, "Chybí 1 Underdark.");
+  assert.equal(of({ gp: 224, ep: 17 }).problem, "Chybí 0.3 gp a 2 Underdark.");
+  assert.equal(of({ ep: 1 }, { ...OWN, ep: "asi 5" }).problem, "Políčko Underdark neumím přečíst, nejdřív ho oprav.");
+  assert.ok(of({ gp: 1 }, { ...OWN, ep: "asi 5" }).parts);
+  const off = { ...OWN, _wallets: '{"ep":{"kind":"off"}}' };
+  assert.deepEqual(of({ sp: 20 }, off).parts[0].delta, { gp: -1, sp: -10 });
+});
+
+test("an own currency isn't lost with its wallet", () => {
+  const next = run(OWN, removeWallet("a", { id: "9", at: "T" }));
+  assert.deepEqual([next.ep, stored(next).list, stored(next).ep.name, stored(next).y], ["19", [], "Underdark", 2]);
+  assert.equal(plan(OWN, { kind: "move", from: "a", to: "main", coins: { ep: 5 } }).problem, "V peněžence Truhla není 5 Underdark.");
+  assert.equal(run(OWN, spend({ ep: 5 }), undo("1")).ep, "15");
+});
+
+test("an own currency in texts", () => {
+  const coins = { gp: 222, ep: 15, sp: 17 };
+  const { ep } = readWallets(OWN);
+  assert.equal(coinsText(coins, ep), "222 gp, 15 Underdark, 17 sp");
+  assert.deepEqual([totalText(coins, ep), totalText({ gp: 2 }, ep), totalText(coins, readWallets({}).ep)], ["223.7 gp + 15 Underdark", "2 gp", "231.2 gp"]);
+});
+
+test("EP that isn't used is hidden only when there is none", () => {
+  const shown = (ep, more) => coinsShown(readWallets({ ep, _wallets: JSON.stringify({ ep: { kind: "off" }, ...more }) })).includes("ep");
+  assert.deepEqual([shown("0"), shown("-"), shown("3"), shown("asi 3")], [false, false, true, true]);
+  assert.equal(shown("", { list: [{ id: "a", name: "A", coins: { ep: 1 } }] }), true);
+  assert.deepEqual([coinsShown(readWallets({})).length, coinsShown(readWallets({ ...OWN, ep: "" })).length], [5, 5]);
 });
