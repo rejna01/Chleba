@@ -125,6 +125,7 @@ export function createFields({ draft, index, data }) {
   const unclear = [species, background].filter((x) => x?.unknown?.length).map((x) => `${x.name}: ${x.unknown.join(", ")}`);
   const todo = [
     Object.keys(fields).length > 0 && "Armor Class podle zbroje",
+    detail && !detail.start && "Saves, skills a proficiencies povolání (data pravidel na serveru jsou starší)",
     (casts || species?.spells || background?.spells) && "Kouzla",
     ...feats.map((f) => `Feat ${featName(f)}: volby, které dává`),
     ...gains.map((f) => `Feat ${f.name}: zvýšení ability`),

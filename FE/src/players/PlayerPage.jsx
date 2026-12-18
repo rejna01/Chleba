@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Styles from "./Players.module.css";
 import { NewForm, TextForm } from "./Forms.jsx";
-import { addressFrom, openLink, rememberPlayer, suggestAddress } from "./address.js";
+import { addressFrom, openLink, playerLink, rememberPlayer, suggestAddress } from "./address.js";
 import { ask, characterPath, listedPath, playerPath } from "./api.js";
 
 const plain = (text) => text.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
@@ -28,7 +28,7 @@ function PlayerList({ name }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState(null); // { id, form?: "rename" | "delete" } of the line with its menu
-  const [form, setForm] = useState(null); // { kind: "add" | "new", start? }
+  const [form, setForm] = useState(null); // { kind: "add" | "how" | "new", start? }
   const busy = useRef(false); // a second click before the answer
   const changes = useRef(0); // a load that overlapped a change is old
 
@@ -195,7 +195,7 @@ function PlayerList({ name }) {
             <button type="button" onClick={() => setForm({ kind: "add" })}>
               + Přidat postavu
             </button>
-            <button type="button" onClick={() => setForm({ kind: "new" })}>
+            <button type="button" onClick={() => setForm({ kind: "how" })}>
               + Nová postava
             </button>
           </div>
@@ -204,9 +204,25 @@ function PlayerList({ name }) {
           <TextForm label="Adresa postavy" hint={`To, co je v adrese za ${window.location.host}/`} button="Přidat" placeholder="Třeba Obr" onSend={add} onCancel={() => setForm(null)} />
         )}
         {form?.unknown && (
-          <button type="button" onClick={() => setForm({ kind: "new", start: suggestAddress(form.unknown) })}>
+          <button type="button" onClick={() => setForm({ kind: "how", start: suggestAddress(form.unknown) })}>
             Vytvořit novou postavu na téhle adrese
           </button>
+        )}
+        {form?.kind === "how" && (
+          <div className={Styles.form}>
+            <div className={Styles.row}>
+              <button type="button" autoFocus onClick={() => navigate(`${playerLink(name)}/nova`, { state: form.start ? { id: form.start } : null })}>
+                Krok za krokem
+              </button>
+              <button type="button" onClick={() => setForm({ kind: "new", start: form.start })}>
+                Prázdný deník
+              </button>
+              <button type="button" onClick={() => setForm(null)}>
+                Zrušit
+              </button>
+            </div>
+            <small>Krok za krokem vybereš class, species a další, a čísla pro level 1 se doplní sama.</small>
+          </div>
         )}
         {form?.kind === "new" && <NewForm start={form.start} onSend={create} onCancel={() => setForm(null)} />}
 

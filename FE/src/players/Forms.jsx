@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Styles from "./Players.module.css";
-import { suggestAddress } from "./address.js";
+import { isAddress, suggestAddress } from "./address.js";
 
 // One box with a button. `ready(text)`: whether it can be sent.
 export function TextForm({ label, hint, button, start = "", placeholder, maxLength, danger, ready = (text) => text.trim(), onSend, onCancel }) {
@@ -32,6 +32,24 @@ export function TextForm({ label, hint, button, start = "", placeholder, maxLeng
   );
 }
 
+export function NameBoxes({ name, id, onName, onId, nameRef, addressRef }) {
+  return (
+    <>
+      <label>
+        Jméno postavy
+        <input ref={nameRef} autoComplete="off" maxLength={100} value={name} onChange={(e) => onName(e.target.value)} />
+      </label>
+      <label>
+        Adresa
+        <input ref={addressRef} autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={120} value={id} onChange={(e) => onId(e.target.value)} />
+      </label>
+      <small>
+        {window.location.host}/{id || "…"} · jen písmena bez háčků a čárek, číslice, - a _. Později už nejde změnit.
+      </small>
+    </>
+  );
+}
+
 // The address follows the name until the player writes their own.
 export function NewForm({ start = "", onSend, onCancel }) {
   const [name, setName] = useState("");
@@ -39,7 +57,7 @@ export function NewForm({ start = "", onSend, onCancel }) {
   const first = useRef(null);
   useEffect(() => first.current?.focus(), []);
   const id = own ?? suggestAddress(name);
-  const ready = name.trim() && /^[A-Za-z0-9_-]+$/.test(id);
+  const ready = name.trim() && isAddress(id);
   return (
     <form
       className={Styles.form}
@@ -48,17 +66,7 @@ export function NewForm({ start = "", onSend, onCancel }) {
         if (ready) onSend({ id, characterName: name });
       }}
     >
-      <label>
-        Jméno postavy
-        <input ref={first} autoComplete="off" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
-      </label>
-      <label>
-        Adresa
-        <input autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={120} value={id} onChange={(e) => setOwn(e.target.value)} />
-      </label>
-      <small>
-        {window.location.host}/{id || "…"} · jen písmena bez háčků a čárek, číslice, - a _. Později už nejde změnit.
-      </small>
+      <NameBoxes name={name} id={id} onName={setName} onId={setOwn} nameRef={first} />
       <div className={Styles.row}>
         <button type="submit" className={Styles.main} disabled={!ready}>
           Vytvořit
