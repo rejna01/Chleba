@@ -1,0 +1,47 @@
+.wallets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.wallets button {
+  max-width: 100%;
+  text-align: left;
+}
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sheet-line);
+}
+.amounts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.amounts input,
+.note {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+.form .amounts input {
+  padding: 5px 6px;
+}
+.target {
+  flex: 1;
+  min-width: 0;
+}
+.target select {
+  max-width: 100%;
+}
+.target option {
+  color: initial;
+  background: initial;
+}

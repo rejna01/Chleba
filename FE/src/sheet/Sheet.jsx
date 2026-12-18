@@ -59,6 +59,8 @@ import { freeCasts } from "./spells/rows.js";
 import { useSpells } from "./spells/useSpells.js";
 import WeaponPanel from "./weapons/WeaponPanel.jsx";
 import ConcentrationAlert from "./state/ConcentrationAlert.jsx";
+import CoinsPanel from "./coins/CoinsPanel.jsx";
+import { readWallets } from "./coins/wallets.js";
 import HpPanel from "./state/HpPanel.jsx";
 import ConditionText from "./state/RuleText.jsx";
 import StateBar from "./state/StateBar.jsx";
@@ -129,6 +131,7 @@ export default function Sheet() {
   const [rest, setRest] = useState(null); // the rest being prepared: "short" or "long"
   const [weapon, setWeapon] = useState(null); // the weapon row being set: { row, notes }, `row` null for a new one
   const [spellWindow, setSpellWindow] = useState(null); // { search: level }, { name: text of a row } or { count: true }
+  const [coins, setCoins] = useState(null); // { start: the wallet to open }
   const [keptForm, setKeptForm] = useState(""); // a form and what would end it, when the player answered "Nechat"
   const [booksOpen, setBooksOpen] = useState(false); // may be open over another window
   const [chatOpen, setChatOpen] = useState(false);
@@ -451,6 +454,7 @@ export default function Sheet() {
       ...(!draft && { onOpen: (name) => setSpellWindow({ name }), onCount: () => setSpellWindow({ count: true }) }),
       ...(onState && { onSearch: (search) => setSpellWindow({ search }) }),
     },
+    coins: { wallets: readWallets(values).wallets, ...(onState && { onOpen: (start) => setCoins({ start }) }) },
     onHp: onState && (() => setHpOpen(true)),
     onRest: onState && setRest,
     values: withClassSplit(values),
@@ -483,7 +487,7 @@ export default function Sheet() {
     onShow: (r) => counters.save(correct(r.id, correctionOf(r))),
   };
 
-  const stateWindow = hpOpen || stateOpen || formsOpen || rest || weapon || spellWindow; // its own messages show in it, the sheet is behind it
+  const stateWindow = hpOpen || stateOpen || formsOpen || rest || weapon || spellWindow || coins; // its own messages show in it, the sheet is behind it
   const alerts = [views, notes, feats, companions, used, ...(spellWindow ? [] : [counters]), ...(cheatTab ? [] : [cheat]), ...(stateWindow ? [] : [state])].filter((a) => a.error);
   const stateError = state.error && (
     <p role="alert" className={PanelStyles.error}>
@@ -791,6 +795,19 @@ export default function Sheet() {
         />
       )}
       {spellWindow?.count && prepared && <PreparedPanel count={prepared} onClose={closeSpells} />}
+      {coins && onState && (
+        <CoinsPanel
+          values={values}
+          start={coins.start}
+          error={stateError}
+          reminder={reminder}
+          onState={onState}
+          onClose={() => {
+            setCoins(null);
+            state.clearError(); // it was said in the window
+          }}
+        />
+      )}
       {hpOpen && (
         <HpPanel
           values={values}

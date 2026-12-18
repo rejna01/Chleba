@@ -3,6 +3,7 @@ import Shield from "../ui/Shield.jsx";
 import Portrait from "../fields/Portrait.jsx";
 import { Text, Tick, Labelled } from "./parts.jsx";
 import { labelOf } from "./labels.js";
+import { coinsText } from "../coins/money.js";
 
 export function LabelledSection(p) {
   const wide = p.section.props?.wide || [];
@@ -83,9 +84,16 @@ export function PortraitSection(p) {
   );
 }
 
+// `p.coins`: { wallets, onOpen }; onOpen is missing without editing and while arranging boxes.
 export function CoinsSection(p) {
+  const { wallets, onOpen } = p.coins;
+  const button = onOpen && (
+    <button type="button" className="sheet-mini sheet-corner" aria-label="Přidat nebo utratit mince" title="Přidat nebo utratit mince, peněženky" onClick={() => onOpen()}>
+      ±
+    </button>
+  );
   return (
-    <Frame title={p.section.title}>
+    <Frame title={p.section.title} corner={button}>
       <div className="sheet-coins">
         {p.section.fields.map((id) => (
           <label key={id} className="sheet-coin">
@@ -94,6 +102,23 @@ export function CoinsSection(p) {
           </label>
         ))}
       </div>
+      {wallets.slice(1).map((w) => {
+        const line = (
+          <>
+            <span>{w.name}</span>
+            <span>{coinsText(w.coins)}</span>
+          </>
+        );
+        return onOpen ? (
+          <button key={w.id} type="button" className="sheet-wallet" onClick={() => onOpen(w.id)}>
+            {line}
+          </button>
+        ) : (
+          <div key={w.id} className="sheet-wallet">
+            {line}
+          </div>
+        );
+      })}
     </Frame>
   );
 }

@@ -366,6 +366,34 @@
   flex-direction: column;
   align-items: center;
 }
+.sheet-wallet {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px 8px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 2px 0;
+  border: 0;
+  border-top: 1px solid var(--sheet-line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+.sheet-wallet > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sheet-wallet > span + span {
+  text-align: right;
+}
+button.sheet-wallet {
+  cursor: pointer;
+}
+button.sheet-wallet:hover {
+  color: var(--sheet-accent);
+}
 .sheet-slot-grid .sheet-label {
   flex-shrink: 0;
 }
