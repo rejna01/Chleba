@@ -69,8 +69,8 @@ function Aura({ aura, onState }) {
         <button type="button" className={Styles.name} aria-expanded={open} onClick={() => setOpen(!open)}>
           <span aria-hidden="true">{on ? "●" : "○"}</span> <b>{name}</b>
           {range && ` · ${range}`}
-          {runs === "spell" && <small> koncentrace</small>}
-          {stopped && <small> neplatí: {stopped}</small>}
+          {runs === "spell" && <small> · koncentrace</small>}
+          {stopped && <small> · neplatí: {stopped}</small>}
         </button>
         {onState && (runs === "switch" || runs === "own") && (
           <button type="button" className="sheet-add" aria-label={`${on ? "Vypnout" : "Zapnout"} ${name}`} onClick={() => onState(on ? switchOff(id) : switchOn(aura))}>

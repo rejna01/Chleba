@@ -45,6 +45,9 @@
 [data-off] .name {
   color: var(--sheet-muted);
 }
+.name small {
+  display: inline;
+}
 .name small,
 .details {
   color: var(--sheet-muted);

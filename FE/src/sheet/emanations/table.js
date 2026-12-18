@@ -9,8 +9,8 @@ const PALADIN = [[1, 10], [18, 30]]; // features of older books say it themselve
 const always = { range: PALADIN, runs: "always" };
 const part = { runs: "part" };
 const on = (range, more) => ({ range: Array.isArray(range) ? range : [[1, range]], runs: "switch", ...more });
-const imbued = { range: "protection", runs: "switch" };
 const incapacitated = { stops: "incapacitated" };
+const imbued = { range: "protection", runs: "switch", ...incapacitated }; // it is in the aura, so it stops with it
 const unconscious = { stops: "unconscious" };
 const PHB = { books: ["PHB"] };
 

@@ -10,7 +10,7 @@ const {
   listJournalIds,
   writeFields,
 } = require("../adapter/characters");
-const { toDoc } = require("../adapter/toDoc");
+const { buildS, isOurChip, toDoc } = require("../adapter/toDoc");
 const { fromDoc } = require("../adapter/fromDoc");
 
 const BODY_LIMIT = "6mb"; // above the friend's own 5 MB, so its error message reaches the page
@@ -68,7 +68,12 @@ function createDmApiRouter({ db, hub, friendUrl, party = [] }) {
     const fields = getFieldsMap(db, id);
     const newS = JSON.parse(data.s);
     const { changes, notices, removed } = fromDoc(newS, data.sum, fields);
-    if (!Object.keys(changes).length && !notices.length) return;
+    if (!Object.keys(changes).length && !notices.length) {
+      // nothing changed, but the DM Screen may have lost a chip of ours: it loads the character again
+      const chips = (cd) => JSON.stringify((Array.isArray(cd) ? cd : []).filter(isOurChip).map((c) => c.n));
+      if (chips(newS.cd) !== chips(buildS(fields).cd)) hub.broadcast({ p: "chars/" + id, source: "player", fields: {} });
+      return;
+    }
     const now = Date.now();
     const sent = [];
     const dismissed = [];

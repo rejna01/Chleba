@@ -136,3 +136,20 @@ test("player field save is broadcast", async () => {
   const ev = await events.next((e) => e.source === "player" && e.fields?.currentHitPoints === "50");
   assert.equal(ev.p, "chars/parn");
 });
+
+test("a chip the DM can't remove is sent back, and nothing is stored", async () => {
+  writeFields(db, "parn", { _auras: '{"on":[{"id":"a","name":"Holy Light","range":"30 ft"}]}' });
+  const { data } = await get("/api/doc?p=chars/parn");
+  const before = getFieldsMap(db, "parn");
+  const S = JSON.parse(data.s);
+  const send = (cd) =>
+    fetch(app.url + "/api/doc?p=chars/parn", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ s: JSON.stringify({ ...S, cd }), sum: data.sum }),
+    });
+  assert.equal((await send(S.cd.filter((c) => c.w !== "aura"))).status, 200);
+  const ev = await events.next((e) => e.fields && !Object.keys(e.fields).length);
+  assert.deepEqual([ev.p, ev.source, ev.notices], ["chars/parn", "player", undefined]);
+  assert.deepEqual(getFieldsMap(db, "parn"), before);
+});
