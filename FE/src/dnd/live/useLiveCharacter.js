@@ -3,17 +3,18 @@ import { addNotice, removeNotice, expiredIds } from "./toastQueue.js";
 
 // Live DM changes for one character: calls onFields({ fieldId: value }) for DM
 // edits and keeps the list of toasts. Sticky toasts are loaded from the server,
-// so ones that arrived while the player was offline still show.
-export function useLiveCharacter(charId, { onFields, onReconnect } = {}) {
+// so ones that arrived while the player was offline still show. `onMessages` is called when the
+// conversation with the DM changed, and on every (re)connection, when changes may have been missed.
+export function useLiveCharacter(charId, { onFields, onReconnect, onMessages } = {}) {
   const [notices, setNotices] = useState([]);
   const noticesRef = useRef(notices);
-  const callbacks = useRef({ onFields, onReconnect });
+  const callbacks = useRef({ onFields, onReconnect, onMessages });
   useEffect(() => {
     noticesRef.current = notices;
   }, [notices]);
   useEffect(() => {
-    callbacks.current = { onFields, onReconnect };
-  }, [onFields, onReconnect]);
+    callbacks.current = { onFields, onReconnect, onMessages };
+  }, [onFields, onReconnect, onMessages]);
 
   useEffect(() => {
     if (!charId) return undefined;
@@ -32,6 +33,7 @@ export function useLiveCharacter(charId, { onFields, onReconnect } = {}) {
     const es = new EventSource("/api/events");
     es.onopen = () => {
       loadSticky();
+      callbacks.current.onMessages?.();
       if (!firstOpen) callbacks.current.onReconnect?.();
       firstOpen = false;
     };
@@ -44,6 +46,7 @@ export function useLiveCharacter(charId, { onFields, onReconnect } = {}) {
       }
       if (!ev || ev.p !== `chars/${charId}`) return;
       if (Array.isArray(ev.dismissed)) setNotices((prev) => ev.dismissed.reduce(removeNotice, prev));
+      if (ev.messages) callbacks.current.onMessages?.();
       if (ev.source !== "dm") return;
       if (ev.fields && Object.keys(ev.fields).length) callbacks.current.onFields?.(ev.fields);
       if (Array.isArray(ev.notices) && ev.notices.length) {
