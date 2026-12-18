@@ -812,3 +812,35 @@
 .sheet-free-casts {
   flex: none;
 }
+/* a narrow box: each spell on two lines, its name and marks above the details */
+@container (max-width: 480px) {
+  .sheet-spells thead {
+    display: none;
+  }
+  .sheet-spells,
+  .sheet-spells tbody,
+  .sheet-spells .sheet-group,
+  .sheet-spells .sheet-group > th {
+    display: block;
+  }
+  .sheet-spells tr:not(.sheet-group) {
+    display: grid;
+    grid-template-columns: 26px 64px 100px minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .sheet-spells tr:not(.sheet-group) > td:nth-child(2) {
+    grid-column: 2 / 5;
+  }
+  .sheet-spells .sheet-crm {
+    grid-area: 1 / 5;
+  }
+  .sheet-spells tr:not(.sheet-group) > td:nth-child(3) {
+    grid-area: 2 / 2;
+  }
+  .sheet-spells tr:not(.sheet-group) > td:nth-child(4) {
+    grid-area: 2 / 3;
+  }
+  .sheet-spells tr:not(.sheet-group) > td:nth-child(6) {
+    grid-area: 2 / 4 / auto / 6;
+  }
+}
