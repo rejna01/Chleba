@@ -8,6 +8,7 @@ import { needsText } from "../../FE/src/sheet/rules/feats.js";
 import { choicesAt, levelUpPlan, nextPicks } from "../../FE/src/sheet/rules/levelUp.js";
 import { resourcesOf } from "../../FE/src/sheet/rules/resources.js";
 import { slotTotals } from "../../FE/src/sheet/rules/slots.js";
+import { AURAS, REVIEWED } from "../../FE/src/sheet/emanations/table.js";
 import { statblockFor } from "../../FE/src/sheet/rules/statblock.js";
 import { blockOf } from "../../FE/src/sheet/rules/text.js";
 
@@ -256,6 +257,39 @@ for (const x of [...state.conditions, ...state.actions]) {
   checkRaw(x.entries, x.name);
   checkShown(x.entries.map(blockOf), x.name);
 }
+// emanations: each row of the list is in the data, and each feature with the word has been read
+const auraWord = /\baura|emanation/i;
+const auraRows = new Set();
+function checkAura(of, source, name, entries, where, siblings = []) {
+  const row = AURAS.find((r) => r.of === of && r.name === name && (!r.books || r.books.includes(source)));
+  if (row) auraRows.add(row);
+  const text = JSON.stringify([name, entries]).replace(/\{@spell [^}]*\}/g, "");
+  if (!auraWord.test(text)) return;
+  if (!row) {
+    if (!REVIEWED.includes(name)) problem(`an emanation nobody looked at: ${name}`, where);
+    return;
+  }
+  if (!Array.isArray(row.range)) return;
+  const feetIn = (t) => [...t.matchAll(/(\d+)[- ](?:foot|feet)/g)].map((m) => Number(m[1]));
+  const said = new Set(feetIn(text));
+  // a longer range may be in a feature of its own, at that level
+  const grown = (level) => siblings.filter((f) => f.level === level).flatMap((f) => feetIn(JSON.stringify(f.entries)));
+  const unsaid = row.range.filter(([level, feet]) => !said.has(feet) && !grown(level).includes(feet));
+  if (unsaid.length) problem(`range of ${name}: ${unsaid.map(([, feet]) => feet).join(", ")} ft isn't in the text (${[...said].join(", ")})`, where);
+  // "increases to 30 feet", "also in a 10-foot emanation": a range the row doesn't have
+  const ranges = [...text.matchAll(/(\d+)[- ](?:foot|feet)[^.]{0,30}(?:aura|emanation|radius)|(?:aura|emanation|range)[^.]{0,60}?(\d+)[- ](?:foot|feet)/gi)].map((m) => Number(m[1] ?? m[2]));
+  const other = ranges.filter((feet) => !row.range.some(([, f]) => f === feet));
+  if (other.length) toRead.push(`${name} (${where}): the text also has ${[...new Set(other)].join(", ")} ft`);
+}
+const toRead = [];
+for (const file of fs.readdirSync(dir)) {
+  const { subclasses: subs, ...cls } = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
+  for (const p of [cls, ...subs]) for (const f of p.features) checkAura(p.name, p.source, f.name, f.entries, `${cls.name} ${cls.source} / ${p.name} ${p.source} ${f.level}`, p.features);
+}
+for (const f of feats) checkAura("feat", f.source, f.name, texts[`${f.name}|${f.source}`], `feat ${f.source}`);
+for (const row of AURAS) if (!auraRows.has(row)) problem(`emanations: nobody has ${row.name} of ${row.of}${row.books ? ` from ${row.books}` : ""}`, "emanations/table.js");
+console.log(`${AURAS.length} emanations`);
+toRead.forEach((t) => console.log(`  ${t}`));
 const kindCount = { action: 0, bonus: 0, reaction: 0 };
 for (const file of fs.readdirSync(dir)) {
   const { subclasses: subs, ...cls } = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
