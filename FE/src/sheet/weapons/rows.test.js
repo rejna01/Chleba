@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addWeapon, clearRow, damageText, firstFree, notesText, readNumber, readWeapons, rowCells, sameRow, setRow, weaponRow, writeHit } from "./rows.js";
+import { changeMany } from "../state/changeMany.js";
+import { addWeapon, clearRow, damageText, firstFree, forgetsWeapon, notesText, readNumber, readWeapons, rowCells, sameRow, setRow, tidy, weaponRow, writeHit } from "./rows.js";
 
 const weapon = (name, more) => ({ name, source: "XPHB", edition: "2024", ranged: false, simple: false, dice: "1d8", type: "Piercing", properties: [], ...more });
 const WEAPONS = [weapon("Lamp sword"), weapon("Lamp bow", { ranged: true })];
@@ -52,13 +53,13 @@ test("a row set in the window: a changed number is offered", () => {
 
 test("settings belong to the weapon they were made for", () => {
   const is = (name, more) => row({ weaponName1: name, _weapons: linked(more) }).linked;
-  assert.deepEqual(["Lamp sword", "Old lamp sword", "Večernice", "Lamp bow", "", " "].map((n) => is(n)), [true, true, true, false, false, false]);
+  assert.deepEqual(["Lamp sword", "Old lamp sword", "Večernice", "Lamp bow", "", " "].map((n) => is(n)), [true, true, false, false, false, false]);
   assert.equal(row({ weaponName1: "Lamp bow", _weapons: linked({ hit: 5 }) }).hit, "+4");
   // a sword the player bases on something else
-  assert.deepEqual([is("Lamp bow", { as: "Lamp bow" }), is("Lamp bow", { as: "Moon bow" })], [true, false]);
-  assert.equal(row({ weaponName1: "Večernice", _weapons: linked({ hit: 1 }) }).hit, "+8");
+  assert.deepEqual([is("Lamp bow", { as: "Lamp bow" }), is("Lamp bow", { as: "Moon bow" }), is(" večernice", { as: "Večernice" }), is("Fire Bolt", { as: "Večernice" })], [true, false, true, false]);
+  assert.equal(row({ weaponName1: "Večernice", _weapons: linked({ hit: 1, as: "Večernice" }) }).hit, "+8");
   // what it was based on isn't in the data any more
-  assert.equal(row({ weaponName1: "Večernice", _weapons: JSON.stringify({ 1: { base: { name: "Gone", source: "X" } } }) }).linked, false);
+  assert.equal(row({ weaponName1: "Večernice", _weapons: JSON.stringify({ 1: { base: { name: "Gone", source: "X" }, as: "Večernice" } }) }).linked, false);
 });
 
 test("stored settings that can't be read", () => {
@@ -73,7 +74,7 @@ test("writing a row", () => {
   const seen = rowCells(1, before);
   const changes = setRow(1, { ...write, seen })(before);
   assert.deepEqual(JSON.parse(changes._weapons), { later: 1, 2: { base: { name: "B", source: "C" } }, 1: { base } });
-  assert.deepEqual([changes.weaponAttackBonus1, changes.weaponDamage1, changes.weaponNotes1, "weaponName1" in changes], ["+7", "1d8+3 Piercing", "Light", false]);
+  assert.deepEqual([changes.weaponAttackBonus1, changes.weaponDamage1, changes.weaponNotes1, changes.weaponName1], ["+7", "1d8+3 Piercing", "Light", "Lamp sword"]);
   // somebody wrote into the row meanwhile
   for (const more of [{ weaponDamage1: "new" }, { weaponName1: "Lamp bow" }, { _weapons: linked() }]) {
     const now = { ...before, ...more };
@@ -81,9 +82,9 @@ test("writing a row", () => {
     assert.deepEqual(setRow(1, { ...write, seen })(now), {});
   }
   assert.equal(sameRow(1, { ...before, weaponName2: "x", weaponAttackBonus1: "" }, seen), true);
-  // a name is stored only when it changed; cells that aren't given stay
+  // cells that aren't given go along as they are, so the server can tell when they changed elsewhere
   const named = setRow(1, { settings: { base }, name: "Moon", cells: { hit: "+1" }, seen })(before);
-  assert.deepEqual(Object.keys(named).sort(), ["_weapons", "weaponAttackBonus1", "weaponName1"]);
+  assert.deepEqual([named.weaponName1, named.weaponAttackBonus1, named.weaponDamage1, named.weaponNotes1], ["Moon", "+1", "old", ""]);
 });
 
 test("a new weapon goes into the first free row", () => {
@@ -99,4 +100,34 @@ test("an emptied row forgets its weapon", () => {
   assert.deepEqual(clearRow(1)({ _weapons: '{"1":{"base":1},"later":2}' }), { _weapons: '{"later":2}' });
   assert.deepEqual(clearRow(1)({ _weapons: "" }), {});
   assert.deepEqual(clearRow(1)({ _weapons: '{"later":2}' }), {});
+});
+
+test("a row with another weapon written over it offers nothing", () => {
+  const over = (name) => row({ weaponName1: name, weaponAttackBonus1: "+5", weaponDamage1: "1d10 Fire", _weapons: linked({ as: "Lamp sword", hit: 3 }) });
+  assert.deepEqual([over("Fire Bolt").offers, over("Fire Bolt").hit], [{ hit: null, damage: null }, null]);
+  assert.equal(over("Lamp sword").offers.hit, "+10");
+});
+
+test("a rename on another device is noticed by the save", async () => {
+  const before = { weaponName1: "Lamp sword", weaponDamage1: "old" };
+  const server = { ...before, weaponName1: "Rapier" };
+  const fetchFn = async (url, { body }) => {
+    const differs = JSON.parse(body).changes.filter((c) => (server[c.nameOfField] ?? "") !== c.expected);
+    const current = Object.fromEntries(differs.map((c) => [c.nameOfField, server[c.nameOfField]]));
+    return { ok: !differs.length, status: differs.length ? 409 : 200, json: async () => ({ current }) };
+  };
+  const change = setRow(1, { settings: { base }, cells: { hit: "+7" }, seen: rowCells(1, before) });
+  assert.deepEqual((await changeMany({ char: "x", values: before, change, fetchFn })).stored, { weaponName1: "Rapier" });
+});
+
+test("small traces of typing", () => {
+  const r = row({ weaponName1: "Lamp sword", weaponDamage1: "1d8+2 Piercing\n", _weapons: linked() });
+  assert.equal(r.offers.damage, "1d8+3 Piercing");
+  assert.equal(tidy({ base, dice: "1d10 " }).dice, "1d10");
+});
+
+test("settings are forgotten once the row is another weapon", () => {
+  const forgets = (name) => forgetsWeapon(1, name, { values: { _weapons: linked({ as: "Lamp sword" }) }, weapons: WEAPONS, items: [], old2014: false });
+  assert.deepEqual(["Lamp bow", "", "Old lamp sword", "Večernice"].map(forgets), [true, true, false, false]);
+  assert.equal(forgetsWeapon(2, "", { values: { _weapons: linked() }, weapons: WEAPONS, items: [] }), false);
 });

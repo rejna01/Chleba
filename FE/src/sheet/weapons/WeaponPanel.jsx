@@ -9,7 +9,7 @@ import Rules from "../rules/Rules.module.css";
 import Styles from "./Weapon.module.css";
 import { attack, knowsMasteries } from "./attack.js";
 import { recognise } from "./names.js";
-import { addWeapon, damageText, isDice, nameToKeep, notesText, rowCells, sameRow, setRow, tidy, weaponRow, writeHit } from "./rows.js";
+import { addWeapon, damageText, isDice, notesText, readWeapons, rowCells, sameRow, setRow, tidy, weaponRow, writeHit } from "./rows.js";
 import { useWeapons } from "./useWeapons.js";
 import WeaponChoice from "./WeaponChoice.jsx";
 
@@ -24,6 +24,14 @@ const missing = (parts) => parts.filter((p) => p.n === null).map((p) => p.name).
 const numberOf = (text) => (text.trim() === "" ? undefined : Number(text));
 const validNumber = (text) => /^\s*([+-]?\d{1,2})?\s*$/.test(text);
 const textOf = (n) => (n === undefined ? "" : String(n));
+
+// A row with an unknown name starts from the settings it had under another one.
+function startOf(row, data) {
+  const now = weaponRow(row, data);
+  const settings = readWeapons(data.values._weapons)[row];
+  if (now.found || !settings) return now;
+  return { settings, found: recognise(now.name, { ...data, base: settings.base }) };
+}
 
 function Result({ label, text, parts }) {
   return (
@@ -48,7 +56,7 @@ function Explained({ name, label = name, entries }) {
 function Weapon({ row: { row, notes }, data, texts, turn, ticked, bookName, onState, onConflict, onClose }) {
   const { values, old2014 } = data;
   const [seen] = useState(() => (row ? rowCells(row, values) : { name: "", hit: "", damage: "", notes: "" }));
-  const [start] = useState(() => (row ? weaponRow(row, data) : null));
+  const [start] = useState(() => (row ? startOf(row, data) : null));
   const [base, setBase] = useState(start?.found ? { name: start.found.item ?? start.found.base.name, source: start.found.source } : null);
   const [choosing, setChoosing] = useState(!base);
   const [picked, setPicked] = useState(false); // the search had the focus and is gone
@@ -66,12 +74,13 @@ function Weapon({ row: { row, notes }, data, texts, turn, ticked, bookName, onSt
         data={data}
         ticked={ticked}
         bookName={bookName}
-        onPick={(weapon, called) => {
+        onPick={(weapon, bonus) => {
           // a row keeps the name the player gave it; settings of another weapon don't fit
           if (base && (base.name !== weapon.name || base.source !== weapon.source)) setForm({ magic: "", hit: "", damage: "", dice: "", extra: "" });
           setBase(weapon);
           setPicked(true);
-          if (!row) setName(called);
+          if (!row) setName(bonus ? `${weapon.name} +${bonus}` : weapon.name);
+          else if (bonus) setForm((f) => ({ ...f, magic: String(bonus) }));
           setChoosing(false);
         }}
         onCancel={base ? () => setChoosing(false) : undefined}
@@ -80,7 +89,7 @@ function Weapon({ row: { row, notes }, data, texts, turn, ticked, bookName, onSt
   const found = base && recognise(name, { ...data, base });
   if (!found) return <p className={Panels.note}>Tahle zbraň v datech není.</p>;
 
-  const settings = tidy({ ...form, base, magic: numberOf(form.magic), hit: numberOf(form.hit), damage: numberOf(form.damage), as: nameToKeep(name, base, data) });
+  const settings = tidy({ ...form, base, magic: numberOf(form.magic), hit: numberOf(form.hit), damage: numberOf(form.damage), as: name.trim() });
   const of = (s) => attack({ base: found.base, magic: found.magic, settings: s, values, monk: data.monk, styles: data.styles });
   const result = of(settings);
   const automatic = of({});
@@ -99,7 +108,7 @@ function Weapon({ row: { row, notes }, data, texts, turn, ticked, bookName, onSt
   const replaced = [
     ["Atk", seen.hit, hit],
     ["Damage", seen.damage, damage],
-  ].filter(([, before, after]) => before.trim() && after !== null && before !== after);
+  ].filter(([, before, after]) => before.trim() && after !== null && before.trim() !== after);
 
   const save = async (e) => {
     e.preventDefault();

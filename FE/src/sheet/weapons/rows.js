@@ -1,7 +1,7 @@
 // Weapon rows: what the cells say, what they would say by the rules, and the hidden field `_weapons`:
-// { [row]: { base: { name, source }, as?, ability?, proficient?, twoHands?, offHand?, styles?, magic?,
-// hit?, damage?, dice?, extra?, mastery? } }, only what differs from the automatic. `as`: the row's
-// name, when it alone would mean another weapon. What isn't understood stays there.
+// { [row]: { base: { name, source }, as, ability?, proficient?, twoHands?, offHand?, styles?, magic?,
+// hit?, damage?, dice?, extra?, mastery? } }, only what differs from the automatic. `as`: the
+// name the row had then. What isn't understood stays there.
 
 import { ABILITIES } from "../abilities.js";
 import { attack } from "./attack.js";
@@ -43,7 +43,7 @@ export function tidy(s) {
     ...(bonus(s.magic) && { magic: s.magic }),
     ...(bonus(s.hit) && s.hit && { hit: s.hit }),
     ...(bonus(s.damage) && s.damage && { damage: s.damage }),
-    ...(isDice(s.dice) && { dice: s.dice }),
+    ...(typeof s.dice === "string" && isDice(s.dice.trim()) && { dice: s.dice.trim() }),
     ...(text(s.extra) && { extra: s.extra.trim() }),
     ...(typeof s.mastery === "boolean" && { mastery: s.mastery }),
   };
@@ -88,20 +88,22 @@ export const notesText = (base, knowsMastery) =>
 // "1d8+5" of a damage cell that says nothing more than its type (and the weapon's own extra)
 function readDamage(cell, extra) {
   const tail = filled(extra) ? ` + ${extra.trim().replace(/^\+\s*/, "")}` : "";
-  const own = tail && str(cell).endsWith(tail) ? str(cell).slice(0, -tail.length) : str(cell);
-  const found = /^[ \t]*(\d+(?:d\d+)?)[ \t]*(?:([+-])[ \t]*(\d+))?(?:[ \t]+\p{L}+)?[ \t]*$/u.exec(own);
+  const whole = str(cell).trimEnd();
+  const own = tail && whole.endsWith(tail) ? whole.slice(0, -tail.length) : whole;
+  const found = /^[ \t]*(\d+(?:d\d+)?)[ \t]*(?:([+-])[ \t]*(\d+))?(?:[ \t]+\p{L}+)?[ \t]*$/u.exec(own.trimEnd());
   return found ? `${found[1]}${Number(found[3]) ? found[2] + found[3] : ""}` : null;
 }
 
 const sameWeapon = (a, b) => (a.item ?? a.base.name) === (b.item ?? b.base.name);
 const sameName = (a, b) => str(a).trim().toLowerCase() === str(b).trim().toLowerCase();
 
-// The weapon of a row: by its settings while they belong to its name, else by the name.
+// The weapon of a row: by its settings while it has the name they were made for, or one that means
+// the same weapon; else by the name.
 function weaponOf(name, settings, data) {
   if (!filled(name)) return { found: null, linked: false };
   const byName = recognise(name, data);
   const chosen = settings && recognise(name, { ...data, base: settings.base });
-  const linked = Boolean(chosen) && (!byName || sameWeapon(byName, chosen) || sameName(settings.as, name));
+  const linked = Boolean(chosen) && ((byName && sameWeapon(byName, chosen)) || sameName(settings.as, name));
   return { found: linked ? chosen : byName, linked };
 }
 
@@ -132,11 +134,12 @@ export function weaponRow(i, data) {
   };
 }
 
-// the name a row needs to remember: one that alone would mean another weapon
-export function nameToKeep(name, base, data) {
-  const byName = recognise(name, data);
-  const chosen = recognise(name, { ...data, base });
-  return byName && chosen && !sameWeapon(byName, chosen) ? name.trim() : undefined;
+// Whether a new name ends the row's settings: none, or one of another weapon. After an unknown
+// name they only don't count, the window can take them up again.
+export function forgetsWeapon(i, name, data) {
+  const settings = readWeapons(data.values[FIELD])[i];
+  if (!settings) return false;
+  return !filled(name) || Boolean(recognise(name, data) && !weaponOf(name, settings, data).linked);
 }
 
 // what the window saw of a row, to know that nobody has changed it meanwhile
@@ -149,9 +152,9 @@ export const sameRow = (i, values, seen) => JSON.stringify(rowCells(i, values)) 
 
 function written(i, { settings, name, cells = {} }, values) {
   const all = { ...stored(values[FIELD]), [i]: tidy(settings) };
-  const texts = Object.entries({ name, ...cells })
-    .filter(([cell, value]) => value != null && value !== str(values[cellId(cell, i)]))
-    .map(([cell, value]) => [cellId(cell, i), value]);
+  const given = { name, ...cells };
+  // all of them, also the same: the server refuses the save when one has changed there meanwhile
+  const texts = Object.keys(CELLS).map((cell) => [cellId(cell, i), given[cell] ?? str(values[cellId(cell, i)])]);
   return { ...Object.fromEntries(texts), [FIELD]: JSON.stringify(all) };
 }
 

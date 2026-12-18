@@ -104,7 +104,7 @@ the rows work as before and the window says the data isn't there.
 The cells stay the player's texts, so the old sheet and the DM Screen read them as before. The DM sees only stored
 values, not the lighter ones. A new hidden field `_weapons`, compared when saved: by the number of the row
 `{ base: { name, source }, ability?, proficient?, twoHands?, offHand?, styles?, magic?, hit?, damage?, dice?, extra?, mastery? }`, only what
-differs from the automatic. It counts while the row has a name that isn't recognised as another weapon.
+differs from the automatic. It counts while the row has the name it was made for, or one that means the same weapon.
 What isn't understood stays there.
 
 ## Failure even if it "works"

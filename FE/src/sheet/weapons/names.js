@@ -96,23 +96,42 @@ function magicWeapon(item, weapons) {
   };
 }
 
-const writtenBonus = (text) => Number(/(?<![\d+])\+\s*([1-3])(?!\d)/.exec(text ?? "")?.[1] ?? 0);
+const BONUS = /(?<![\d+])\+\s*([1-3])(?!\s*d?\d)/; // not the dice of "+1d6"
+const writtenBonus = (text) => Number(BONUS.exec(text ?? "")?.[1] ?? 0);
+
+// "+1 longsword" -> { text: "longsword", bonus: 1 }
+export const splitBonus = (text) => ({ text: text.replace(BONUS, "").trim(), bonus: writtenBonus(text) });
+
+// a name without its bonus, brackets and counts: "Dagger +1 (x2)" is "dagger"
+const bare = (text) => plain(String(text ?? "").replace(/\([^)]*\)|\+\s*\d+|\b\d+\s*[x×]|[x×]\s*\d+\b|\d+\s*$/gi, " "));
+
+const spellNames = new WeakMap();
+function isSpell(text, spells) {
+  if (!spells) return false;
+  if (!spellNames.has(spells)) spellNames.set(spells, new Set([...spells].map(plain)));
+  return spellNames.get(spells).has(bare(text));
+}
+
+// The name of a magic weapon inside a text. One of a single word ("Wave") can be anything there,
+// so it counts only alone.
+const named = (text, name) => (plain(name).includes(" ") ? ` ${plain(text)} `.includes(` ${plain(name)} `) : bare(text) === plain(name));
 
 const isWeapon = (item) => Boolean(item?.name && item.dmg1);
 
 // { base, magic, item: name | null, source } or null. `base`: the one the player picked for the row.
-export function recognise(text, { weapons, items, old2014, base }) {
+// `spells`: names that are no weapons.
+export function recognise(text, { weapons, items, old2014, base, spells }) {
   if (base) {
     const item = items.find((x) => isWeapon(x) && x.name === base.name && x.source === base.source);
     if (item) return withBonus(magicWeapon(item, weapons), text);
     const found = [UNARMED, ...weapons].find((w) => w.name === base.name && w.source === base.source);
     return found ? { base: found, magic: writtenBonus(text), item: null, source: found.source } : null;
   }
-  const spaced = ` ${plain(text)} `;
-  const named = items.filter((x) => isWeapon(x) && spaced.includes(` ${plain(x.name)} `));
-  if (named.length) {
-    const longest = Math.max(...named.map((x) => x.name.length));
-    const same = named.filter((x) => x.name.length === longest);
+  if (isSpell(text, spells)) return null;
+  const magic = items.filter((x) => isWeapon(x) && named(text, x.name));
+  if (magic.length) {
+    const longest = Math.max(...magic.map((x) => x.name.length));
+    const same = magic.filter((x) => x.name.length === longest);
     return withBonus(magicWeapon(same.find((x) => editionOf(x) === (old2014 ? "2014" : "2024")) || same[0], weapons), text);
   }
   const found = suited(ordinaryIn(text, [...weapons, UNARMED]), old2014);

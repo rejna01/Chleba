@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { clearRow, cellId, readWeapons, weaponRow } from "../weapons/rows.js";
+import { clearRow, cellId, forgetsWeapon, weaponRow } from "../weapons/rows.js";
 import { useWeapons } from "../weapons/useWeapons.js";
 import Frame from "../ui/Frame.jsx";
 import { useRows } from "./useRows.js";
@@ -40,10 +40,10 @@ export function WeaponsSection(p) {
   const rows = useMemo(() => (data ? Array.from({ length: last }, (_, at) => weaponRow(at + 1, data)) : []), [data, last]);
   const notes = names.includes("notes");
 
-  // a row emptied of its name starts anew
+  // a row emptied of its name or given another weapon starts anew
   const saveName = (i) => (id, text) => {
     p.onSave(id, text);
-    if (!text.trim() && onState && readWeapons(values._weapons)[i]) onState(clearRow(i));
+    if (onState && forgetsWeapon(i, text, data ?? { values, weapons: [], items: [] })) onState(clearRow(i));
   };
 
   const cell = (c, i) => {

@@ -1,23 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Panels from "../ViewsPanel.module.css";
 import Rules from "../rules/Rules.module.css";
-import { weaponOptions } from "./names.js";
+import { splitBonus, weaponOptions } from "./names.js";
 
-const WITH_BONUS = /\+\s*([1-3])(?!\d)/;
-
-// Searches ordinary and magic weapons. "+1 longsword" finds the longsword and keeps the +1.
+// Searches ordinary and magic weapons. "+1 longsword" finds the longsword and keeps the +1:
+// onPick({ name, source }, bonus).
 export default function WeaponChoice({ data, ticked, bookName, start = "", onPick, onCancel }) {
   const [search, setSearch] = useState(start);
   const [everything, setEverything] = useState(false);
   const first = useRef(null);
   // after the window around it has opened, which puts the focus on its "Zavřít"
   useEffect(() => queueMicrotask(() => first.current?.focus()), []);
-  const bonus = WITH_BONUS.exec(search)?.[1];
+  const { bonus } = splitBonus(search);
   const { lines, more, hidden } = useMemo(
-    () => weaponOptions({ ...data, ticked: everything ? null : ticked, search: search.replace(WITH_BONUS, "").trim() }),
+    () => weaponOptions({ ...data, ticked: everything ? null : ticked, search: splitBonus(search).text }),
     [data, ticked, everything, search],
   );
-  const pick = ({ name, source, magic }) => onPick({ name, source }, bonus && !magic ? `${name} +${bonus}` : name);
+  const pick = ({ name, source, magic }) => onPick({ name, source }, magic ? 0 : bonus);
   return (
     <>
       <div className={`${Panels.row} ${Rules.search}`}>

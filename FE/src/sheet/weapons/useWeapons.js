@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { ITEM_MATCHERS } from "../../dnd/fields/itemMatcher";
+import { SPELL_MATCHERS } from "../../dnd/fields/spellMatcher";
 import { monkOf, stylesOf } from "./attack.js";
 
 const ITEMS = ITEM_MATCHERS.map((m) => m.entity);
+const SPELLS = new Set(SPELL_MATCHERS.map((m) => m.entity.name)); // "Thorn Whip" is no whip
 
 // Ordinary weapons of the rules data, the same for every character: kept once loaded.
 let cached = null;
@@ -41,7 +43,7 @@ export function useWeapons({ needed, values, old2014, feats, index }) {
   const data = useMemo(
     () =>
       needed && rules
-        ? { values, weapons: rules.weapons, items: ITEMS, old2014, monk: monkOf(values, old2014), styles: stylesOf({ values, feats, index }) }
+        ? { values, weapons: rules.weapons, items: ITEMS, spells: SPELLS, old2014, monk: monkOf(values, old2014), styles: stylesOf({ values, feats, index }) }
         : null,
     [needed, rules, values, old2014, feats, index],
   );
