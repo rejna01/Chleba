@@ -242,7 +242,7 @@ test("many: a refusal also names what another device already stored the same", a
 });
 
 test("conditions and the rest of the state are read and compared like other lists", async () => {
-  for (const field of ["_conditions", "_exh", "_conc", "_cheatSheet", "_wildShape", "_rest"]) {
+  for (const field of ["_conditions", "_exh", "_conc", "_cheatSheet", "_wildShape", "_rest", "_auras"]) {
     assert.equal((await put(field, "1")).status, 200, field);
     const res = await put(field, "2", { expected: "" });
     assert.equal(res.status, 409, field);

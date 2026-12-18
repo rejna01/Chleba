@@ -22,7 +22,7 @@ test("types follow the stored formats", () => {
 test("isAllowedField", () => {
   for (const ok of [
     "characterName", "feats", "weaponName7", "cantrips12", "spellLevel3Spells20",
-    "spellLevel3Spells20Prepared", "cantrips2Range", "spellLevel9Spells1Ritual", "_layout", "_books", "_classes", "_choices", "_feats", "_used", "_counters", "_levelUps", "_companions", "_conditions", "_exh", "_conc", "_hpMaxMod", "_cheatSheet", "_wildShape", "_rest", "attunement6",
+    "spellLevel3Spells20Prepared", "cantrips2Range", "spellLevel9Spells1Ritual", "_layout", "_books", "_classes", "_choices", "_feats", "_used", "_counters", "_levelUps", "_companions", "_conditions", "_exh", "_conc", "_hpMaxMod", "_cheatSheet", "_wildShape", "_rest", "_auras", "attunement6",
   ])
     assert.equal(isAllowedField(ok), true, ok);
   for (const no of ["_inventory", "_dm", "_dmMessages", "nope", "weaponName", "spellLevel0Spells1", "constructor", ""])

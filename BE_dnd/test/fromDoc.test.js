@@ -297,3 +297,18 @@ test("a message the DM deleted is reported", () => {
   assert.equal(r.changes._dmMessages, "[]");
   assert.deepEqual(r.removed, ["m1"]);
 });
+
+test("an emanation never gets among the player's conditions", () => {
+  const { F, doc, S0 } = setup({ _conditions: "[]", _auras: JSON.stringify({ on: [{ id: "a", name: "Holy Light", range: "30 ft" }] }) });
+  assert.deepEqual(S0.cd, [{ n: "Holy Light 30 ft", w: "aura" }]);
+  const prone = fromDoc({ ...S0, cd: [...S0.cd, { n: "Prone" }] }, doc.sum, F, fixedId);
+  assert.deepEqual(prone.changes, { _conditions: '[{"n":"Prone"}]' });
+  assert.deepEqual(prone.notices.map(pick), [{ kind: "cond", text: "DM: you are Prone", sticky: true }]);
+  const nothing = { changes: {}, notices: [], removed: [] };
+  assert.deepEqual(fromDoc({ ...S0, cd: [] }, doc.sum, F, fixedId), nothing);
+  // switched off meanwhile, and the DM Screen still has the older list
+  const off = { ...F, _auras: "" };
+  assert.deepEqual(fromDoc(S0, doc.sum, off, fixedId), nothing);
+  assert.deepEqual(fromDoc({ ...S0, cd: [...S0.cd, { n: "Prone" }] }, doc.sum, off, fixedId).changes, prone.changes);
+  assert.deepEqual(fromDoc(S0, undefined, off, fixedId), nothing); // also without the list it got
+});

@@ -130,3 +130,24 @@ test("without a readable form the document is as before", () => {
   for (const raw of ["", "{oops", "null", "[]", "5", inForm(null), inForm({ kind: "beast" }), inForm({ kind: "beast", name: 5 }), inForm({ kind: "tree", name: "Oak" })])
     assert.deepEqual(toDoc({ ...fields, _wildShape: raw }), before, raw);
 });
+
+test("the DM sees the emanations that were switched on", () => {
+  const fields = { characterName: "X", _conditions: '[{"n":"Prone"}]', _wildShape: inForm(wolf) };
+  const on = [{ id: "a", name: "Holy Light", range: "30 ft" }, { id: "b", name: " Blessing ", range: "" }];
+  const { s, sum } = toDoc({ ...fields, _auras: JSON.stringify({ on, own: [] }) });
+  const { cd } = JSON.parse(s);
+  assert.deepEqual(cd, [
+    { n: "Prone" },
+    { n: "Wild Shape: Wolf", w: "form" },
+    { n: "Holy Light 30 ft", w: "aura" },
+    { n: "Blessing", w: "aura" },
+  ]);
+  assert.deepEqual(sum._dm.cd, cd);
+});
+
+test("without readable emanations the document is as before", () => {
+  const fields = { characterName: "X", _conditions: '[{"n":"Prone"}]' };
+  const before = toDoc(fields);
+  for (const raw of ["", "x", "null", "[]", "5", '{"on":5}', '{"on":[null,{"id":1},{"id":"a","name":"  "},{"id":"b","name":5}]}'])
+    assert.deepEqual(toDoc({ ...fields, _auras: raw }), before, raw);
+});

@@ -4,7 +4,7 @@
 // Screen resends don't overwrite newer player edits.
 
 const crypto = require("crypto");
-const { FORM, buildS, pickDm } = require("./toDoc");
+const { isOurChip, buildS, pickDm } = require("./toDoc");
 const { diffInventory } = require("./inventory");
 const { mergeMessages } = require("./messages");
 
@@ -162,7 +162,7 @@ function fromDoc(newS, sentSum, fields, newIid = randomId) {
   }
 
   if (touched("cd")) {
-    const own = (list) => (Array.isArray(list) ? list.filter((c) => c?.w !== FORM) : list);
+    const own = (list) => (Array.isArray(list) ? list.filter((c) => !isOurChip(c)) : list);
     const now = own(cur.cd);
     const to = mergeConditions(now, own(snap.cd), own(newS.cd));
     if (!same(to, now)) {

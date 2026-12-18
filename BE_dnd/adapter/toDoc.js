@@ -90,14 +90,23 @@ function maxHp(f) {
   return max && Math.max(0, max + (parseInt(f._hpMaxMod, 10) || 0));
 }
 
-// A druid's form as the DM Screen shows it: a chip among the conditions, marked so that it never
-// gets among the player's own (see fromDoc).
+// What the sheet adds for the DM among the conditions: a druid's form and the emanations switched on.
+// The chips are marked, so that they never get among the player's own (see fromDoc).
 const FORM = "form";
+const AURA = "aura";
+const isOurChip = (c) => [FORM, AURA].includes(c?.w);
 const FORM_KINDS = { beast: "Wild Shape", star: "Starry Form" };
 function readForm(f) {
   const form = json(f._wildShape, {}).form;
   if (!form || !Object.hasOwn(FORM_KINDS, form.kind) || typeof form.name !== "string") return null;
   return { ac: str(form.ac), speed: str(form.speed), chip: { n: `${FORM_KINDS[form.kind]}: ${form.name}`, w: FORM } };
+}
+
+function auraChips(f) {
+  const { on } = json(f._auras, {});
+  return (Array.isArray(on) ? on : [])
+    .filter((a) => a && typeof a.name === "string" && a.name.trim())
+    .map(({ name, range }) => ({ n: `${name.trim()} ${typeof range === "string" ? range.trim() : ""}`.trim(), w: AURA }));
 }
 
 function buildS(f) {
@@ -131,7 +140,7 @@ function buildS(f) {
     S["sv" + i] = checked(f[field + "Checkbox"]);
   });
   if (!Array.isArray(S.cd)) S.cd = [];
-  if (form) S.cd = [...S.cd, form.chip];
+  S.cd = [...S.cd, ...(form ? [form.chip] : []), ...auraChips(f)];
   return S;
 }
 
@@ -172,4 +181,4 @@ function toDoc(f) {
   return { s: JSON.stringify(S), sum };
 }
 
-module.exports = { DM_KEYS, FORM, parseClassAndLevel, buildS, toDoc, pickDm };
+module.exports = { DM_KEYS, isOurChip, parseClassAndLevel, buildS, toDoc, pickDm };
