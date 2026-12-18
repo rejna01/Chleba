@@ -33,10 +33,10 @@ export function readCounters(raw) {
   const seen = new Set();
   return (Array.isArray(stored) ? stored : [])
     .filter((c) => c && text(c.id) && (text(c.of) || (text(c.name) && validMax(c.max))) && !seen.has(c.id) && seen.add(c.id))
-    .map(({ id, of, name, max, rest, hidden }) =>
+    .map(({ id, of, name, max, rest, hidden, spell }) =>
       text(of)
         ? { id, of, ...(validMax(max) && { max }), ...(validRest(rest) && { rest }), ...(hidden === true && { hidden }) }
-        : { id, name, max, rest: validRest(rest) ? rest : "none" },
+        : { id, name, max, rest: validRest(rest) ? rest : "none", ...(text(spell) && { spell }) },
     );
 }
 

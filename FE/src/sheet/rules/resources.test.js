@@ -128,3 +128,10 @@ test("damaged or old data", () => {
   const old = { name: "Ranger", features: [{ name: "Tireless", level: 1, entries: [] }], subclass: null };
   assert.deepEqual(resourcesOf({ picks: pick(5).concat(pick(1)), details: [old, "unknown"], feats: [lucky], index: { books: [], classes: [] }, values: {} }), []);
 });
+
+test("a counter of free casts keeps its spell", () => {
+  const raw = JSON.stringify([{ id: "a", name: "Glow", max: 1, rest: "long", spell: "Glow" }, { id: "b", name: "Dusk", max: 1, rest: "long", spell: 5 }]);
+  assert.deepEqual(readCounters(raw).map((c) => c.spell), ["Glow", undefined]);
+  const [own] = resourcesOf({ picks: [], details: [], feats: [], index: null, values: { _counters: raw, _used: '{"a":1}' }, pact: null });
+  assert.deepEqual([own.spell, own.used, own.rest], ["Glow", 1, "long"]);
+});
