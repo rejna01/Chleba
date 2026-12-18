@@ -91,6 +91,8 @@ export default function CoinsPanel({ values, start = MAIN, error, reminder, onSt
   }, [saving]);
 
   const wallet = wallets.find((w) => w.id === open) || wallets[0];
+  // another device removed the chosen one: the coins must not go elsewhere by themselves
+  const gone = [open, ...(kind === "move" && target ? [target] : [])].some((id) => !wallets.some((w) => w.id === id));
   const others = wallets.filter((w) => w !== wallet);
   const mode = kind === "move" && !others.length ? "spend" : kind;
   const to = others.find((w) => w.id === target) || others[0];
@@ -111,7 +113,7 @@ export default function CoinsPanel({ values, start = MAIN, error, reminder, onSt
   const typed = BOXES.filter((c) => (form.amounts[c] ?? "").trim());
   const wrong = typed.some((c) => !/^\d+$/.test(form.amounts[c].trim()));
   const what = { kind: mode, from: wallet.id, ...(mode === "move" && { to: to.id }), coins: Object.fromEntries(typed.map((c) => [c, Number(form.amounts[c])])) };
-  const planned = wrong ? { problem: "Piš jen celá čísla." } : plan(values, what);
+  const planned = gone ? { problem: "Peněženka už neexistuje, vyber znovu." } : wrong ? { problem: "Piš jen celá čísla." } : plan(values, what);
 
   // resolves to whether `done` is true about what is stored now
   const send = async (change, done) => {
@@ -142,7 +144,10 @@ export default function CoinsPanel({ values, start = MAIN, error, reminder, onSt
     if (await send(renameWallet(wallet.id, name), has(wallet.id))) setAsking(null);
   };
   const remove = async () => {
-    if (await send(removeWallet(wallet.id, { id: newId(), at: new Date().toISOString() }), (after) => !has(wallet.id)(after))) openWallet(MAIN);
+    if (await send(removeWallet(wallet.id, { id: newId(), at: new Date().toISOString() }), (after) => !has(wallet.id)(after))) {
+      setTarget(null);
+      openWallet(MAIN);
+    }
   };
 
   return (
@@ -160,7 +165,7 @@ export default function CoinsPanel({ values, start = MAIN, error, reminder, onSt
           <>
             <div className={Styles.wallets}>
               {wallets.map((w) => (
-                <button key={w.id} type="button" className={Styles.text} aria-pressed={w === wallet} onClick={() => openWallet(w.id)}>
+                <button key={w.id} type="button" className={Styles.text} aria-pressed={w.id === open} onClick={() => openWallet(w.id)}>
                   {w.name} <small>{goldText(worth(w.coins))}</small>
                 </button>
               ))}
