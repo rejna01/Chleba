@@ -2,6 +2,7 @@
 
 const express = require("express");
 const { getFieldsMap, writeFields } = require("../adapter/characters");
+const { markSeen, readMessages } = require("../adapter/messages");
 
 function createNoticesRouter({ db, hub }) {
   const router = express.Router();
@@ -29,26 +30,28 @@ function createNoticesRouter({ db, hub }) {
     const row = db.prepare("SELECT * FROM notices WHERE id = ?").get(Number(req.params.noticeId));
     if (!row) return res.status(404).json({ error: "not found" });
 
+    let read = false; // a message became read
     db.transaction(() => {
       db.prepare("UPDATE notices SET dismissed_at = ? WHERE id = ? AND dismissed_at IS NULL").run(
         Date.now(),
         row.id,
       );
       if (row.kind === "msg" && row.ref) {
-        let messages = [];
-        try {
-          messages = JSON.parse(getFieldsMap(db, row.entity_id)._dmMessages || "[]");
-        } catch {
-          messages = [];
-        }
-        if (Array.isArray(messages) && messages.some((m) => m && m.i === row.ref)) {
-          const seen = messages.map((m) => (m && m.i === row.ref ? { ...m, sn: true } : m));
+        const messages = readMessages(getFieldsMap(db, row.entity_id)._dmMessages);
+        const seen = markSeen(messages, [row.ref]);
+        if (JSON.stringify(seen) !== JSON.stringify(messages)) {
           writeFields(db, row.entity_id, { _dmMessages: JSON.stringify(seen) });
+          read = true;
         }
       }
     })();
 
-    hub.broadcast({ p: "chars/" + row.entity_id, source: "player", dismissed: [row.id] });
+    hub.broadcast({
+      p: "chars/" + row.entity_id,
+      source: "player",
+      dismissed: [row.id],
+      ...(read && { messages: true }),
+    });
     res.json({ ok: true });
   });
 

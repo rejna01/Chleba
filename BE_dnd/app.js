@@ -6,11 +6,17 @@ const { hub } = require("./live/hub");
 const { createDmApiRouter } = require("./routes/dmApi");
 const fieldsRouter = require("./routes/fields");
 const fileUploadRouter = require("./routes/filesUpload");
+const { createMessagesRouter } = require("./routes/messages");
 const { createNoticesRouter } = require("./routes/notices");
 const rulesRouter = require("./routes/rules");
 
 function createApp() {
   const app = express();
+  // e.g. DM_PARTY=Z33v14n,keryth,Shade
+  const party = (process.env.DM_PARTY || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
 
   // DM Screen API first: it reads raw bodies (up to 6 MB) itself,
   // so it must come before express.json() and its 100 kB limit.
@@ -20,11 +26,7 @@ function createApp() {
       db,
       hub,
       friendUrl: process.env.FRIEND_API_URL || "http://127.0.0.1:8080",
-      // e.g. DM_PARTY=Z33v14n,keryth,Shade
-      party: (process.env.DM_PARTY || "")
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
+      party,
     }),
   );
 
@@ -39,6 +41,7 @@ function createApp() {
   app.use("/api/rules", rulesRouter);
   app.use("/api/fileUpload", fileUploadRouter);
   app.use("/api/notices", createNoticesRouter({ db, hub }));
+  app.use("/api/messages", createMessagesRouter({ db, hub, party }));
 
   app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 

@@ -86,3 +86,11 @@ test("a message the DM deleted closes its toast", async () => {
   const ev = await events.next((e) => Array.isArray(e.dismissed) && e.dismissed.includes(msg.id));
   assert.equal(ev.source, "dm");
 });
+
+test("closing a message's toast tells open sheets it was read", async () => {
+  await dmWrite((S) => ({ ...S, dmm: [...S.dmm, { i: "m9", f: "dm", t: "Ahoj", at: 1 }] }));
+  const msg = (await get("/api/notices/parn")).find((n) => n.ref === "m9");
+  await dismiss(msg.id);
+  const ev = await events.next((e) => Array.isArray(e.dismissed) && e.dismissed[0] === msg.id);
+  assert.equal(ev.messages, true);
+});
