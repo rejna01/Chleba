@@ -11,14 +11,15 @@ in other books than the Player's Handbook, and remember what is cast for free.
 
 ## What the sheets say (test database, 275 filled spell rows)
 
-- Casting Time, Range, Material and Notes are empty in all of them. Concentration is ticked once.
+- Casting Time, Range, Material and Notes are empty in all of them. Concentration was touched once.
 - 219 rows are a spell of the 2024 Player's Handbook, 149 of them by the whole name; the others add a bracket, "+ int mod",
   "- Elf" or "C,R" behind it. That is all the spell data the journal has (391 spells, without classes).
 - About ten more rows are spells of other books: Silvery Barbs, Booming Blade, Tidal Wave, Catapult, Gift of Alacrity, …
 - The rest isn't spells: Shade keeps potions and poisons there, with prices and dividing lines. It must stay untouched.
 - Eight characters count free casts in the name: "(1x free)", "(3/4x free)", "(1/LR free: 0 expended)".
-- Z33v14n has 20 spells ticked as prepared where the class allows 9: spells of the subclass, the species and feats don't
-  count. A plain count of ticks would say something wrong.
+- Z33v14n has 12 spells ticked as prepared where the class allows 9. Hunter's Mark (Ranger) and Darkness (Drow) are always
+  prepared and don't count, so 10 are left: one too many, which the player confirmed they suspected. Nothing in the class, subclass, species
+  or feats on the sheet gives another one. A plain count of ticks would say 12.
 - Four weapon rows are damage cantrips: "+6" with "1d8 Radiant", or "DC 16 dex" with "3d8 radiant".
 
 ## Goals
@@ -81,8 +82,11 @@ character first, then the newer one.
 
 - **Prepared**: ticked rows of levels 1 to 9 that aren't always prepared, against the sum of the picked classes: the 2024 table, or for
   2014 Cleric, Druid, Paladin, Wizard and Artificer level (half of it) + modifier, at least 1. Without a picked class, or with one
-  that gives no number, only the limit is missing and nothing is shown. It is never a warning and stops nothing.
-- **Always prepared** by itself: the spells the class and subclass give at this level, and spells with a counter of free casts. The player
+  that gives no number, only the limit is missing and nothing is shown. It is never a warning and stops nothing. A click on it lists which spells count
+  and which are always prepared and why, so a spell too many can be found.
+- **Always prepared** by itself: the spells the class, subclass, species and feats give by name at this level
+  (Ranger: Hunter's Mark; Drow: Faerie Fire, Darkness; Fey-Touched: Misty Step), and spells with a counter of free casts. One the player chose for a feat
+  isn't known by name, so they switch it on. The player
   can switch it either way.
 - **Spell in a weapon row**: attack = ability + Proficiency Bonus; with a save "DC 15 Dex". The ability is the one written under
   Spellcasting, else the class's; the window lets the player choose. Damage by the character's level for cantrips, at the lowest slot for others. "Navíc" holds
@@ -107,7 +111,7 @@ From the data we use already: the spell files of all books and the list which cl
 
 - A cell, mark or name of the player changed without a click, or calculated details stored.
 - A potion, a homebrew spell or "Fire Bolt arrow" given details of another spell.
-- "Prepared 20 / 9" for a character who has everything right.
+- "Prepared 12 / 9" for a character who has one spell too many, or any number that can't be explained by the list behind it.
 - The same spell added twice by a double click, or written over a row another device has just filled.
 - A sheet that opens slower for waiting for the spells, or doesn't open without them.
 - `equipment`, `_inventory` or `_dm` written.
