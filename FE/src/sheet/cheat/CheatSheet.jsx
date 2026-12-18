@@ -5,6 +5,7 @@ import FeatText from "../rules/FeatText.jsx";
 import RulesState from "../rules/RulesState.jsx";
 import { foundFeats } from "../rules/feats.js";
 import { newId } from "../rules/newId.js";
+import SpellText from "../spells/SpellText.jsx";
 import { RuleText } from "../state/RuleText.jsx";
 import { CONDITIONS, EXHAUSTION, readConcentration, readConditions, readExhaustion } from "../state/conditions.js";
 import FormTab from "../forms/FormTab.jsx";
@@ -28,7 +29,7 @@ function LineText({ line, old2014, onLeave }) {
     );
   if (line.basic) return <RuleText name={line.name} kind="actions" old2014={old2014} />;
   if (line.feat) return <FeatText feat={line.feat} />;
-  if (line.spell) return <Entries entries={[...(line.spell.entries || []), ...(line.spell.entriesHigherLevel || [])]} />;
+  if (line.spell) return <SpellText spell={line.spell} />;
   if (line.mine) return <p>{line.note || "Bez poznámky."}</p>;
   return <Entries entries={line.entries} />;
 }

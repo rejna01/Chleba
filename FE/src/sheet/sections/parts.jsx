@@ -22,7 +22,7 @@ export function Text({ p, id, tooltips = false, ...rest }) {
   );
 }
 
-export function Tick({ p, id, label }) {
+export function Tick({ p, id, label, calculated }) {
   const t = fieldType(id);
   const kind = t === "check3" || t === "inspiration" ? t : "check";
   return (
@@ -34,6 +34,7 @@ export function Tick({ p, id, label }) {
       onSave={p.onSave}
       flash={p.flash.has(id)}
       label={label}
+      calculated={calculated}
     />
   );
 }

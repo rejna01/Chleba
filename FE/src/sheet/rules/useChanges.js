@@ -15,12 +15,12 @@ export function useChanges({ char, field, raw, onStored, failed }) {
     newest.current = raw;
   }, [raw]);
 
-  // sends what waits; resolves when it is stored or failed
+  // sends what waits; resolves to whether everything is stored
   const settled = useCallback(
     () =>
       (queue.current = queue.current.then(async () => {
         const sent = waiting.current;
-        if (!sent.length) return;
+        if (!sent.length) return true;
         const r = await saveCompared({ char, field, raw: newest.current, change: (stored) => applied(sent, stored) });
         if (r.ok) {
           newest.current = r.raw;
@@ -29,6 +29,7 @@ export function useChanges({ char, field, raw, onStored, failed }) {
           setPending(waiting.current);
         }
         setError(r.ok ? "" : failed);
+        return r.ok;
       })),
     [char, field, onStored, failed],
   );
@@ -36,7 +37,7 @@ export function useChanges({ char, field, raw, onStored, failed }) {
     (change) => {
       waiting.current = [...waiting.current, change];
       setPending(waiting.current);
-      settled();
+      return settled();
     },
     [settled],
   );

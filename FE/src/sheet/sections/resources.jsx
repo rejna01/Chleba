@@ -45,7 +45,7 @@ function Left({ r, editable, onUse }) {
   );
 }
 
-function Amount(props) {
+export function Amount(props) {
   const { r } = props;
   if (r.max === null) return <span className="sheet-resource-missing">Doplň {r.missing}</span>;
   if (r.max === Infinity) return <span>∞</span>;

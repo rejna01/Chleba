@@ -49,6 +49,14 @@ import { druidOf } from "./forms/druid.js";
 import { formEnds } from "./forms/forms.js";
 import { readForms } from "./forms/stored.js";
 import OtherFields from "./OtherFields.jsx";
+import PreparedPanel from "./spells/PreparedPanel.jsx";
+import SpellPanel from "./spells/SpellPanel.jsx";
+import SpellSearch from "./spells/SpellSearch.jsx";
+import { SpellTip } from "./spells/SpellText.jsx";
+import { recogniseSpell } from "./spells/names.js";
+import { preparedCount } from "./spells/prepared.js";
+import { freeCasts } from "./spells/rows.js";
+import { useSpells } from "./spells/useSpells.js";
 import WeaponPanel from "./weapons/WeaponPanel.jsx";
 import ConcentrationAlert from "./state/ConcentrationAlert.jsx";
 import HpPanel from "./state/HpPanel.jsx";
@@ -74,6 +82,8 @@ import { RACE_MATCHERS } from "../dnd/fields/raceMatcher";
 
 const FLASH_MS = 1500;
 const MATCHERS = [...SPELL_MATCHERS, ...ITEM_MATCHERS, ...FEAT_MATCHERS, ...BACKGROUND_MATCHERS, ...RACE_MATCHERS];
+const RACES = RACE_MATCHERS.map((m) => m.entity);
+const SPELL_OR_WEAPON = /^(cantrips|spellLevel\dSpells|weaponName)\d+$/;
 
 // below 761 px the sheet is one column, so there is nothing to arrange
 const WIDE = "(min-width: 761px)";
@@ -118,10 +128,11 @@ export default function Sheet() {
   const [formsOpen, setFormsOpen] = useState(false);
   const [rest, setRest] = useState(null); // the rest being prepared: "short" or "long"
   const [weapon, setWeapon] = useState(null); // the weapon row being set: { row, notes }, `row` null for a new one
+  const [spellWindow, setSpellWindow] = useState(null); // { search: level }, { name: text of a row } or { count: true }
   const [keptForm, setKeptForm] = useState(""); // a form and what would end it, when the player answered "Nechat"
   const [booksOpen, setBooksOpen] = useState(false); // may be open over another window
   const [chatOpen, setChatOpen] = useState(false);
-  const rules = useRules(classOpen || featOpen || companionOpen || booksOpen || levelUpOpen || formsOpen || Boolean(weapon));
+  const rules = useRules(classOpen || featOpen || companionOpen || booksOpen || levelUpOpen || formsOpen || Boolean(weapon || spellWindow));
   // layout mode: { view (as stored), look, base, start, pages }; saved only by "Hotovo"
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -179,7 +190,6 @@ export default function Sheet() {
     [usedSettled, companionsSettled],
   );
   const state = useSheetState({ char, values, newestRef, settled, onStored: onStateStored, onUnsure: load });
-  const spells = useMemo(() => spellsOnSheet(values || {}, SPELL_MATCHERS), [values]);
   const notes = useNotes(char, values?._choices, onNotesStored);
   const feats = useFeats(char, values?._feats, onFeatsStored);
   const counters = useChanges({
@@ -198,6 +208,10 @@ export default function Sheet() {
   });
   const now = useMemo(() => ({ ...values, _used: used.text, _counters: counters.text }), [values, used.text, counters.text]);
   const automatic = useAutomatic(now, feats.feats);
+  const hasSpells = useMemo(() => Object.entries(values || {}).some(([id, v]) => SPELL_OR_WEAPON.test(id) && String(v ?? "").trim()), [values]);
+  const spellData = useSpells({ needed: hasSpells || Boolean(spellWindow), old2014: automatic.old2014 });
+  const spells = useMemo(() => spellsOnSheet(values || {}, spellData.matchers.rows), [values, spellData.matchers]);
+  const matchers = useMemo(() => [...MATCHERS, ...spellData.matchers.texts], [spellData.matchers]);
   const views = useViews(char, values?._layout, onViewsStored);
   const saved = useMemo(() => {
     const shown = displayView(views.state);
@@ -400,18 +414,42 @@ export default function Sheet() {
   const druid = druidOf(automatic.turn.picks, automatic.turn.details);
   const { form } = readForms(values._wildShape);
   const formResource = druid ? automatic.resources.list.find((r) => r.id === druid.resource) : null;
+  const closeSpells = () => {
+    setSpellWindow(null);
+    state.clearError(); // it was said in the window
+  };
   const onForms = draft ? undefined : () => setFormsOpen(true);
   const onTaken = () => {
     setFormsOpen(false);
     openCheat("form");
   };
   const forms = { values, druid, resource: formResource, onState, onTaken };
+  const preparedBy = {
+    values,
+    book: spellData.book,
+    picks: automatic.turn.picks,
+    details: automatic.turn.details,
+    feats: feats.feats,
+    index: automatic.turn.index,
+    races: RACES,
+    resources: automatic.resources.list,
+  };
+  const prepared = preparedCount(preparedBy);
+  const openSpell = spellWindow?.name ? recogniseSpell(spellWindow.name, spellData.book) : null;
+  const openCounter = spellWindow?.name ? freeCasts(automatic.resources.list, spellWindow.name, openSpell) : null;
   const stateProps = { values, old2014: automatic.old2014, spells: concentrationSpells(spells), onState, onText: draft ? undefined : setCondition };
   const sectionProps = {
     state: stateProps,
     forms,
     onForms,
     onWeapon: draft ? undefined : setWeapon,
+    spells: {
+      book: spellData.book,
+      matchers: spellData.matchers.rows,
+      count: prepared,
+      ...(!draft && { onOpen: (name) => setSpellWindow({ name }), onCount: () => setSpellWindow({ count: true }) }),
+      ...(onState && { onSearch: (search) => setSpellWindow({ search }) }),
+    },
     onHp: onState && (() => setHpOpen(true)),
     onRest: onState && setRest,
     values: withClassSplit(values),
@@ -420,7 +458,7 @@ export default function Sheet() {
     onSave: saveField,
     flash,
     charId: char,
-    matchers: MATCHERS,
+    matchers,
     onEntity: setEntity,
     notes: notes.notes,
     onNote: notes.save,
@@ -444,8 +482,8 @@ export default function Sheet() {
     onShow: (r) => counters.save(correct(r.id, correctionOf(r))),
   };
 
-  const stateWindow = hpOpen || stateOpen || formsOpen || rest || weapon; // its own messages show in it, the sheet is behind it
-  const alerts = [views, notes, feats, companions, used, counters, ...(cheatTab ? [] : [cheat]), ...(stateWindow ? [] : [state])].filter((a) => a.error);
+  const stateWindow = hpOpen || stateOpen || formsOpen || rest || weapon || spellWindow; // its own messages show in it, the sheet is behind it
+  const alerts = [views, notes, feats, companions, used, ...(spellWindow ? [] : [counters]), ...(cheatTab ? [] : [cheat]), ...(stateWindow ? [] : [state])].filter((a) => a.error);
   const stateError = state.error && (
     <p role="alert" className={PanelStyles.error}>
       {state.error}
@@ -715,6 +753,42 @@ export default function Sheet() {
           }}
         />
       )}
+      {spellWindow?.search !== undefined && onState && (
+        <SpellSearch
+          start={spellWindow.search}
+          spells={spellData}
+          values={values}
+          turn={automatic.turn}
+          old2014={automatic.old2014}
+          rules={rules}
+          error={stateError}
+          reminder={reminder}
+          onState={onState}
+          onClose={closeSpells}
+        />
+      )}
+      {(openSpell || openCounter) && !draft && (
+        <SpellPanel
+          spell={openSpell}
+          counter={openCounter}
+          preparedBy={preparedBy}
+          onCounters={counters.save}
+          onState={onState}
+          error={
+            <>
+              {stateError}
+              {counters.error && (
+                <p role="alert" className={PanelStyles.error}>
+                  {counters.error}
+                </p>
+              )}
+            </>
+          }
+          reminder={reminder}
+          onClose={closeSpells}
+        />
+      )}
+      {spellWindow?.count && prepared && <PreparedPanel count={prepared} onClose={closeSpells} />}
       {hpOpen && (
         <HpPanel
           values={values}
@@ -759,7 +833,7 @@ export default function Sheet() {
           onClose={() => setBooksOpen(false)}
         />
       )}
-      {entity && <Tooltip entity={entity} />}
+      {entity && (entity.type === "spell" && !entity.entity.entries ? <SpellTip spell={entity.entity} /> : <Tooltip entity={entity} />)}
       {!draft && <ChatButton unread={chat.unread} onOpen={() => setChatOpen(true)} />}
       {chatOpen && !draft && <ChatWindow chat={chat} onClose={() => setChatOpen(false)} />}
       <DmToasts

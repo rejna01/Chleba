@@ -2,6 +2,7 @@ import Frame from "../ui/Frame.jsx";
 import DiamondCount from "../fields/DiamondCount.jsx";
 import { useRows } from "./useRows.js";
 import { RowButtons, Text, Tick } from "./parts.jsx";
+import { AddSpell, PreparedCount, SpellName } from "./SpellName.jsx";
 
 // 2014 saving throws and skills: one line each, proficiency mark, value, name.
 export function CheckListSection(p) {
@@ -43,6 +44,7 @@ export function SpellLevelSection(p) {
             />
           </span>
         )}
+        {level === 1 && <PreparedCount p={p} />}
       </div>
       {list.rows.map((i) => {
         const id = `${prefix}${i}`;
@@ -50,12 +52,15 @@ export function SpellLevelSection(p) {
           <div key={id} className="sheet-row sheet-spell-row">
             {level > 0 && <Tick p={p} id={`${id}Prepared`} label="Prepared" />}
             <span className="sheet-grow">
-              <Text p={p} id={id} tooltips />
+              <SpellName p={p} id={id} />
             </span>
           </div>
         );
       })}
-      <RowButtons p={p} list={list} />
+      <span className="sheet-row-buttons">
+        <RowButtons p={p} list={list} />
+        <AddSpell p={p} level={level} />
+      </span>
     </Frame>
   );
 }

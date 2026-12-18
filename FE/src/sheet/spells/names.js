@@ -8,7 +8,7 @@ const plain = (text) =>
 const NOTE = /[([!;:,+]|\s[-–—]\s|\s\d+\s*x\b/i;
 const MARKS = /\s+[CRM]$/; // concentration, ritual, material
 
-function nameIn(text) {
+export function nameIn(text) {
   const whole = String(text ?? "").replace(/\p{Cf}/gu, "");
   const at = whole.search(NOTE);
   return plain((at < 0 ? whole : whole.slice(0, at)).trimEnd().replace(MARKS, ""));

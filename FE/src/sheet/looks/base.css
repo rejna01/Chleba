@@ -800,3 +800,15 @@
   white-space: normal;
   text-align: left;
 }
+
+/* ---- Spells ---- */
+.sheet-spells .sheet-input::placeholder {
+  color: var(--sheet-muted);
+  opacity: 0.75;
+}
+.sheet-check[data-calculated] {
+  opacity: 0.45;
+}
+.sheet-free-casts {
+  flex: none;
+}

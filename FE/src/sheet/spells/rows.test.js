@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { changeMany } from "../state/changeMany.js";
 import { spellBook } from "./names.js";
-import { addSpell, readSpells, setAlways } from "./rows.js";
+import { addSpell, freeCasts, readSpells, setAlways } from "./rows.js";
 
 const spell = (name, level) => ({ name, source: "XPHB", edition: "2024", level });
 const BOLT = spell("Lamp Bolt", 1);
@@ -42,4 +42,11 @@ test("spells always prepared, and what isn't understood", () => {
   assert.deepEqual(set('{"new":1,"always":{"dusk":false}}', "Hunter’s Lamp", true), { new: 1, always: { dusk: false, "hunters lamp": true } });
   assert.deepEqual(set('{"always":{"dusk":false}}', "Dusk", undefined), { always: {} });
   assert.deepEqual(setAlways("Dusk", undefined)({}), {});
+});
+
+test("the counter of a spell's free casts", () => {
+  const counter = { id: "a", own: true, name: "x", spell: "Lamp Bolt" };
+  const other = { id: "b", own: true, name: "Lamp Bolt" };
+  const of = (text, spell = null) => freeCasts([other, counter], text, spell)?.id;
+  assert.deepEqual([of("lamp bolt (1x)"), of("Lampbolt", BOLT), of("Lamp Bolt arrow"), of("Dusk"), of("")], ["a", "a", undefined, undefined, undefined]);
 });

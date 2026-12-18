@@ -2,7 +2,7 @@
 // what the player says about being always prepared against the automatic. The rest of it stays there.
 
 import { isChecked } from "../values.js";
-import { recogniseSpell, spellKey } from "./names.js";
+import { nameIn, recogniseSpell, spellKey } from "./names.js";
 
 const FIELD = "_spells";
 const TEXTS = ["", "CastingTime", "Range", "Notes"];
@@ -58,4 +58,10 @@ export const setAlways = (name, value) => (values) => {
   const { [spellKey(name)]: before, ...others } = object(all.always) || {};
   if (before === value) return {};
   return { [FIELD]: JSON.stringify({ ...all, always: value === undefined ? others : { ...others, [spellKey(name)]: value } }) };
+};
+
+// The player's counter of free casts of the spell in a row; `spell`: the one recognised there.
+export const freeCasts = (resources, text, spell) => {
+  const keys = new Set([spellKey(spell?.name), spellKey(text), nameIn(text)].filter(Boolean));
+  return resources.find((r) => r.own && r.spell && keys.has(spellKey(r.spell))) ?? null;
 };

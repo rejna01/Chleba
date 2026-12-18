@@ -23,6 +23,7 @@ function durationText({ type, duration }) {
 }
 
 export const SCHOOLS = { A: "Abjuration", C: "Conjuration", D: "Divination", E: "Enchantment", V: "Evocation", I: "Illusion", N: "Necromancy", T: "Transmutation" };
+export const levelText = (level) => (level ? `Level ${level}` : "Cantrip");
 export const abilityShort = (ability) => ability.charAt(0).toUpperCase() + ability.slice(1, 3);
 
 export function spellDetails(spell) {
