@@ -4,9 +4,27 @@
 const { EDITIONS, classValues } = require("./prepare");
 const { tablesOf, countedFeatures, featureUses } = require("./uses");
 const { kindsOf } = require("./kinds");
+const { spellsByLevel } = require("./additional");
 
 const lower = (parts) => parts.map((p) => String(p ?? "").toLowerCase()).join("|");
 const part = (ref, i, otherwise) => ref.split("|")[i] || otherwise;
+
+// How many spells are prepared: by level, or level (or half of it) + modifier. Classes of the 2014 rules
+// that know their spells have no such number.
+function preparedOf({ progression, formula, known }, edition) {
+  if (progression) return progression;
+  const found = /^<\$level\$>( \/ 2)? \+ <\$(\w{3})_mod\$>$/.exec(formula ?? "");
+  if (found) return { half: Boolean(found[1]), ability: found[2] };
+  return edition === "2024" ? known : undefined;
+}
+
+// what a class or a subclass says about spells; `value(name)` reads it
+function spellsOf(value, edition) {
+  const prepared = preparedOf({ progression: value("preparedSpellsProgression"), formula: value("preparedSpells"), known: value("spellsKnownProgression") }, edition);
+  const always = spellsByLevel(value("additionalSpells"));
+  const ability = value("spellcastingAbility");
+  return { ...(prepared && { prepared }), ...(always.length && { always }), ...(ability && { ability }) };
+}
 
 const classFile = (name, source) => `${name}-${source}`.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".json";
 
@@ -143,7 +161,7 @@ function prepareClasses({ classFiles, optionalFeatures }) {
     const tables = tablesOf(subValue(s, "subclassTableGroups"), subValue(s, "casterProgression"), edition);
     const all = new Set([...counted, ...countedFeatures(tables.resources)]);
     const features = withUses(byLevel((refs || []).flatMap((r) => subclassLines(r, true))), s.name, edition, all);
-    return { name: s.name, short: s.shortName || s.name, source: s.source, ...tables, features };
+    return { name: s.name, short: s.shortName || s.name, source: s.source, ...tables, ...spellsOf((name) => subValue(s, name), edition), features };
   }
 
   const out = new Map();
@@ -162,6 +180,7 @@ function prepareClasses({ classFiles, optionalFeatures }) {
       edition,
       hd: value(c, "hd")?.faces ?? null,
       ...tables,
+      ...spellsOf((name) => value(c, name), edition),
       subclassLevel: gain ? classRef(gain.classFeature).level : null,
       features: withUses(byLevel(
         refs.flatMap((f) => {

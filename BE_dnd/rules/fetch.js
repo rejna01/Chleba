@@ -9,6 +9,7 @@ const { prepareFeats } = require("./feats");
 const { prepareCreatures } = require("./creatures");
 const { prepareConditions, prepareActions } = require("./conditions");
 const { prepareWeapons } = require("./weapons");
+const { prepareSpells } = require("./spells");
 const { rulesDir } = require("./dir");
 
 const COMMIT = "01b77a4f43acd1de2822250d1046f1a4d83334ec";
@@ -55,10 +56,18 @@ async function loadCreatures(load) {
   return prepareCreatures(Object.values(books).flatMap((b) => b.monster || []), templates.monsterTemplate || []);
 }
 
+async function loadSpells(load, { books, adventures }) {
+  const names = Object.values(await load("spells/index.json"));
+  if (!names.every((n) => fileName.test(n))) throw new Error("spells/index.json: unexpected file name");
+  const data = await loadAll(["spells/sources.json", ...names.map((n) => `spells/${n}`)], load);
+  const { "spells/sources.json": sources, ...files } = data;
+  return prepareSpells({ files: Object.values(files), sources, books, adventures });
+}
+
 // what the last preparation left, for the index
-function creaturesBefore(dir) {
+function before(dir, name) {
   try {
-    return JSON.parse(fs.readFileSync(path.join(dir, "creatures.json"), "utf8")).creatures;
+    return JSON.parse(fs.readFileSync(path.join(dir, `${name}.json`), "utf8"))[name];
   } catch {
     return [];
   }
@@ -88,6 +97,7 @@ async function fetchRules({ dir = rulesDir(), get = download, local = false } = 
   const creatures = await ifThere(loadCreatures(load));
   const state = await ifThere(loadAll(["conditionsdiseases.json", "actions.json"], load));
   const items = await ifThere(load("items-base.json"));
+  const spells = await ifThere(loadSpells(load, { books: data["books.json"], adventures: data["adventures.json"] }));
 
   const classFiles = classNames.map((n) => data[`class/${n}`]);
   const details = prepareClasses({ classFiles, optionalFeatures: data["optionalfeatures.json"] });
@@ -99,7 +109,8 @@ async function fetchRules({ dir = rulesDir(), get = download, local = false } = 
       feats: data["feats.json"],
       books: data["books.json"],
       adventures: data["adventures.json"],
-      creatures: creatures?.list || creaturesBefore(dir),
+      creatures: creatures?.list || before(dir, "creatures"),
+      spells: spells?.list || before(dir, "spells"),
     }),
     feats: feats.list,
   };
@@ -118,6 +129,11 @@ async function fetchRules({ dir = rulesDir(), get = download, local = false } = 
       actions: prepareActions(state["actions.json"]),
     });
   if (items) replaceFile(path.join(dir, "weapons.json"), prepareWeapons(items));
+  if (spells) {
+    fs.mkdirSync(path.join(dir, "spell"), { recursive: true });
+    for (const [source, ones] of spells.texts) replaceFile(path.join(dir, "spell", classFile("spells", source)), ones);
+    replaceFile(path.join(dir, "spells.json"), { spells: spells.list });
+  }
   replaceFile(path.join(dir, "index.json"), index);
   return index;
 }

@@ -158,3 +158,23 @@ test("weapons: the data isn't there, then it is", async () => {
   fs.writeFileSync(file, '{"weapons":[]}');
   assert.deepEqual(await (await weapons()).json(), { weapons: [] });
 });
+
+test("spells: the list without texts, one with its text, unknown ones", async () => {
+  const ask = (query) => fetch(`${app.url}/api/rules/spell?${new URLSearchParams(query)}`);
+  const glow = { name: "Glow", source: "X-y" };
+  for (const res of [await fetch(app.url + "/api/rules/spells"), await ask(glow)]) {
+    assert.equal(res.status, 404);
+    assert.deepEqual(await res.json(), { error: "Data pravidel nejsou nahraná" });
+  }
+  assert.equal((await get()).status, 200);
+  fs.writeFileSync(path.join(dir, "spells.json"), JSON.stringify({ spells: [glow] }));
+  fs.mkdirSync(path.join(dir, "spell"));
+  fs.writeFileSync(path.join(dir, "spell", "spells-x-y.json"), JSON.stringify({ Glow: { ...glow, entries: ["It glows."] } }));
+  assert.deepEqual(await (await fetch(app.url + "/api/rules/spells")).json(), { spells: [glow] });
+  assert.deepEqual(await (await ask(glow)).json(), { ...glow, entries: ["It glows."] });
+  for (const query of [{ name: "Glow", source: "X.y" }, { name: "Glow" }, { name: "__proto__", source: "X-y" }, { name: "Glow", source: "../../x" }]) {
+    const res = await ask(query);
+    assert.equal(res.status, 404, JSON.stringify(query));
+    assert.deepEqual(await res.json(), { error: "Kouzlo není v datech" });
+  }
+});

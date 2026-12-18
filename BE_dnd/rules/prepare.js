@@ -23,7 +23,7 @@ function classValues(classFiles) {
   return { all, value };
 }
 
-function prepareIndex({ classFiles, feats, books, adventures, creatures = [] }) {
+function prepareIndex({ classFiles, feats, books, adventures, creatures = [], spells = [] }) {
   const { all, value } = classValues(classFiles);
   const subclasses = classFiles.flatMap((f) => f.subclass || []);
   const classes = all
@@ -48,7 +48,7 @@ function prepareIndex({ classFiles, feats, books, adventures, creatures = [] }) 
   );
   const counts = new Map();
   const count = (code, what) => {
-    if (!counts.has(code)) counts.set(code, { classes: 0, subclasses: 0, feats: 0, creatures: 0 });
+    if (!counts.has(code)) counts.set(code, { classes: 0, subclasses: 0, feats: 0, spells: 0, creatures: 0 });
     counts.get(code)[what] += 1;
   };
   classes.forEach((c) => count(c.source, "classes"));
@@ -57,6 +57,7 @@ function prepareIndex({ classFiles, feats, books, adventures, creatures = [] }) 
     count(code, "subclasses"),
   );
   (feats.feat || []).forEach((f) => count(f.source, "feats"));
+  spells.forEach((s) => count(s.source, "spells"));
   creatures.forEach((c) => count(c.source, "creatures"));
 
   return {

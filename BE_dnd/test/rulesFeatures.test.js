@@ -201,3 +201,34 @@ test("the hit die, also of a copied class", () => {
   assert.equal(classes.get("hunter-wow.json").hd, 10);
   assert.equal(prepareClasses({ classFiles: [FILE], optionalFeatures: {} }).get("ranger-phb.json").hd, null);
 });
+
+const casting = (more, sub = {}) => {
+  const cls = { name: "Lamper", source: "X", edition: "one", classFeatures: [], ...more };
+  const subclass = { name: "Dim", shortName: "Dim", source: "X", className: "Lamper", classSource: "X", subclassFeatures: [], ...sub };
+  return prepareClasses({ classFiles: [{ class: [cls], subclass: [subclass] }], optionalFeatures: {} }).get("lamper-x.json");
+};
+
+test("how many spells a class prepares", () => {
+  const of = (more) => casting(more).prepared;
+  assert.deepEqual(of({ preparedSpellsProgression: [2, 3] }), [2, 3]);
+  assert.deepEqual(of({ preparedSpells: "<$level$> / 2 + <$int_mod$>" }), { half: true, ability: "int" });
+  assert.deepEqual(of({ preparedSpells: "<$level$> + <$wis_mod$>" }), { half: false, ability: "wis" });
+  assert.equal(of({ preparedSpells: "as many as you like" }), undefined);
+  assert.equal(of({ spellsKnownProgression: [2, 3], edition: "classic" }), undefined);
+  assert.deepEqual(casting({}, { spellsKnownProgression: [0, 3] }).subclasses[0].prepared, [0, 3]);
+  assert.equal(casting({ edition: "classic" }, { spellsKnownProgression: [0, 3] }).subclasses[0].prepared, undefined);
+  assert.equal(casting({ spellcastingAbility: "cha" }).ability, "cha");
+});
+
+test("spells a class and a subclass always have prepared", () => {
+  const { always, subclasses } = casting(
+    { additionalSpells: [{ prepared: { 1: ["lamp mark|x"] } }] },
+    { additionalSpells: [
+      { prepared: { 3: ["lamp bolt|xphb", "glow#c", { choose: "level=1" }], s2: ["late"] }, known: { 5: ["dusk"] }, expanded: { 3: ["more"] } },
+      { name: "Choice", prepared: { 3: ["other"] } },
+    ] },
+  );
+  assert.deepEqual(always, [{ level: 1, name: "lamp mark" }]);
+  assert.deepEqual(subclasses[0].always, [{ level: 3, name: "lamp bolt" }, { level: 5, name: "dusk" }]);
+  assert.ok(!("always" in casting({})));
+});

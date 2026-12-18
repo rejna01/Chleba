@@ -94,3 +94,10 @@ test("the ability a feat raises is kept as data", () => {
   assert.equal(gain([{ choose: { from: ["str"], amount: 2 }, hidden: true }]), undefined);
   assert.equal(gain(undefined), undefined);
 });
+
+test("spells a feat gives by name", () => {
+  const always = (additionalSpells) => one({ additionalSpells }).line.always;
+  assert.deepEqual(always([{ ability: "inherit", innate: { _: { daily: { "1e": ["glow|xphb", { choose: "level=1" }] } } }, known: { _: ["spark#c"] } }]), ["glow"]);
+  assert.equal(always([{ name: "One", innate: { _: ["glow"] } }, { name: "Two", innate: { _: ["dusk"] } }]), undefined);
+  assert.equal(always([{ expanded: { s1: ["glow"] } }]), undefined);
+});

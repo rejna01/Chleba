@@ -212,6 +212,31 @@ for (const [name, text] of [...Object.entries(masteries), ...Object.values(prope
   checkShown(text.map(blockOf), name);
 }
 console.log(`${weapons.length} weapons`);
+// spells: each can be described, found by class, and what classes and feats give is there
+const { spells } = JSON.parse(fs.readFileSync(path.join(rulesDir(), "spells.json"), "utf8"));
+const spellNames = new Set(spells.map((s) => s.name.toLowerCase()));
+const known2024 = JSON.parse(fs.readFileSync(new URL("../../FE/public/spells-xphb.json", import.meta.url), "utf8")).spell;
+for (const { name } of known2024) if (!spells.some((s) => s.name === name && s.source === "XPHB")) problem(`no spell ${name}`, "spells.json");
+for (const s of spells) {
+  const where = `${s.name} ${s.source}`;
+  if (!Number.isInteger(s.level) || !s.time?.length || !s.range?.type || !s.duration?.length || !s.components) problem(`something missing in ${where}`, where);
+  if (s.source === "XPHB" && (!s.classes.length || s.edition !== "2024")) problem(`class or edition of ${where}`, where);
+}
+const spellTexts = path.join(rulesDir(), "spell");
+const inBooks = fs.readdirSync(spellTexts).flatMap((f) => Object.values(JSON.parse(fs.readFileSync(path.join(spellTexts, f), "utf8"))));
+if (inBooks.length !== spells.length) problem(`${spells.length} spells, ${inBooks.length} texts`, "spells.json");
+for (const s of inBooks) if (!s.entries?.length) problem(`no text: ${s.name} ${s.source}`, s.name);
+for (const f of feats) for (const name of f.always || []) if (!spellNames.has(name)) problem(`no spell ${name}`, `${f.name} ${f.source}`);
+for (const file of fs.readdirSync(dir)) {
+  const { subclasses: subs, ...cls } = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
+  for (const p of [cls, ...subs]) {
+    const where = `${cls.name} ${p.name} ${p.source}`;
+    for (const { name } of p.always || []) if (!spellNames.has(name)) problem(`no spell ${name}`, where);
+    if (Array.isArray(p.prepared) && p.prepared.length !== 20) problem(`${p.prepared.length} numbers of prepared spells`, where);
+  }
+  if (cls.source === "XPHB" && cls.slots && !cls.prepared) problem(`no number of prepared spells`, cls.name);
+}
+console.log(`${spells.length} spells, the list has ${Math.round(JSON.stringify(spells).length / 1024)} kB`);
 // conditions and actions of both editions; which features the cheat sheet lists
 const state = JSON.parse(fs.readFileSync(path.join(rulesDir(), "conditions.json"), "utf8"));
 const CONDITIONS = "Blinded Charmed Deafened Exhaustion Frightened Grappled Incapacitated Invisible Paralyzed Petrified Poisoned Prone Restrained Stunned Unconscious";

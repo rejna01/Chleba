@@ -70,6 +70,19 @@ router.get("/creatures", (req, res, next) => {
   sendPrepared("creatures.json", res, next);
 });
 
+// Spells of all books without their texts; then one with it.
+router.get("/spells", (req, res, next) => {
+  sendPrepared("spells.json", res, next);
+});
+
+router.get("/spell", async (req, res) => {
+  const { name, source } = req.query;
+  if (!fs.existsSync(path.join(rulesDir(), "spells.json"))) return res.status(404).json(NO_DATA);
+  const ones = typeof name === "string" && typeof source === "string" ? await readPrepared(path.join("spell", classFile("spells", source))) : null;
+  if (!ones || !Object.hasOwn(ones, name) || ones[name].source !== source) return res.status(404).json({ error: "Kouzlo není v datech" });
+  res.set("Cache-Control", "no-cache").json(ones[name]);
+});
+
 // One creature's statblock.
 router.get("/creature", async (req, res) => {
   const { name, source } = req.query;

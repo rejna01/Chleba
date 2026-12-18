@@ -59,4 +59,5 @@ test("bookContents uses Czech plurals and leaves out nothing-of-that", () => {
   assert.equal(bookContents({ classes: 4, subclasses: 1, feats: 1 }), "4 třídy, 1 podtřída, 1 feat");
   assert.equal(bookContents({ classes: 0, subclasses: 0, feats: 3 }), "3 featy");
   assert.deepEqual([1, 2, 12].map((creatures) => bookContents({ creatures })), ["1 příšera", "2 příšery", "12 příšer"]);
+  assert.deepEqual([1, 2, 12].map((spells) => bookContents({ spells })), ["1 kouzlo", "2 kouzla", "12 kouzel"]);
 });
