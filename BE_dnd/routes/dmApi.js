@@ -6,6 +6,7 @@ const express = require("express");
 const {
   getFieldsMap,
   isJournalCharacter,
+  isTrashed,
   listJournalIds,
   writeFields,
 } = require("../adapter/characters");
@@ -51,9 +52,11 @@ function createDmApiRouter({ db, hub, friendUrl, party = [] }) {
     }
   }
 
+  const askedId = (req) => cleanPath(req.query.p).match(/^chars\/([^/]+)$/)?.[1] ?? null;
+
   function journalId(req) {
-    const m = cleanPath(req.query.p).match(/^chars\/([^/]+)$/);
-    return m && isJournalCharacter(db, m[1]) ? m[1] : null;
+    const id = askedId(req);
+    return id && isJournalCharacter(db, id) ? id : null;
   }
 
   const openNotice = db.prepare(
@@ -114,6 +117,11 @@ function createDmApiRouter({ db, hub, friendUrl, party = [] }) {
 
   router.all("/doc", raw, (req, res) => {
     const id = journalId(req);
+    // one in the trash is still ours: the friend's server would make another one of it
+    if (!id && askedId(req) && isTrashed(db, askedId(req))) {
+      res.set("Cache-Control", "no-store");
+      return req.method === "GET" ? res.json({ exists: false }) : res.status(410).json({ error: "character is in the trash" });
+    }
     if (!id) return passThrough(req, res);
     res.set("Cache-Control", "no-store");
     if (req.method === "GET") return res.json({ exists: true, data: toDoc(getFieldsMap(db, id)) });

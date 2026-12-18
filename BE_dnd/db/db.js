@@ -26,6 +26,23 @@ db.exec(`
     created_at INTEGER NOT NULL,
     dismissed_at INTEGER
   );
+  CREATE TABLE IF NOT EXISTS players (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    new_sheet INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS player_characters (
+    player_id TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    label TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    PRIMARY KEY (player_id, entity_id)
+  );
+  CREATE TABLE IF NOT EXISTS trashed (
+    entity_id TEXT PRIMARY KEY,
+    deleted_at INTEGER NOT NULL
+  );
 `);
 
 // exportujeme instanci DB pro použití v routes

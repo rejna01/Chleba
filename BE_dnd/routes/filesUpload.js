@@ -5,6 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const db = require("../db/db");
 const { hub } = require("../live/hub");
+const { refuseTrashed } = require("../players/refuseTrashed");
 
 // Nastavení Multeru – memory storage
 const upload = multer({
@@ -27,7 +28,7 @@ function ensureDir(dir) {
 }
 
 // ===== POST /image =====
-router.post("/image", upload.single("image"), async (req, res) => {
+router.post("/image", upload.single("image"), refuseTrashed, async (req, res) => {
   try {
     const { id, nameOfField } = req.body;
     const file = req.file;
@@ -62,7 +63,7 @@ router.post("/image", upload.single("image"), async (req, res) => {
 });
 
 // ===== PUT / =====
-router.put("/", (req, res) => {
+router.put("/", refuseTrashed, (req, res) => {
   try {
     const { id, nameOfField } = req.body;
     if (!id || !nameOfField)

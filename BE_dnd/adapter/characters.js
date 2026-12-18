@@ -16,8 +16,11 @@ function getFieldsMap(db, id) {
   return map;
 }
 
+// In the trash: its fields stay, but nobody sees it or writes to it.
+const isTrashed = (db, id) => Boolean(db.prepare("SELECT 1 FROM trashed WHERE entity_id = ?").get(String(id)));
+
 function isJournalCharacter(db, id) {
-  if (!ID.test(String(id)) || EXCLUDED.has(id)) return false;
+  if (!ID.test(String(id)) || EXCLUDED.has(id) || isTrashed(db, id)) return false;
   const row = db
     .prepare(
       "SELECT value FROM fields WHERE entity_id = ? AND field_name = 'characterName'",
@@ -33,7 +36,7 @@ function listJournalIds(db) {
     )
     .all()
     .map((r) => r.entity_id)
-    .filter((id) => ID.test(id) && !EXCLUDED.has(id));
+    .filter((id) => ID.test(id) && !EXCLUDED.has(id) && !isTrashed(db, id));
 }
 
 function writeFields(db, id, changes) {
@@ -45,4 +48,4 @@ function writeFields(db, id, changes) {
   })();
 }
 
-module.exports = { getFieldsMap, isJournalCharacter, listJournalIds, writeFields };
+module.exports = { getFieldsMap, isJournalCharacter, isTrashed, listJournalIds, writeFields };

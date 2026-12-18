@@ -8,6 +8,7 @@ const fieldsRouter = require("./routes/fields");
 const fileUploadRouter = require("./routes/filesUpload");
 const { createMessagesRouter } = require("./routes/messages");
 const { createNoticesRouter } = require("./routes/notices");
+const { createPlayersRouter } = require("./routes/players");
 const rulesRouter = require("./routes/rules");
 
 function createApp() {
@@ -42,6 +43,8 @@ function createApp() {
   app.use("/api/fileUpload", fileUploadRouter);
   app.use("/api/notices", createNoticesRouter({ db, hub }));
   app.use("/api/messages", createMessagesRouter({ db, hub, party }));
+
+  app.use("/api", createPlayersRouter({ db, hub }));
 
   app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 

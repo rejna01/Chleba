@@ -8,6 +8,7 @@ const db = require("../db/db");
 const { hub } = require("../live/hub");
 const fs = require("fs");
 const { isAllowedField } = require("../sheet/catalogue");
+const { refuseTrashed } = require("../players/refuseTrashed");
 
 // Načtení layoutu jen při startu
 const layoutPath = path.join(__dirname, "../layouts/characterSheet.json");
@@ -65,7 +66,7 @@ router.get("/:id/values", (req, res) => {
  * Uloží nebo aktualizuje jednu hodnotu
  * Body: { id: "char_001", nameOfField: "strength", value: 16 }
  */
-router.put("/", (req, res) => {
+router.put("/", refuseTrashed, (req, res) => {
   const { id, nameOfField, value } = req.body;
 
   if (!id || !nameOfField) {
@@ -128,7 +129,7 @@ const isChange = (c) =>
  * over the text it was based on (`expected`). When all of them already have the new text, it is taken for
  * the same request sent again, except with `first: true`: then somebody else stored it.
  */
-router.put("/many", (req, res) => {
+router.put("/many", refuseTrashed, (req, res) => {
   const { id, changes, first } = req.body;
   const valid = id && Array.isArray(changes) && changes.length > 0 && changes.length <= MOST_CHANGES && changes.every(isChange);
   if (!valid || new Set(changes.map((c) => c.nameOfField)).size !== changes.length) {
