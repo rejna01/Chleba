@@ -5,8 +5,12 @@ const MAX_MESSAGES = 200;
 const MAX_TEXT = 2000;
 const REACTIONS = ["u", "d", "q"];
 
+const SENDERS = ["dm", "pl", "ses"];
+// what both the sheet and the DM Screen can show: an id, a known sender and a text
 const valid = (list) =>
-  (Array.isArray(list) ? list : []).filter((m) => m && typeof m === "object" && typeof m.i === "string" && m.i);
+  (Array.isArray(list) ? list : []).filter(
+    (m) => m && typeof m === "object" && typeof m.i === "string" && m.i && SENDERS.includes(m.f) && typeof m.t === "string",
+  );
 
 function readMessages(raw) {
   try {

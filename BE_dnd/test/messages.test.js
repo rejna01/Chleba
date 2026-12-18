@@ -77,3 +77,16 @@ test("a broken list is an empty one", () => {
   for (const raw of [undefined, "", "{", "null", '{"a":1}']) assert.deepEqual(readMessages(raw), []);
   assert.deepEqual(readMessages('[null,{"i":"a","f":"dm","t":"a","at":1}]'), [dm("a")]);
 });
+
+test("messages without text or with an unknown sender are left out", () => {
+  const raw = JSON.stringify([
+    { i: "a", f: "pl", t: { a: 1 } },
+    { i: "b", f: "pl" },
+    { i: "c", f: "xx", t: "c", at: 1 },
+    { i: "d", t: "d", at: 1 },
+    dm("e"),
+    { i: "s", f: "ses", t: "Session 1", at: 1 },
+  ]);
+  assert.deepEqual(readMessages(raw), [dm("e"), { i: "s", f: "ses", t: "Session 1", at: 1 }]);
+  assert.deepEqual(mergeMessages([], [], [{ i: "x", f: "dm", t: 5 }, dm("y")]), [dm("y")]);
+});
