@@ -1,7 +1,6 @@
 import Frame from "../ui/Frame.jsx";
 import { readHp } from "../state/hp.js";
-import { useRows } from "./useRows.js";
-import { RowButtons, Text, Tick, Labelled } from "./parts.jsx";
+import { Text, Tick, Labelled } from "./parts.jsx";
 
 export function HitPointsSection(p) {
   const [current, temp, max] = p.section.fields;
@@ -61,50 +60,6 @@ export function DeathSavesSection(p) {
     <Frame title={p.section.title} fill>
       {row("Success", "Successes")}
       {row("Failure", "Failures")}
-    </Frame>
-  );
-}
-
-const WEAPON_COLUMNS = {
-  name: { prefix: "weaponName", head: "Name", width: "32%", tooltips: true },
-  atk: { prefix: "weaponAttackBonus", head: "Atk Bonus / DC", width: "16%" },
-  damage: { prefix: "weaponDamage", head: "Damage & Type", width: "24%" },
-  notes: { prefix: "weaponNotes", head: "Notes" },
-};
-
-export function WeaponsSection(p) {
-  const columns = (p.section.props?.columns ?? ["name", "atk", "damage", "notes"]).map((c) => WEAPON_COLUMNS[c]);
-  const after = p.section.props?.after;
-  const list = useRows(p.values, columns.map((c) => c.prefix), p.section.props?.minRows ?? 3);
-  return (
-    <Frame title={p.section.title}>
-      <table className="sheet-table">
-        <colgroup>
-          {columns.map((c) => (
-            <col key={c.prefix} style={c.width ? { width: c.width } : undefined} />
-          ))}
-        </colgroup>
-        <thead>
-          <tr>
-            {columns.map((c) => (
-              <th key={c.prefix}>{c.head}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {list.rows.map((i) => (
-            <tr key={i}>
-              {columns.map((c) => (
-                <td key={c.prefix}>
-                  <Text p={p} id={`${c.prefix}${i}`} tooltips={!!c.tooltips} />
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <RowButtons p={p} list={list} />
-      {after && <Text p={p} id={after} tooltips />}
     </Frame>
   );
 }

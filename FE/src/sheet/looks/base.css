@@ -780,3 +780,23 @@
   color: initial;
   background: initial;
 }
+
+/* ---- Weapons ---- */
+.sheet-weapon-name {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.sheet-weapon-name > .sheet-input {
+  flex: 1;
+  min-width: 0;
+}
+.sheet-weapons .sheet-input::placeholder {
+  color: var(--sheet-muted);
+  opacity: 0.75;
+}
+.sheet-offer {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}

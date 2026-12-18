@@ -9,7 +9,8 @@ import {
   CoinsSection,
   AlliesSection,
 } from "./basic.jsx";
-import { HitPointsSection, HitDiceSection, DeathSavesSection, WeaponsSection, TrainingSection } from "./combat.jsx";
+import { HitPointsSection, HitDiceSection, DeathSavesSection, TrainingSection } from "./combat.jsx";
+import { WeaponsSection } from "./weapons.jsx";
 import { AttunementSection } from "./attunement.jsx";
 import { AbilitySection, AbilityCompactSection } from "./ability.jsx";
 import { CheckListSection, SpellLevelSection } from "./lists.jsx";

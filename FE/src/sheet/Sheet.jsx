@@ -49,6 +49,7 @@ import { druidOf } from "./forms/druid.js";
 import { formEnds } from "./forms/forms.js";
 import { readForms } from "./forms/stored.js";
 import OtherFields from "./OtherFields.jsx";
+import WeaponPanel from "./weapons/WeaponPanel.jsx";
 import ConcentrationAlert from "./state/ConcentrationAlert.jsx";
 import HpPanel from "./state/HpPanel.jsx";
 import ConditionText from "./state/RuleText.jsx";
@@ -116,10 +117,11 @@ export default function Sheet() {
   const [condition, setCondition] = useState(null); // whose rules text is shown
   const [formsOpen, setFormsOpen] = useState(false);
   const [rest, setRest] = useState(null); // the rest being prepared: "short" or "long"
+  const [weapon, setWeapon] = useState(null); // the weapon row being set: { row, notes }, `row` null for a new one
   const [keptForm, setKeptForm] = useState(""); // a form and what would end it, when the player answered "Nechat"
   const [booksOpen, setBooksOpen] = useState(false); // may be open over another window
   const [chatOpen, setChatOpen] = useState(false);
-  const rules = useRules(classOpen || featOpen || companionOpen || booksOpen || levelUpOpen || formsOpen);
+  const rules = useRules(classOpen || featOpen || companionOpen || booksOpen || levelUpOpen || formsOpen || Boolean(weapon));
   // layout mode: { view (as stored), look, base, start, pages }; saved only by "Hotovo"
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -409,6 +411,7 @@ export default function Sheet() {
     state: stateProps,
     forms,
     onForms,
+    onWeapon: draft ? undefined : setWeapon,
     onHp: onState && (() => setHpOpen(true)),
     onRest: onState && setRest,
     values: withClassSplit(values),
@@ -441,7 +444,7 @@ export default function Sheet() {
     onShow: (r) => counters.save(correct(r.id, correctionOf(r))),
   };
 
-  const stateWindow = hpOpen || stateOpen || formsOpen || rest; // its own messages show in it, the sheet is behind it
+  const stateWindow = hpOpen || stateOpen || formsOpen || rest || weapon; // its own messages show in it, the sheet is behind it
   const alerts = [views, notes, feats, companions, used, counters, ...(cheatTab ? [] : [cheat]), ...(stateWindow ? [] : [state])].filter((a) => a.error);
   const stateError = state.error && (
     <p role="alert" className={PanelStyles.error}>
@@ -694,6 +697,23 @@ export default function Sheet() {
       )}
       {formsOpen && !draft && (
         <FormsPanel {...forms} rules={rules} error={stateError} reminder={reminder} onBooks={() => setBooksOpen(true)} onClose={() => setFormsOpen(false)} />
+      )}
+      {weapon && !draft && (
+        <WeaponPanel
+          weapon={weapon}
+          values={values}
+          turn={automatic.turn}
+          old2014={automatic.old2014}
+          feats={feats.feats}
+          rules={rules}
+          error={stateError}
+          reminder={reminder}
+          onState={onState}
+          onClose={() => {
+            setWeapon(null);
+            state.clearError(); // it was said in the window
+          }}
+        />
       )}
       {hpOpen && (
         <HpPanel

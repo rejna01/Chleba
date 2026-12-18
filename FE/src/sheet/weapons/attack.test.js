@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { attack, monkOf, stylesOf } from "./attack.js";
+import { attack, knowsMasteries, monkOf, stylesOf } from "./attack.js";
 
 const sword = { name: "Lamp sword", source: "XPHB", edition: "2024", ranged: false, simple: false, dice: "1d8", type: "Slashing", properties: [] };
 const bent = { ...sword, properties: ["Finesse", "Light"], dice: "1d6" };
@@ -95,4 +95,12 @@ test("styles from the list, the texts and the notes", () => {
   assert.deepEqual(found({ featuresAndTraits: "Fighting style: Dueling" }), ["Dueling"]);
   assert.deepEqual(found({ classAndLevel: "Ranger 2", _classes: '[{"name":"Ranger","source":"XPHB","level":2}]', _choices: '{"Ranger:2:Fighting Style":"archery"}' }), ["Archery"]);
   assert.deepEqual(found({ featuresAndTraits: "Archery" }, [{ name: "Dueling" }], null), ["Dueling"]);
+});
+
+test("who knows masteries", () => {
+  const mastery = { name: "Weapon Mastery", level: 1 };
+  const knows = (level, features, sub) => knowsMasteries({ picks: [{ level }], details: [{ features, ...(sub && { subclass: { features: sub } }) }] });
+  assert.deepEqual([knows(1, [mastery]), knows(2, [{ ...mastery, level: 3 }]), knows(5, [{ name: "Other", level: 1 }])], [true, false, false]);
+  assert.equal(knows(3, [], [mastery]), true);
+  assert.equal(knowsMasteries({ picks: [{ level: 1 }], details: [null] }), false);
 });

@@ -28,8 +28,8 @@ function stored(raw) {
   }
 }
 
-// only what is valid and says something
-function tidy(s) {
+// settings with only what is valid and says something
+export function tidy(s) {
   if (!object(s) || !object(s.base) || !text(s.base.name) || typeof s.base.source !== "string") return null;
   const styles = Object.fromEntries(Object.entries(object(s.styles) || {}).filter(([, on]) => typeof on === "boolean"));
   return {

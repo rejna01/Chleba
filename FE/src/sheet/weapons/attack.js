@@ -92,3 +92,10 @@ export function attack({ base, magic, settings, values, monk, styles }) {
     damage: dice ? { dice: flat ? null : dice, total: sum(parts), parts, type: base.type, extra: settings.extra ?? "" } : null,
   };
 }
+
+// Whether a class gives the character Weapon Mastery. `turn`: the picked classes with their details.
+export const knowsMasteries = ({ picks, details }) =>
+  picks.some((pick, i) => {
+    const features = [...(details[i]?.features || []), ...(details[i]?.subclass?.features || [])];
+    return features.some((f) => f.name === "Weapon Mastery" && f.level <= pick.level);
+  });

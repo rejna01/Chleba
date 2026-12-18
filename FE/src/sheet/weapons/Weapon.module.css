@@ -1,0 +1,43 @@
+.weapon {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.weapon label {
+  display: block;
+}
+.weapon label > input:not([type="checkbox"]),
+.weapon label > select {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+.weapon option {
+  color: initial;
+  background: initial;
+}
+.result {
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+.result b {
+  font-size: 18px;
+}
+.ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.weapon .tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.words summary {
+  cursor: pointer;
+}
+.words p {
+  margin: 4px 0;
+}
