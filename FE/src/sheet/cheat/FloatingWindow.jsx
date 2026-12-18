@@ -9,9 +9,10 @@ const screenNow = () => ({ w: document.documentElement.clientWidth, h: window.in
 
 // A window over the sheet that doesn't block it: dragged by its header, resized by its corner.
 // On a narrow screen the styles make it a sheet from the bottom instead.
-export default function FloatingWindow({ title, tabs, onClose, children }) {
+// `name` keeps each window's own place; `shift` moves the first place left, beside the cheat sheet.
+export default function FloatingWindow({ title, name = "", shift = 0, focusHeader = true, tabs, onClose, children }) {
   const [screen, setScreen] = useState(screenNow);
-  const [place, setPlace] = useState(() => readPlace(remembered("place")) || startPlace(screenNow()));
+  const [place, setPlace] = useState(() => readPlace(remembered(name + "place")) || startPlace(screenNow(), shift));
   const header = useRef(null);
   const drag = useRef(null);
   const shown = fit(place, screen);
@@ -20,7 +21,9 @@ export default function FloatingWindow({ title, tabs, onClose, children }) {
     window.addEventListener("resize", changed);
     return () => window.removeEventListener("resize", changed);
   }, []);
-  useEffect(() => header.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    if (focusHeader) header.current?.focus({ preventScroll: true });
+  }, [focusHeader]);
 
   const moved = ({ resizing, from }, dx, dy) =>
     fit(resizing ? { ...from, w: Math.min(from.w + dx, screen.w - from.x), h: Math.min(from.h + dy, screen.h - from.y) } : { ...from, x: from.x + dx, y: from.y + dy }, screen);
@@ -34,7 +37,7 @@ export default function FloatingWindow({ title, tabs, onClose, children }) {
     onLostPointerCapture: () => {
       if (!drag.current) return;
       drag.current = null;
-      remember("place", JSON.stringify(shown));
+      remember(name + "place", JSON.stringify(shown));
     },
   });
   const onArrow = (e) => {
@@ -43,7 +46,7 @@ export default function FloatingWindow({ title, tabs, onClose, children }) {
     e.preventDefault();
     const next = moved({ resizing: e.shiftKey, from: shown }, ...by);
     setPlace(next);
-    remember("place", JSON.stringify(next));
+    remember(name + "place", JSON.stringify(next));
   };
 
   return (
@@ -59,7 +62,7 @@ export default function FloatingWindow({ title, tabs, onClose, children }) {
       <header ref={header} tabIndex={0} title="Táhni, nebo posouvej šipkami" className={Styles.header} onKeyDown={onArrow} {...handle(false)}>
         <strong>{title}</strong>
         {tabs}
-        <button type="button" aria-label="Zavřít tahák" onClick={onClose}>
+        <button type="button" aria-label={`Zavřít: ${title}`} onClick={onClose}>
           ✕
         </button>
       </header>

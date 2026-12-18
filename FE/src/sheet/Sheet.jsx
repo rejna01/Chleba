@@ -61,6 +61,9 @@ import { classSaves, withClassSplit } from "./classLevel.js";
 import Tools from "../dnd/Tools.jsx";
 import Tooltip from "../dnd/tooltips/Tooltip.jsx";
 import DmToasts from "../dnd/live/DmToasts.jsx";
+import ChatButton from "./chat/ChatButton.jsx";
+import ChatWindow from "./chat/ChatWindow.jsx";
+import { useChat } from "./chat/useChat.js";
 import { useLiveCharacter } from "../dnd/live/useLiveCharacter.js";
 import { SPELL_MATCHERS } from "../dnd/fields/spellMatcher";
 import { ITEM_MATCHERS } from "../dnd/fields/itemMatcher";
@@ -115,6 +118,7 @@ export default function Sheet() {
   const [rest, setRest] = useState(null); // the rest being prepared: "short" or "long"
   const [keptForm, setKeptForm] = useState(""); // a form and what would end it, when the player answered "Nechat"
   const [booksOpen, setBooksOpen] = useState(false); // may be open over another window
+  const [chatOpen, setChatOpen] = useState(false);
   const rules = useRules(classOpen || featOpen || companionOpen || booksOpen || levelUpOpen || formsOpen);
   // layout mode: { view (as stored), look, base, start, pages }; saved only by "Hotovo"
   const [draft, setDraft] = useState(null);
@@ -302,7 +306,8 @@ export default function Sheet() {
     },
     [view.pages, fromDm],
   );
-  const { notices, dismiss } = useLiveCharacter(char, { onFields, onReconnect: load });
+  const chat = useChat(char);
+  const { notices, dismiss } = useLiveCharacter(char, { onFields, onReconnect: load, onMessages: chat.reload });
 
   const openPage = (id) => {
     setMarked((prev) => {
@@ -583,6 +588,7 @@ export default function Sheet() {
           ...(draft
             ? []
             : [
+                { label: chat.unread ? `Chat s DM (${chat.unread})` : "Chat s DM", icon: "💬", onClick: () => setChatOpen(true) },
                 { label: "Tahák", icon: "⚔️", onClick: () => openCheat(Object.hasOwn(TABS, remembered("tab") ?? "") ? remembered("tab") : "turn") },
                 ...(druid ? [{ label: "Wild Shape", icon: "🐺", onClick: onForms }] : []),
                 { label: "Povolání", icon: "🛡️", onClick: () => setClassOpen(true) },
@@ -734,7 +740,14 @@ export default function Sheet() {
         />
       )}
       {entity && <Tooltip entity={entity} />}
-      <DmToasts notices={notices} onDismiss={dismiss} />
+      {!draft && <ChatButton unread={chat.unread} onOpen={() => setChatOpen(true)} />}
+      {chatOpen && !draft && <ChatWindow chat={chat} onClose={() => setChatOpen(false)} />}
+      <DmToasts
+        notices={chatOpen && !draft ? notices.filter((n) => n.kind !== "msg") : notices} // the window shows them
+        onDismiss={dismiss}
+        onReact={(n, r) => chat.react(n.ref, r)}
+        onReply={() => setChatOpen(true)}
+      />
     </div>
   );
 }

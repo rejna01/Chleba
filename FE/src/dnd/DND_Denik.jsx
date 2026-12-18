@@ -6,6 +6,7 @@ import Tools from "./Tools.jsx";
 import Tooltip from "./tooltips/Tooltip.jsx";
 import DmToasts from "./live/DmToasts.jsx";
 import { useLiveCharacter } from "./live/useLiveCharacter.js";
+import { postReaction } from "../sheet/chat/useChat.js";
 // imported so the build includes it (a /src/... path only exists in the dev server)
 import backgroundUrl from "../assets/DnD-background.png";
 
@@ -418,7 +419,7 @@ export default function DND_Denik() {
         ]}
       />
       {tooltip && <Tooltip entity={tooltipEntity}></Tooltip>}
-      <DmToasts notices={notices} onDismiss={dismiss} />
+      <DmToasts notices={notices} onDismiss={dismiss} onReact={(n, r) => postReaction(char, n.ref, r).catch(() => {})} />
     </div>
   );
 }

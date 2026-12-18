@@ -9,8 +9,8 @@ export function fit({ x, y, w, h }, screen) {
   return { x: between(x, 0, Math.max(0, screen.w - size.w)), y: between(y, 0, Math.max(0, screen.h - size.h)), ...size };
 }
 
-// on the right, beside the button of the menu
-export const startPlace = (screen) => fit({ x: screen.w - 470, y: 70, w: 370, h: 560 }, screen);
+// on the right, beside the button of the menu; `shift` px further left
+export const startPlace = (screen, shift = 0) => fit({ x: screen.w - 470 - shift, y: 70, w: 370, h: 560 }, screen);
 
 export function readPlace(text) {
   try {

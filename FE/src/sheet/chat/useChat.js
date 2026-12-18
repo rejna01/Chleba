@@ -121,3 +121,6 @@ export function useChat(char) {
     reload,
   };
 }
+
+// a reaction from where there is no chat (the old sheet's toasts)
+export const postReaction = (char, i, r) => call(char, `/${encodeURIComponent(i)}/react`, { r });
