@@ -10,8 +10,8 @@ export default function WeaponChoice({ data, ticked, bookName, start = "", onPic
   const [search, setSearch] = useState(start);
   const [everything, setEverything] = useState(false);
   const first = useRef(null);
-  // an opening window puts the focus on its "Zavřít"
-  useEffect(() => first.current?.focus(), []);
+  // after the window around it has opened, which puts the focus on its "Zavřít"
+  useEffect(() => queueMicrotask(() => first.current?.focus()), []);
   const bonus = WITH_BONUS.exec(search)?.[1];
   const { lines, more, hidden } = useMemo(
     () => weaponOptions({ ...data, ticked: everything ? null : ticked, search: search.replace(WITH_BONUS, "").trim() }),

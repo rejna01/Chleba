@@ -51,6 +51,7 @@ function Weapon({ row: { row, notes }, data, texts, turn, ticked, bookName, onSt
   const [start] = useState(() => (row ? weaponRow(row, data) : null));
   const [base, setBase] = useState(start?.found ? { name: start.found.item ?? start.found.base.name, source: start.found.source } : null);
   const [choosing, setChoosing] = useState(!base);
+  const [picked, setPicked] = useState(false); // the search had the focus and is gone
   const [name, setName] = useState(seen.name.trim());
   const stored = start?.settings ?? {};
   const [form, setForm] = useState({ ...stored, magic: textOf(stored.magic), hit: textOf(stored.hit), damage: textOf(stored.damage), dice: stored.dice ?? "", extra: stored.extra ?? "" });
@@ -65,10 +66,11 @@ function Weapon({ row: { row, notes }, data, texts, turn, ticked, bookName, onSt
         data={data}
         ticked={ticked}
         bookName={bookName}
-        onPick={(picked, called) => {
+        onPick={(weapon, called) => {
           // a row keeps the name the player gave it; settings of another weapon don't fit
-          if (base && (base.name !== picked.name || base.source !== picked.source)) setForm({ magic: "", hit: "", damage: "", dice: "", extra: "" });
-          setBase(picked);
+          if (base && (base.name !== weapon.name || base.source !== weapon.source)) setForm({ magic: "", hit: "", damage: "", dice: "", extra: "" });
+          setBase(weapon);
+          setPicked(true);
           if (!row) setName(called);
           setChoosing(false);
         }}
@@ -140,7 +142,7 @@ function Weapon({ row: { row, notes }, data, texts, turn, ticked, bookName, onSt
       <input value={form[key]} placeholder={placeholder} onChange={(e) => set({ [key]: e.target.value })} {...more} />
     </label>
   );
-  const texts2 = texts.properties?.[found.base.edition] ?? {};
+  const properties = texts.properties?.[found.base.edition] ?? {};
 
   return (
     <form className={Styles.weapon} onSubmit={save}>
@@ -150,7 +152,7 @@ function Weapon({ row: { row, notes }, data, texts, turn, ticked, bookName, onSt
           <small>{[found.item && found.item !== found.base.name && found.base.name, found.source && bookName(found.source)].filter(Boolean).join(" · ")}</small>
         </span>
         {onState && (
-          <button type="button" onClick={() => setChoosing(true)}>
+          <button type="button" autoFocus={picked} onClick={() => setChoosing(true)}>
             Změnit
           </button>
         )}
@@ -203,7 +205,7 @@ function Weapon({ row: { row, notes }, data, texts, turn, ticked, bookName, onSt
         <div className={Styles.words}>
           {withMastery && <Explained name={found.base.mastery} label={`Mastery: ${found.base.mastery}`} entries={texts.masteries?.[found.base.mastery]} />}
           {found.base.properties.map((p) => (
-            <Explained key={p} name={p} label={p === "Thrown" || p === "Ammunition" ? `${p} (${found.base.range ?? "?"})` : p} entries={p === "Special" ? found.base.entries : texts2[p]} />
+            <Explained key={p} name={p} label={p === "Thrown" || p === "Ammunition" ? `${p} (${found.base.range ?? "?"})` : p} entries={p === "Special" ? found.base.entries : properties[p]} />
           ))}
         </div>
       )}
