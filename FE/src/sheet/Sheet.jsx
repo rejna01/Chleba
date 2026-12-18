@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { homeLink } from "../players/address.js";
 import Styles from "./Sheet.module.css";
 import "./looks/index.js";
 import ViewsPanel from "./ViewsPanel.jsx";
@@ -109,6 +110,7 @@ const countSaved = (counts, id) => {
 export default function Sheet() {
   const { char } = useParams();
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const [values, setValues] = useState(null);
   const [failed, setFailed] = useState(false);
   const [editable, setEditable] = useState(true);
@@ -630,6 +632,7 @@ export default function Sheet() {
             icon: "📝",
             onClick: () => setEditable(!editable),
           },
+          { label: "Postavy", icon: "🏠", onClick: () => navigate(homeLink()) },
           { label: "5e.tools", icon: "🔗", onClick: () => window.open("https://5e.tools", "_blank") },
           ...(draft
             ? []

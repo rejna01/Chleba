@@ -1,5 +1,6 @@
 import Styles from "./DND_Denik.module.css";
 import { useParams } from "react-router-dom";
+import { homeLink } from "../players/address.js";
 import { useState, useEffect, useCallback, useRef } from "react";
 import Field from "./fields/Field.jsx";
 import Tools from "./Tools.jsx";
@@ -392,6 +393,7 @@ export default function DND_Denik() {
       </svg>
       <Tools
         tools={[
+          { label: "Postavy", icon: "🏠", onClick: () => window.location.assign(homeLink()) },
           {
             label: "Dopočítat",
             icon: "📟",

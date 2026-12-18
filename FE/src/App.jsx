@@ -1,9 +1,8 @@
-import { Route, Routes, Navigate } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 
-import Layout from "./layout/LayoutIndex";
-
-import HomePage from "./pages/HomePage";
 import NotFoundPage from "./pages/NotFoundPage";
+import PlayerPage from "./players/PlayerPage.jsx";
+import StartPage from "./players/StartPage.jsx";
 import SheetSwitch from "./sheet/SheetSwitch.jsx";
 import DND_Help from "./dnd/DND_Help.jsx";
 
@@ -12,7 +11,9 @@ function App() {
     <Routes>
       <Route path=":char" element={<SheetSwitch />} />
       <Route path="dnd2" element={<DND_Help />} />
-      <Route path="/" element={<Navigate to="/dummy" replace />} />
+      <Route path="/" element={<StartPage />} />
+      <Route path="player" element={<StartPage />} />
+      <Route path="player/:name" element={<PlayerPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
