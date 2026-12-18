@@ -50,7 +50,7 @@ export default function PickPanel({ kind, title, list, ticked, edition, bookName
   return (
     <Panel title={title} onClose={onClose}>
       <div className={`${Panels.row} ${Rules.search}`}>
-        <input className={Panels.grow} type="search" placeholder={kind === "cls" ? "Hledat" : "Hledat, nebo napsat vlastní"} aria-label={`Hledat: ${title}`} autoFocus maxLength={100} value={search} onChange={(e) => setSearch(e.target.value)} />
+        <input className={Panels.grow} type="search" placeholder={kind === "cls" ? "Hledat" : "Hledat, nebo napsat vlastní"} aria-label={`Hledat: ${title}`} maxLength={100} value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
       {own && (
         <button type="button" onClick={() => onPick({ name: own, own: true })}>

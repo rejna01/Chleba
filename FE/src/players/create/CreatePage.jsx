@@ -56,7 +56,7 @@ function Create({ player }) {
   const [books, setBooks] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [problem, setProblem] = useState(null); // { text, created? }
+  const [problem, setProblem] = useState(null); // { text, created?, address? }
   const [list, setList] = useState(null); // the answer about the player
   const busy = useRef(false);
   const lost = useRef(false); // an attempt whose answer never came
@@ -71,6 +71,11 @@ function Create({ player }) {
       current = false;
     };
   }, [player]);
+
+  // only once the page isn't locked any more: nothing in a locked one takes the focus
+  useEffect(() => {
+    if (problem?.address) address.current?.focus();
+  }, [problem]);
 
   const rules = useRules(true);
   const { index } = rules;
@@ -120,7 +125,8 @@ function Create({ player }) {
     setSaving(true);
     setProblem(null);
     const r = await ask("POST", `${playerPath(player)}/characters`, { id, characterName: draft.name, fields: made.fields });
-    const now = r.ok ? r : await ask("GET", playerPath(player));
+    if (r.status === 0) lost.current = true;
+    const now = lost.current && !r.ok ? await ask("GET", playerPath(player)) : null;
     busy.current = false;
     setSaving(false);
     if (r.ok) {
@@ -128,10 +134,9 @@ function Create({ player }) {
       navigate(openLink(id, r.data.newSheet));
       return;
     }
-    if (r.status === 0) lost.current = true;
-    if (lost.current && now.ok && now.data.characters.some((c) => c.id === id)) setProblem({ text: "Postava už je vytvořená, jen nepřišla odpověď.", created: true });
-    else setProblem({ text: r.error });
-    if (r.status === 409) address.current?.focus();
+    const has = (answer) => answer?.data?.characters?.some((c) => c.id === id);
+    if (has(now) && !has(list)) setProblem({ text: "Postava už je vytvořená, jen nepřišla odpověď.", created: true });
+    else setProblem({ text: r.error, address: r.status === 409 });
   };
 
   const step = (n, title, pick, kind) => (
