@@ -149,3 +149,12 @@ test("conditions and actions", async () => {
   fs.writeFileSync(path.join(dir, "conditions.json"), JSON.stringify(data));
   assert.deepEqual(await (await ask()).json(), data);
 });
+
+test("weapons: the data isn't there, then it is", async () => {
+  const file = path.join(dir, "weapons.json");
+  const weapons = () => fetch(app.url + "/api/rules/weapons");
+  assert.equal((await weapons()).status, 404);
+  assert.deepEqual(await (await weapons()).json(), { error: "Data pravidel nejsou nahraná" });
+  fs.writeFileSync(file, '{"weapons":[]}');
+  assert.deepEqual(await (await weapons()).json(), { weapons: [] });
+});

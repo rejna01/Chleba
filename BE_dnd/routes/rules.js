@@ -61,6 +61,11 @@ router.get("/conditions", (req, res, next) => {
   sendPrepared("conditions.json", res, next);
 });
 
+// Ordinary weapons, with the texts of their properties and masteries.
+router.get("/weapons", (req, res, next) => {
+  sendPrepared("weapons.json", res, next);
+});
+
 router.get("/creatures", (req, res, next) => {
   sendPrepared("creatures.json", res, next);
 });

@@ -196,6 +196,22 @@ for (const [key, g] of Object.entries(growth)) {
   }
   if (g.choice && !c?.lines.some((l) => l.name === g.choice.for && l.special)) problem(`growth.json: nothing to choose for`, key);
 }
+// weapons: each can be calculated and its words explained
+const { weapons, properties, masteries } = JSON.parse(fs.readFileSync(path.join(rulesDir(), "weapons.json"), "utf8"));
+const rawWeapons = JSON.parse(fs.readFileSync(path.join(rulesDir(), "raw", "items-base.json"), "utf8")).baseitem.filter((w) => w.weapon);
+for (const w of weapons) {
+  const where = `${w.name} ${w.source}`;
+  if (w.dice && (!/^(\d+|\d+d\d+)$/.test(w.dice) || !w.type)) problem(`damage of ${where}`, where);
+  if (w.properties.length !== (rawWeapons.find((r) => r.name === w.name && r.source === w.source).property || []).length) problem(`unknown property of ${where}`, where);
+  for (const p of w.properties) if (p !== "Special" && !properties[w.edition]?.[p]) problem(`no text of the property ${p}, ${w.edition}`, where);
+  if (w.source === "XPHB" && !masteries[w.mastery]) problem(`no mastery: ${where}`, where);
+  checkRaw(w.entries, where);
+}
+for (const [name, text] of [...Object.entries(masteries), ...Object.values(properties).flatMap((p) => Object.entries(p))]) {
+  checkRaw(text, name);
+  checkShown(text.map(blockOf), name);
+}
+console.log(`${weapons.length} weapons`);
 // conditions and actions of both editions; which features the cheat sheet lists
 const state = JSON.parse(fs.readFileSync(path.join(rulesDir(), "conditions.json"), "utf8"));
 const CONDITIONS = "Blinded Charmed Deafened Exhaustion Frightened Grappled Incapacitated Invisible Paralyzed Petrified Poisoned Prone Restrained Stunned Unconscious";

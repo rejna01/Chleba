@@ -8,6 +8,7 @@ const { prepareClasses, classFile } = require("./features");
 const { prepareFeats } = require("./feats");
 const { prepareCreatures } = require("./creatures");
 const { prepareConditions, prepareActions } = require("./conditions");
+const { prepareWeapons } = require("./weapons");
 const { rulesDir } = require("./dir");
 
 const COMMIT = "01b77a4f43acd1de2822250d1046f1a4d83334ec";
@@ -86,6 +87,7 @@ async function fetchRules({ dir = rulesDir(), get = download, local = false } = 
     });
   const creatures = await ifThere(loadCreatures(load));
   const state = await ifThere(loadAll(["conditionsdiseases.json", "actions.json"], load));
+  const items = await ifThere(load("items-base.json"));
 
   const classFiles = classNames.map((n) => data[`class/${n}`]);
   const details = prepareClasses({ classFiles, optionalFeatures: data["optionalfeatures.json"] });
@@ -115,6 +117,7 @@ async function fetchRules({ dir = rulesDir(), get = download, local = false } = 
       conditions: prepareConditions(state["conditionsdiseases.json"]),
       actions: prepareActions(state["actions.json"]),
     });
+  if (items) replaceFile(path.join(dir, "weapons.json"), prepareWeapons(items));
   replaceFile(path.join(dir, "index.json"), index);
   return index;
 }

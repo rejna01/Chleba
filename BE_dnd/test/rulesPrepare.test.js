@@ -101,6 +101,7 @@ const FILES = {
   "bestiary/bestiary-empty.json": { monster: [{ name: "Cat", source: "EMPTY", type: "beast", hp: { average: 2 } }] },
   "conditionsdiseases.json": { condition: [{ name: "Dizzy", source: "XPHB", entries: ["You spin."] }] },
   "actions.json": { action: [{ name: "Hop", source: "XPHB", time: [{ number: 1, unit: "action" }], entries: ["You hop."] }] },
+  "items-base.json": { baseitem: [{ name: "Stick", source: "XPHB", type: "M", weapon: true, dmg1: "1d4", dmgType: "B" }] },
   "bestiary/bestiary-x-y.json": { monster: [{ name: "Big Cat", source: "X-y", _copy: { name: "Cat", source: "EMPTY" } }] },
 };
 
@@ -130,6 +131,13 @@ test("fetchRules saves the raw files and the index", async () => {
   await fetchRules({ dir, get: missingFrom(dir, async (p) => (asked.push(p), JSON.stringify(FILES[p]))) });
   assert.deepEqual(asked, ["actions.json"]);
   assert.equal(conditions().actions[0].name, "Hop");
+  // a download from before the weapons
+  const weapons = path.join(dir, "weapons.json");
+  assert.deepEqual(JSON.parse(fs.readFileSync(weapons, "utf8")).weapons.map((w) => w.name), ["Stick"]);
+  fs.rmSync(weapons);
+  fs.rmSync(path.join(dir, "raw", "items-base.json"));
+  assert.deepEqual(await fetchRules({ dir, get: savedIn(dir), local: true }), index);
+  assert.ok(!fs.existsSync(weapons));
   // a download from before the creatures: the rest is prepared, the creatures stay
   fs.rmSync(path.join(dir, "raw", "bestiary", "bestiary-x-y.json")); // an interrupted one
   assert.deepEqual(await fetchRules({ dir, get: savedIn(dir), local: true }), index);
