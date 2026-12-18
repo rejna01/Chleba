@@ -135,7 +135,7 @@ test("a feat added on another device isn't overwritten", async () => {
 });
 
 test("uses and counters changed on another device aren't overwritten", async () => {
-  for (const field of ["_used", "_counters", "_companions", "_weapons", "_spells"]) {
+  for (const field of ["_used", "_counters", "_companions", "_weapons", "_spells", "_wallets"]) {
     assert.equal((await put(field, "1", { expected: "" })).status, 200);
     const late = await put(field, "2", { expected: "" });
     assert.equal(late.status, 409, field);
