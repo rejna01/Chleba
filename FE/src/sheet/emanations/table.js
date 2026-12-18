@@ -41,19 +41,26 @@ export const AURAS = [
   { of: "Oath of the Ancients", name: "Elder Champion", ...imbued },
   { of: "Oath of the Holy", name: "Holy Deliverance", ...imbued },
   { of: "Oathbreaker", name: "Dread Lord", ...on(30) },
+  { of: "Oath of the Crown", name: "Exalted Champion", ...on(30, incapacitated) },
   { of: "Path of the Storm Herald", name: "Storm Aura", ...on(10) },
   ...["Barbarian", "Shaman"].map((of) => ({ of, name: "Totems", ...on(30) })),
   { of: "Light Domain", name: "Corona of Light", ...on(60) },
+  { of: "Twilight Domain", name: "Channel Divinity: Twilight Sanctuary", ...on(30, incapacitated) },
   { of: "Circle of the Shepherd", name: "Spirit Totem", ...on(30, incapacitated) },
   { of: "Circle of the Sea", name: "Wrath of the Sea", ...on([[1, 5], [6, 10]], incapacitated) },
   { of: "Way of the Sun Soul", name: "Sun Shield", ...on(30) },
   { of: "Way of the Ascendant Dragon", name: "Aspect of the Wyrm", ...on(10) },
   { of: "Winter Walker", name: "Frozen Haunt", ...on(15) },
   { of: "Hollow Warden", name: "Wrath of the Wild", ...on(10, incapacitated) },
-  { of: "Draconic Bloodline", name: "Draconic Presence", ...on(60) },
+  { of: "Draconic Bloodline", name: "Draconic Presence", ...on(60, incapacitated) },
+  { of: "feat", name: "Child of the Sun", range: [[1, 10]], runs: "always" },
   { of: "feat", name: "Soul of the Storm Giant", ...on(10, incapacitated) },
   { of: "feat", name: "Boon of the Bright Sun", ...on(30, incapacitated) },
 ];
+
+// Spells whose data don't say it right: how far they reach around the caster, 0 for one that only
+// chooses its targets so.
+export const SPELLS = new Map([["Mass Polymorph", 0], ["Antimagic Field", 10], ["Pass without Trace", 30], ["Holy Aura", 30]]);
 
 // They mention an aura or emanation and aren't one to follow: single blasts, auras of others, and
 // what changes one that is above.
@@ -62,6 +69,8 @@ export const REVIEWED = [
   "Radiance of the Dawn", "Intimidating Presence", "Elemental Smite", "Runic Power", "Soul Fragments", "Spirits from Beyond",
   "Reanimator's Skill Set", "Necrotic Husk", "Death's Master", "Aura of Malevolence", "Arcane Shot Options", "Group Recovery",
   "Rallying Surge", "Ascendant Aspect", "Torment", "Rot and Violence",
+  "Inspiring Surge", "Maneuver Options", "Wild Magic Surge", "Storm Guide", "Lunar Phenomenon", "Cohort of Chaos",
+  "Ember of the Fire Giant", "Gift of the Gem Dragon", "Mythal Touched",
   // around a companion or a place
   "Macabre Modifications", "Elemental Familiar", "Soothing Familiar", "Magical Ammunition",
   // they change or use one that is above, a longer range is in its row

@@ -10,7 +10,7 @@ import { foundFeats } from "../rules/feats.js";
 import { ENDS_CONCENTRATION, readConcentration, readConditions } from "../state/conditions.js";
 import { readHp } from "../state/hp.js";
 import { numberIn } from "../values.js";
-import { AURAS } from "./table.js";
+import { AURAS, SPELLS } from "./table.js";
 
 const FIELD = "_auras";
 const text = (v) => (typeof v === "string" ? v.trim() : "");
@@ -112,6 +112,8 @@ const ofFeats = (feats, table) =>
 
 // An emanation, in the older books a radius around the caster, that lasts.
 export function spellRange(spell) {
+  const known = SPELLS.get(spell?.name);
+  if (known !== undefined) return known ? feet(known) : "";
   const { type, distance } = spell?.range || {};
   const around = ["emanation", "radius"].includes(type) && distance?.type === "feet";
   return around && spell.duration?.some((d) => d.type !== "instant") ? feet(distance.amount) : "";
@@ -159,3 +161,11 @@ export const nowLines = (auras) =>
       `${a.name} ${a.range}`.trim(),
       a.stopped ? `neplatí: ${a.stopped}` : [a.bonus, ...a.parts.map((p) => p.name), a.text].filter(Boolean).join(" · ") || "zapnuto",
     ]);
+
+// What was switched on, for the bar under the page tabs; "" when nothing. Those that always run
+// would be there forever, and a held spell is there as the concentration.
+export const barLine = (auras) =>
+  auras
+    .filter((a) => a.on && (a.runs === "switch" || a.runs === "own"))
+    .map((a) => `◎ ${a.name} ${a.range}`.trim() + (a.stopped ? " (neplatí)" : ""))
+    .join(" · ");

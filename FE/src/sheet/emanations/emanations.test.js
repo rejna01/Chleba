@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addOwn, changeOwn, emanations, nowLines, readAuras, removeOwn, switchOff, switchOn } from "./emanations.js";
+import { addOwn, barLine, changeOwn, emanations, nowLines, readAuras, removeOwn, spellRange, switchOff, switchOn } from "./emanations.js";
 
 const GROWS = [[1, 10], [18, 30]];
 const TABLE = [
@@ -163,4 +163,20 @@ test("what the cheat sheet says about the ones that run", () => {
   assert.deepEqual(nowLines(has(20, { values, spells })), [["Glow 30 ft", "+4 k saving throwům · Warmth"]]); // the spell has its own line
   assert.deepEqual(nowLines(has(20, { values: flaring, spells })).slice(1), [["Flare 30 ft", "zapnuto"], ["Blessing 10 ft", "+1 AC"]]);
   assert.deepEqual(nowLines(has(20, { values: { ...values, _conditions: '[{"n":"Stunned"}]' } })), [["Glow 30 ft", "neplatí: Stunned"]]);
+});
+
+test("spells whose data say it otherwise", () => {
+  const spell = (name, range) => ({ name, range, duration: [{ type: "timed" }] });
+  const around = { type: "emanation", distance: { type: "feet", amount: 30 } };
+  assert.equal(spellRange(spell("Mass Polymorph", around)), ""); // only who is chosen when it is cast
+  assert.equal(spellRange(spell("Pass without Trace", { type: "point", distance: { type: "self" } })), "30 ft");
+  assert.equal(spellRange(spell("Antimagic Field", { type: "sphere", distance: { type: "feet", amount: 10 } })), "10 ft");
+  assert.equal(spellRange(spell("constructor", { type: "point" })), "");
+});
+
+test("the bar has those switched on and says when one doesn't work", () => {
+  const values = { ...addOwn(blessing)({}), ...switchOn(flare)(addOwn(blessing)({})) };
+  assert.equal(barLine(has(20, { values })), "◎ Flare 30 ft");
+  assert.equal(barLine(has(20, { values: { ...values, _conditions: '[{"n":"Stunned"}]' } })), "◎ Flare 30 ft (neplatí)");
+  assert.equal(barLine(has(20)), "");
 });

@@ -258,7 +258,7 @@ for (const x of [...state.conditions, ...state.actions]) {
   checkShown(x.entries.map(blockOf), x.name);
 }
 // emanations: each row of the list is in the data, and each feature with the word has been read
-const auraWord = /\baura|emanation/i;
+const auraWord = /\baura|emanat|centered on you|moves with you|allies within \d+ feet of you/i; // the text isn't always so kind to say "aura"
 const auraRows = new Set();
 function checkAura(of, source, name, entries, where, siblings = []) {
   const row = AURAS.find((r) => r.of === of && r.name === name && (!r.books || r.books.includes(source)));
