@@ -124,14 +124,14 @@ function heldSpell(values, spells) {
   return range ? [{ id: "spell", name: held.name, range, runs: "spell", on: true, stopped: null, bonus: null, parts: [], spell: held.spell }] : [];
 }
 
-// `picks`, `details` and `index` as in useAutomatic (details may still be loading), `feats` the
+// `picks`, `details` and `index` as in useAutomatic (a detail may still be loading, or say what failed), `feats` the
 // player's list, `spells` from spellsOnSheet. `stopped` is why one that is on doesn't work.
 export function emanations({ values, picks, details, index, feats, spells }, table = AURAS) {
   const { on, own } = readAuras(values);
   const isOn = (id) => on.some((a) => a.id === id);
   const ticked = index ? tickedBooks(values, index) : null;
   const features = [
-    ...picks.flatMap((pick, i) => (details[i] ? ofClass(details[i], pick, ticked, table) : [])),
+    ...picks.flatMap((pick, i) => (details[i]?.features ? ofClass(details[i], pick, ticked, table) : [])),
     ...ofFeats([...feats, ...(index ? foundFeats(index, values, feats) : [])], table),
   ]
     .filter((a, i, all) => all.findIndex((o) => o.id === a.id) === i)
@@ -150,3 +150,12 @@ export function emanations({ values, picks, details, index, feats, spells }, tab
     ...own.map((a) => ({ ...a, ...plain, runs: "own", on: isOn(a.id) })),
   ];
 }
+
+// [name, what it does] for the cheat sheet; a held spell has its line as the concentration
+export const nowLines = (auras) =>
+  auras
+    .filter((a) => a.on && a.runs !== "spell")
+    .map((a) => [
+      `${a.name} ${a.range}`.trim(),
+      a.stopped ? `neplatí: ${a.stopped}` : [a.bonus, ...a.parts.map((p) => p.name), a.text].filter(Boolean).join(" · ") || "zapnuto",
+    ]);

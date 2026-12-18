@@ -217,6 +217,7 @@ SECTIONS.resourcesAuto = { type: "resources", title: "Resources", fields: [], pr
 // what the DM changes there marks the page, as with fields
 SECTIONS.conditionsAuto = { type: "conditions", title: "Conditions", fields: [], match: /^_(conditions|exh)$/, props: {} };
 SECTIONS.concentrationAuto = { type: "concentration", title: "Concentration", fields: [], match: /^_conc$/, props: {} };
+SECTIONS.emanationsAuto = { type: "emanations", title: "Emanations", fields: [], match: /^_auras$/, props: {} }; // in no layout
 SECTIONS.wildShapeAuto = { type: "wildShape", title: "Wild Shape", fields: [], props: {} }; // in no layout, only druids have it
 SECTIONS.companionsAuto = { type: "companions", title: "Companions", fields: [], props: {} };
 

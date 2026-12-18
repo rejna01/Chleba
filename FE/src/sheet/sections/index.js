@@ -18,7 +18,7 @@ import { FeaturesSection } from "./features.jsx";
 import { FeatsSection } from "./feats.jsx";
 import { ResourcesSection } from "./resources.jsx";
 import { CompanionsSection } from "./companions.jsx";
-import { ConcentrationSection, ConditionsSection } from "./state.jsx";
+import { ConcentrationSection, ConditionsSection, EmanationsSection } from "./state.jsx";
 import { WildShapeSection } from "./forms.jsx";
 import { SpellSlotsSection, SpellsSection } from "./spells.jsx";
 
@@ -48,6 +48,7 @@ export const SECTION_COMPONENTS = {
   companions: CompanionsSection,
   conditions: ConditionsSection,
   concentration: ConcentrationSection,
+  emanations: EmanationsSection,
   wildShape: WildShapeSection,
 };
 

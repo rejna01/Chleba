@@ -8,6 +8,7 @@ import { newId } from "../rules/newId.js";
 import SpellText from "../spells/SpellText.jsx";
 import { RuleText } from "../state/RuleText.jsx";
 import { CONDITIONS, EXHAUSTION, readConcentration, readConditions, readExhaustion } from "../state/conditions.js";
+import { nowLines } from "../emanations/emanations.js";
 import FormTab from "../forms/FormTab.jsx";
 import { leaveForm } from "../forms/forms.js";
 import { readForms } from "../forms/stored.js";
@@ -154,7 +155,7 @@ function OwnLine({ save }) {
 const NOTHING = { action: false, bonus: false, reaction: false };
 
 function Turn({ p, old2014, conditions, form, block }) {
-  const { values, turn, automatic, spells, cheat, editable, used, onUsed } = p;
+  const { values, turn, automatic, spells, auras, cheat, editable, used, onUsed } = p;
   const { picks, details, index } = turn;
   const { list: resources, picked, rules } = automatic.resources;
   const feats = useMemo(() => [...p.feats, ...(index ? foundFeats(index, values, p.feats) : [])], [index, values, p.feats]);
@@ -166,7 +167,8 @@ function Turn({ p, old2014, conditions, form, block }) {
   const now = [
     ...conditions.map((c) => [c.n, summary(c.n, { old2014 }) || c.t || "vlastní stav"]),
     ...(level ? [[`Exhaustion ${level}`, summary(EXHAUSTION, { old2014, level })]] : []),
-    ...(held.on ? [["Concentration", held.spell || "držíš kouzlo"]] : []),
+    ...(held.on ? [["Concentration", [held.spell || "držíš kouzlo", auras.find((a) => a.runs === "spell")?.range].filter(Boolean).join(" · ")]] : []),
+    ...nowLines(auras),
   ];
   return (
     <>

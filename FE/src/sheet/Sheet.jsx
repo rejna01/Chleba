@@ -45,6 +45,7 @@ import { lastLevelUp } from "./rules/levelUps.js";
 import { TABS } from "./cheat/cheatList.js";
 import CheatSheet from "./cheat/CheatSheet.jsx";
 import { remember, remembered } from "./cheat/remembered.js";
+import { emanations } from "./emanations/emanations.js";
 import FormAlert from "./forms/FormAlert.jsx";
 import FormsPanel from "./forms/FormsPanel.jsx";
 import { druidOf } from "./forms/druid.js";
@@ -67,6 +68,7 @@ import HpPanel from "./state/HpPanel.jsx";
 import ConditionText from "./state/RuleText.jsx";
 import StateBar from "./state/StateBar.jsx";
 import StatePanel from "./state/StatePanel.jsx";
+import { readConcentration } from "./state/conditions.js";
 import { concentrationSpells, spellsOnSheet } from "./state/spells.js";
 import { useSheetState } from "./state/useSheetState.js";
 import { calculate } from "./calculate.js";
@@ -217,6 +219,13 @@ export default function Sheet() {
   const hasSpells = useMemo(() => Object.entries(values || {}).some(([id, v]) => SPELL_OR_WEAPON.test(id) && String(v ?? "").trim()), [values]);
   const spellData = useSpells({ needed: hasSpells || Boolean(spellWindow || weapon), old2014: automatic.old2014 });
   const spells = useMemo(() => spellsOnSheet(values || {}, spellData.matchers.rows, spellData.book), [values, spellData.matchers, spellData.book]);
+  const { picks, details, index } = automatic.turn;
+  const auras = useMemo(() => {
+    if (!values) return [];
+    const { spell } = readConcentration(values); // it may also be one that isn't on the sheet
+    const held = { name: spell, spell: recogniseSpell(spell, spellData.book) };
+    return emanations({ values, picks, details, index, feats: feats.feats, spells: [...spells, held] });
+  }, [values, picks, details, index, feats.feats, spells, spellData.book]);
   const matchers = useMemo(() => [...MATCHERS, ...spellData.matchers.texts], [spellData.matchers]);
   const views = useViews(char, values?._layout, onViewsStored);
   const saved = useMemo(() => {
@@ -443,7 +452,7 @@ export default function Sheet() {
   const prepared = preparedCount(preparedBy);
   const openSpell = spellWindow?.name ? recogniseSpell(spellWindow.name, spellData.book) : null;
   const openCounter = spellWindow?.name ? freeCasts(automatic.resources.list, spellWindow.name, openSpell) : null;
-  const stateProps = { values, old2014: automatic.old2014, spells: concentrationSpells(spells), onState, onText: draft ? undefined : setCondition };
+  const stateProps = { values, old2014: automatic.old2014, spells: concentrationSpells(spells), auras, onState, onText: draft ? undefined : setCondition };
   const sectionProps = {
     state: stateProps,
     forms,
@@ -546,7 +555,7 @@ export default function Sheet() {
       ) : (
         <PageBar pages={view.pages} current={page?.id} marked={marked} onOpen={openPage} />
       )}
-      {!draft && <StateBar values={values} onOpen={() => openCheat("conditions")} onForm={() => openCheat("form")} />}
+      {!draft && <StateBar values={values} auras={auras} onAuras={() => setStateOpen(true)} onOpen={() => openCheat("conditions")} onForm={() => openCheat("form")} />}
       {!stateWindow && reminder}
       {page && page.type === "sheet" ? (
         // a new look means new fonts and padding: remount, so long texts measure their height again
@@ -730,6 +739,7 @@ export default function Sheet() {
           turn={automatic.turn}
           feats={feats.feats}
           spells={spells}
+          auras={auras}
           cheat={cheat}
           editable={editable}
           used={turnUsed}

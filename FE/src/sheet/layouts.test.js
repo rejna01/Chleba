@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_LAYOUTS } from "./layouts/index.js";
-import { SECTIONS, SECTION_KEYS } from "./sections/registry.js";
+import { hiddenSections } from "./editPages.js";
+import { SECTIONS, SECTION_KEYS, sectionHolds } from "./sections/registry.js";
 import { validatePages, unplacedFields, pagesForFields } from "./pages.js";
 import { FIELDS } from "./catalogue.js";
 import { SECTION_TYPES } from "./sections/types.js";
@@ -145,4 +146,12 @@ test("Conditions and Concentration have their place in every view", () => {
     assert.deepEqual(pagesForFields(layout.pages, ["_exh"]), new Set([layout.pages.find((p) => p.title === page).id]));
     assert.deepEqual(unplacedFields({ _conditions: "[]", _conc: "x", _hpMaxMod: "5", _cheatSheet: "{}" }, layout.pages), []);
   }
+});
+
+test("the box of emanations is there to be added and in no default layout", () => {
+  for (const [name, layout] of Object.entries(DEFAULT_LAYOUTS)) {
+    assert.ok(!layout.pages.some((p) => p.sections.some((s) => s.key === "emanationsAuto")), name);
+    assert.ok(hiddenSections(layout.pages).some((s) => (s.key ?? s) === "emanationsAuto"), name);
+  }
+  assert.ok(sectionHolds(SECTIONS.emanationsAuto, "_auras"));
 });

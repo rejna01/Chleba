@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addOwn, changeOwn, emanations, readAuras, removeOwn, switchOff, switchOn } from "./emanations.js";
+import { addOwn, changeOwn, emanations, nowLines, readAuras, removeOwn, switchOff, switchOn } from "./emanations.js";
 
 const GROWS = [[1, 10], [18, 30]];
 const TABLE = [
@@ -99,7 +99,8 @@ test("one that was on and went with a level can still be switched off", () => {
   assert.deepEqual(has(6, { values }).slice(1).map((a) => [a.id, a.name, a.range, a.runs, a.on]), [[flare.id, "Flare", "30 ft", "switch", true]]);
   // also while the classes are loading, or without the rules data
   assert.deepEqual(brief(has(20, { values, details: [] })), [["Flare", "30 ft", "switch", true]]);
-  assert.deepEqual(brief(has(20, { values, details: [null] })), [["Flare", "30 ft", "switch", true]]);
+  for (const answer of [null, undefined, "failed", "missing", "unknown"])
+    assert.deepEqual(brief(has(20, { values, details: [answer] })), [["Flare", "30 ft", "switch", true]], answer);
 });
 
 test("a feat of the list", () => {
@@ -152,4 +153,14 @@ test("always running first, then the spell, switched ones and own ones", () => {
   const values = { ...addOwn(blessing)({}), _conc: '{"on":true,"spell":"Halo"}' };
   const spells = [{ name: "Halo", spell: { range: { type: "emanation", distance: { type: "feet", amount: 30 } }, duration: [{ type: "timed" }] } }];
   assert.deepEqual(has(20, { values, spells }).map((a) => a.runs), ["always", "spell", "switch", "own"]);
+});
+
+test("what the cheat sheet says about the ones that run", () => {
+  const values = { charisma: "18", _conc: '{"on":true,"spell":"Halo"}', ...addOwn(blessing)({}) };
+  const spells = [{ name: "Halo", spell: { range: { type: "emanation", distance: { type: "feet", amount: 30 } }, duration: [{ type: "timed" }] } }];
+  const on = { ...values, ...switchOn({ id: "b", name: "Blessing", range: "10 ft", runs: "own" })(values) };
+  const flaring = { ...on, ...switchOn(flare)(on) };
+  assert.deepEqual(nowLines(has(20, { values, spells })), [["Glow 30 ft", "+4 k saving throwům · Warmth"]]); // the spell has its own line
+  assert.deepEqual(nowLines(has(20, { values: flaring, spells })).slice(1), [["Flare 30 ft", "zapnuto"], ["Blessing 10 ft", "+1 AC"]]);
+  assert.deepEqual(nowLines(has(20, { values: { ...values, _conditions: '[{"n":"Stunned"}]' } })), [["Glow 30 ft", "neplatí: Stunned"]]);
 });
