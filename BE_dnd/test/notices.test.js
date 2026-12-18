@@ -70,3 +70,19 @@ test("dismissing an unknown notice is 404", async () => {
   const res = await dismiss(999999);
   assert.equal(res.status, 404);
 });
+
+test("a DM message is announced without its text in the event", async () => {
+  await dmWrite((S) => ({ ...S, dmm: [...S.dmm, { i: "m7", f: "dm", t: "Tajné", at: 1 }] }));
+  const ev = await events.next((e) => e.source === "dm" && e.messages === true);
+  assert.equal(ev.p, "chars/parn");
+  assert.equal(ev.fields?._dmMessages, undefined);
+});
+
+test("a message the DM deleted closes its toast", async () => {
+  await dmWrite((S) => ({ ...S, dmm: [...S.dmm, { i: "m8", f: "dm", t: "Oops", at: 1 }] }));
+  const msg = (await get("/api/notices/parn")).find((n) => n.ref === "m8");
+  await dmWrite((S) => ({ ...S, dmm: S.dmm.filter((m) => m.i !== "m8") }));
+  assert.equal((await get("/api/notices/parn")).some((n) => n.ref === "m8"), false);
+  const ev = await events.next((e) => Array.isArray(e.dismissed) && e.dismissed.includes(msg.id));
+  assert.equal(ev.source, "dm");
+});

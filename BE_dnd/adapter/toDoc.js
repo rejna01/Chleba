@@ -2,6 +2,7 @@
 // S follows the friend's diary format (dnd-web), only the keys the DM Screen reads.
 
 const { buildInv } = require("./inventory");
+const { readMessages } = require("./messages");
 
 const DM_KEYS = ["hp", "thp", "insp", "ds", "inv", "cd", "conc", "concs", "exh", "dmm"];
 const ABILITIES = [
@@ -123,7 +124,7 @@ function buildS(f) {
     conc: conc.on === true,
     concs: str(conc.spell),
     exh: String(parseInt(f._exh, 10) || 0),
-    dmm: json(f._dmMessages, []),
+    dmm: readMessages(f._dmMessages),
   };
   ABILITIES.forEach(([key, field], i) => {
     S[key] = str(f[field]);
@@ -131,7 +132,6 @@ function buildS(f) {
   });
   if (!Array.isArray(S.cd)) S.cd = [];
   if (form) S.cd = [...S.cd, form.chip];
-  if (!Array.isArray(S.dmm)) S.dmm = [];
   return S;
 }
 

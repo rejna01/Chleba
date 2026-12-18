@@ -6,8 +6,8 @@
 const crypto = require("crypto");
 const { FORM, buildS, pickDm } = require("./toDoc");
 const { diffInventory } = require("./inventory");
+const { mergeMessages } = require("./messages");
 
-const MAX_MESSAGES = 200;
 const randomId = () => "i" + crypto.randomBytes(6).toString("hex");
 const str = (v) => (v == null ? "" : String(v));
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -195,19 +195,22 @@ function fromDoc(newS, sentSum, fields, newIid = randomId) {
     }
   }
 
+  const removed = [];
   if (touched("dmm")) {
-    const to = (Array.isArray(newS.dmm) ? newS.dmm : []).slice(-MAX_MESSAGES);
+    const to = mergeMessages(cur.dmm, snap.dmm, newS.dmm);
     if (!same(to, cur.dmm)) {
       changes._dmMessages = JSON.stringify(to);
-      const known = new Set(cur.dmm.map((m) => m && m.i));
+      const known = new Set(cur.dmm.map((m) => m.i));
       for (const m of to) {
-        if (m && m.f === "dm" && !known.has(m.i))
-          notices.push(notice("msg", `💬 DM: ${str(m.t)}`, true, { ref: str(m.i) }));
+        if (m.f === "dm" && !known.has(m.i)) notices.push(notice("msg", `💬 DM: ${str(m.t)}`, true, { ref: m.i }));
       }
+      const left = new Set(to.map((m) => m.i));
+      removed.push(...cur.dmm.filter((m) => !left.has(m.i)).map((m) => m.i));
     }
   }
 
-  return { changes, notices };
+  // removed: ids of messages that are gone (deleted by the DM, or dropped from a full list)
+  return { changes, notices, removed };
 }
 
 module.exports = { fromDoc, mergeConditions };

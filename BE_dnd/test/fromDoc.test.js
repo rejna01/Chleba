@@ -79,6 +79,7 @@ test("non-DM keys are ignored", () => {
   assert.deepEqual(fromDoc({ ...S0, nm: "X", str: "18" }, doc.sum, F, fixedId), {
     changes: {},
     notices: [],
+    removed: [],
   });
 });
 
@@ -166,11 +167,13 @@ test("edits to equipment lines are ignored", () => {
   assert.deepEqual(fromDoc({ ...S0, inv: removed }, doc.sum, F, fixedId), {
     changes: {},
     notices: [],
+    removed: [],
   });
   const changed = S0.inv.map((i) => (i.iid === "eq1" ? { ...i, q: 9 } : i));
   assert.deepEqual(fromDoc({ ...S0, inv: changed }, doc.sum, F, fixedId), {
     changes: {},
     notices: [],
+    removed: [],
   });
 });
 
@@ -261,10 +264,36 @@ test("a form never gets among the player's conditions", () => {
   const prone = fromDoc({ ...S0, cd: [...S0.cd, { n: "Prone" }] }, doc.sum, F, fixedId);
   assert.deepEqual(prone.changes, { _conditions: '[{"n":"Dazed","w":"own"},{"n":"Prone"}]' });
   assert.deepEqual(prone.notices.map(pick), [{ kind: "cond", text: "DM: you are Prone", sticky: true }]);
-  const nothing = { changes: {}, notices: [] };
+  const nothing = { changes: {}, notices: [], removed: [] };
   assert.deepEqual(fromDoc({ ...S0, cd: S0.cd.slice(0, -1) }, doc.sum, F, fixedId), nothing);
   // the player left the form meanwhile, or took another one
   const left = { ...F, _wildShape: "" };
   assert.deepEqual(fromDoc(S0, doc.sum, left, fixedId), nothing);
   assert.deepEqual(fromDoc({ ...S0, cd: [...S0.cd, { n: "Prone" }] }, doc.sum, left, fixedId).changes, prone.changes);
+});
+
+test("a DM message keeps what the player wrote meanwhile", () => {
+  const { doc, S0 } = setup();
+  const mine = { i: "p1", f: "pl", t: "Ahoj", at: 3 };
+  const F2 = { ...parnFields(), _dmMessages: JSON.stringify([mine]) };
+  const m = { i: "m1", f: "dm", t: "Roll perception", at: 4 };
+  const r = fromDoc({ ...S0, dmm: [m] }, doc.sum, F2, fixedId);
+  assert.equal(r.changes._dmMessages, JSON.stringify([mine, m]));
+  assert.deepEqual(r.notices.map(pick), [{ kind: "msg", text: "💬 DM: Roll perception", sticky: true }]);
+  assert.deepEqual(r.removed, []);
+});
+
+test("a session divider is no notice", () => {
+  const { F, doc, S0 } = setup();
+  const r = fromDoc({ ...S0, dmm: [{ i: "s1", f: "ses", t: "Session 4", at: 1 }] }, doc.sum, F, fixedId);
+  assert.equal(JSON.parse(r.changes._dmMessages).length, 1);
+  assert.deepEqual(r.notices, []);
+});
+
+test("a message the DM deleted is reported", () => {
+  const m = { i: "m1", f: "dm", t: "Oops", at: 1 };
+  const { F, doc, S0 } = setup({ _dmMessages: JSON.stringify([m]) });
+  const r = fromDoc({ ...S0, dmm: [] }, doc.sum, F, fixedId);
+  assert.equal(r.changes._dmMessages, "[]");
+  assert.deepEqual(r.removed, ["m1"]);
 });

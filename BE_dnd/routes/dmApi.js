@@ -56,15 +56,28 @@ function createDmApiRouter({ db, hub, friendUrl, party = [] }) {
     return m && isJournalCharacter(db, m[1]) ? m[1] : null;
   }
 
+  const openNotice = db.prepare(
+    "SELECT id FROM notices WHERE entity_id = ? AND kind = 'msg' AND ref = ? AND dismissed_at IS NULL",
+  );
+  const dismissNotice = db.prepare("UPDATE notices SET dismissed_at = ? WHERE id = ?");
+
   function saveDmWrite(id, data) {
     const fields = getFieldsMap(db, id);
     const newS = JSON.parse(data.s);
-    const { changes, notices } = fromDoc(newS, data.sum, fields);
+    const { changes, notices, removed } = fromDoc(newS, data.sum, fields);
     if (!Object.keys(changes).length && !notices.length) return;
     const now = Date.now();
     const sent = [];
+    const dismissed = [];
     db.transaction(() => {
       writeFields(db, id, changes);
+      // toasts of messages that are gone
+      for (const ref of removed) {
+        for (const { id: noticeId } of openNotice.all(id, ref)) {
+          dismissNotice.run(now, noticeId);
+          dismissed.push(noticeId);
+        }
+      }
       for (const n of notices) {
         const info = insertNotice.run(
           id,
@@ -78,7 +91,16 @@ function createDmApiRouter({ db, hub, friendUrl, party = [] }) {
         sent.push({ ...n, id: Number(info.lastInsertRowid), createdAt: now });
       }
     })();
-    hub.broadcast({ p: "chars/" + id, source: "dm", fields: changes, notices: sent });
+    // the messages themselves are fetched by the sheet, not sent to every open page
+    const { _dmMessages, ...fieldsOut } = changes;
+    hub.broadcast({
+      p: "chars/" + id,
+      source: "dm",
+      fields: fieldsOut,
+      notices: sent,
+      ...(_dmMessages !== undefined && { messages: true }),
+      ...(dismissed.length && { dismissed }),
+    });
   }
 
   router.get("/events", (req, res) => hub.add(res));
